@@ -172,6 +172,34 @@ try:
     for sample in range(cfg["samples"]):
         out = {"sample": sample, "monotonic_s": time.monotonic(),
                "core": str(target.get_state()), "symbols": {}}
+        if cfg["adc_snapshot"]:
+            required = ("g_adc_diag_snapshot_request", "g_adc_diag_snapshot_ack",
+                        "g_r01_production_test_active", "s_duty")
+            if any(cfg["symbols"].get(name, [None])[0] is None for name in required):
+                raise SystemExit("Selected ELF lacks guarded ADC snapshot symbols")
+            addr = {name: cfg["symbols"][name][0] for name in required}
+            active = target.read8(addr["g_r01_production_test_active"])
+            duty = int.from_bytes(target.read_memory_block8(addr["s_duty"], 2), "little", signed=True)
+            if "running" not in out["core"].lower() or active != 0 or duty != 0:
+                raise SystemExit("ADC batch snapshot refused unless core is running and motor is coasted")
+            request = addr["g_adc_diag_snapshot_request"]
+            ack = addr["g_adc_diag_snapshot_ack"]
+            target.write32(request, 0)
+            for _ in range(100):
+                if target.read32(ack) == 0:
+                    break
+                time.sleep(0.001)
+            else:
+                raise SystemExit("ADC diagnostic snapshot acknowledge did not clear")
+            target.write32(request, 1)
+            for _ in range(100):
+                if target.read32(ack) == 1:
+                    break
+                time.sleep(0.001)
+            else:
+                target.write32(request, 0)
+                raise SystemExit("ADC diagnostic snapshot did not arrive")
+            out["symbols"]["adc_snapshot_frozen"] = True
         for name, (address, size, signed) in cfg["symbols"].items():
             if address is None:
                 out["symbols"][name] = "missing"
@@ -215,6 +243,50 @@ try:
                     out["symbols"][name] = int.from_bytes(data, "little", signed=signed)
             except Exception as exc:
                 out["symbols"][name] = "READ_ERROR " + type(exc).__name__ + ": " + str(exc)
+        # ADC subsamples are written under an odd/even sequence lock. Read
+        # the contiguous diagnostic block and retry if the MCU started a new
+        # batch, so SWD cannot combine values from adjacent conversions.
+        diag_layout = (
+            ("g_adc_diag_seq", 0, 4),
+            ("g_adc_diag_vdd_mv", 4, 2),
+            ("g_adc_diag_sample0", 6, 2),
+            ("g_adc_diag_time0_q4", 8, 4),
+            ("g_adc_diag_sample1", 12, 2),
+            ("g_adc_diag_sample2", 14, 2),
+            ("g_adc_diag_sample3", 16, 2),
+            ("g_adc_diag_time3_q4", 20, 4),
+            ("g_adc_diag_batch_count", 24, 2),
+            ("g_adc_diag_vdd_sample_us_q4", 28, 4),
+        )
+        if all(cfg["symbols"].get(key, [None])[0] is not None
+               for key, _, _ in diag_layout):
+            base = cfg["symbols"]["g_adc_diag_seq"][0]
+            contiguous = all(cfg["symbols"][key][0] == base + offset
+                             for key, offset, _ in diag_layout)
+            consistent = False
+            for attempt in range(8):
+                before = target.read32(base)
+                if before & 1:
+                    continue
+                if contiguous:
+                    block = bytes(target.read_memory_block8(base, 32))
+                    values = {key: int.from_bytes(block[offset:offset + size], "little")
+                              for key, offset, size in diag_layout}
+                else:
+                    values = {}
+                    for key, _, size in diag_layout:
+                        address = cfg["symbols"][key][0]
+                        values[key] = int.from_bytes(
+                            target.read_memory_block8(address, size), "little")
+                after = target.read32(base)
+                if before == after and after == values["g_adc_diag_seq"] and not (after & 1):
+                    out["symbols"].update(values)
+                    consistent = True
+                    break
+            out["symbols"]["g_adc_diag_snapshot_consistent"] = consistent
+            out["symbols"]["g_adc_diag_snapshot_attempts"] = attempt + 1
+        if cfg["adc_snapshot"]:
+            target.write32(cfg["symbols"]["g_adc_diag_snapshot_request"][0], 0)
         out["core_end"] = str(target.get_state())
         print(json.dumps(out), flush=True)
         if sample + 1 < cfg["samples"]:
@@ -231,6 +303,8 @@ def main():
     parser.add_argument("--stop", action="store_true", help="stop an armed R01 loop and request coast")
     parser.add_argument("--samples", type=int, default=1, help="number of read-only RAM snapshots")
     parser.add_argument("--interval-ms", type=int, default=100, help="delay between snapshots")
+    parser.add_argument("--adc-snapshot", action="store_true",
+                        help="freeze one coherent four-conversion ADC/VDD diagnostic batch while coasted")
     parser.add_argument("--arm-r01-motion", action="store_true",
                         help="explicitly arm the preconfigured, limited R01 production motion test")
     parser.add_argument("--r01-step-us", type=int,
@@ -361,6 +435,8 @@ def main():
         ("g_adc_diag_time3_q4", 4, False),
         ("g_adc_diag_batch_count", 2, False),
         ("g_adc_diag_vdd_sample_us_q4", 4, False),
+        ("g_adc_diag_snapshot_request", 4, False),
+        ("g_adc_diag_snapshot_ack", 4, False),
         ("g_r01_center_live_adc", 2, False),
         ("g_r01_center_start_adc", 2, False),
         ("g_r01_center_target_adc", 2, False),
@@ -510,6 +586,7 @@ def main():
             raise SystemExit("Selected ELF lacks R01 stop symbols")
         cfg = {"uid": args.uid, "pack": args.pack, "compat": args.compat,
                "stop": args.stop, "arm_motion": args.arm_r01_motion,
+               "adc_snapshot": args.adc_snapshot,
                "r01_step_us": args.r01_step_us, "r01_ramp": args.r01_ramp,
                "inject_touch_jog": args.inject_touch_jog,
                "redraw_r01_lcd": args.redraw_r01_lcd,
