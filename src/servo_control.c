@@ -106,11 +106,13 @@ static uint32_t s_r01_prod_fine_pwm_last_ms;
 static uint16_t s_r01_prod_fine_pwm_run_ms;
 #if BOARD_TSSOP20_DEBUG_PINS
 static uint16_t s_r01_micro_reference_us;
-static uint16_t s_r01_micro_start_adc;
+static uint16_t s_r01_micro_start_raw;
 static uint32_t s_r01_micro_start_ms;
+static uint32_t s_r01_micro_brake_start_ms;
 static int8_t s_r01_micro_direction;
 static int8_t s_r01_micro_request_dir;
 static uint32_t s_r01_micro_request_ms;
+static uint8_t s_r01_micro_phase;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
 #endif
@@ -397,8 +399,11 @@ void Servo_Control_Init(void)
   s_r01_prod_fine_pwm_run_ms = 0U;
 #if BOARD_TSSOP20_DEBUG_PINS
   s_r01_micro_reference_us = 0U;
+  s_r01_micro_start_raw = 0U;
   s_r01_micro_direction = 0;
   s_r01_micro_request_dir = 0;
+  s_r01_micro_phase = 0U;
+  s_r01_micro_brake_start_ms = 0U;
   g_r01_prod_micro_first_pwm_us = 0U;
   s_r01_micro_motion_samples = 0U;
 #endif
@@ -674,6 +679,7 @@ void Servo_Control_Update1ms(void)
     s_r01_micro_reference_us = input_us;
     s_r01_micro_direction = 0;
     s_r01_micro_request_dir = 0;
+    s_r01_micro_phase = 0U;
   }
   else if (abs_i16((int16_t)((int32_t)input_us - s_r01_micro_reference_us)) >= 3U)
   {
@@ -683,7 +689,10 @@ void Servo_Control_Update1ms(void)
     int32_t delta_adc = (int32_t)Servo_Control_MapPulseToAdc(input_us) -
                         Servo_Control_MapPulseToAdc(reference);
     if (delta_us >= 8U || delta_adc * s_r01_micro_direction < 0)
+    {
       s_r01_micro_direction = 0;
+      s_r01_micro_phase = 0U;
+    }
     s_r01_micro_request_dir = 0;
     if (delta_us < 8U && delta_adc != 0 && s_r01_micro_direction == 0)
     {
@@ -703,31 +712,59 @@ void Servo_Control_Update1ms(void)
     else if (effective_target == target && abs_error <= deadband_count &&
              (int32_t)error * s_r01_micro_request_dir >= 2)
     {
-      s_r01_micro_start_adc = feedback;
+      s_r01_micro_start_raw = ADC_Feedback_GetRaw();
       s_r01_micro_start_ms = now_ms;
       s_r01_micro_direction = s_r01_micro_request_dir;
       s_r01_micro_request_dir = 0;
       s_r01_micro_motion_samples = 0U;
+      s_r01_micro_phase = 1U;
     }
   }
 
-  if (s_r01_micro_direction != 0)
+  bool micro_brake_drive = false;
+  if (s_r01_micro_phase == 1U)
   {
-    int32_t travel = ((int32_t)feedback - s_r01_micro_start_adc) * s_r01_micro_direction;
-    s_r01_micro_motion_samples = (travel >= 2) ?
+    int32_t raw_travel = ((int32_t)ADC_Feedback_GetRaw() - s_r01_micro_start_raw) *
+                         s_r01_micro_direction;
+    s_r01_micro_motion_samples = (raw_travel >= 3) ?
         (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
-    /* The P14 trace showed continued feedback travel after PWM was removed.
-     * Keep the next bench pulse shorter while measuring the same lag. */
-    uint32_t max_ms = s_r01_micro_direction < 0 ? 20U : 16U;
-    bool expired = now_ms - s_r01_micro_start_ms >= max_ms;
-    if ((int32_t)error * s_r01_micro_direction <= 1 ||
-        s_r01_micro_motion_samples >= 2U || expired)
+    bool arrival = (int32_t)error * s_r01_micro_direction <= 1;
+    bool moving = s_r01_micro_motion_samples >= 2U;
+    uint32_t max_drive_ms = (s_r01_micro_direction < 0) ? 45U : 34U;
+    bool expired = now_ms - s_r01_micro_start_ms >= max_drive_ms;
+    if (arrival || moving)
     {
-      g_r01_prod_fine_exit = expired ? 2U : 1U;
-      s_r01_micro_direction = 0;
+      /* P20 showed the filtered estimate lagging raw motion by several
+       * milliseconds. Begin a short reverse brake as soon as raw travel is
+       * confirmed, then allow the configured reversal dead-time to elapse. */
+      g_r01_prod_fine_exit = 1U;
+      s_r01_micro_phase = 2U;
+      s_r01_micro_brake_start_ms = now_ms;
+    }
+    else if (expired)
+    {
+      g_r01_prod_fine_exit = 2U;
+      /* If the feedback has not moved enough to confirm the pulse, ending
+       * in coast repeats the measured negative-direction lag. Use the same
+       * bounded reverse-brake window at the hard drive timeout. */
+      s_r01_micro_phase = 2U;
+      s_r01_micro_brake_start_ms = now_ms;
     }
   }
-  bool micro_drive = s_r01_micro_direction != 0;
+  if (s_r01_micro_phase == 2U)
+  {
+    uint32_t brake_window_ms = (uint32_t)params->reverse_pause_ms + 12U;
+    if (now_ms - s_r01_micro_brake_start_ms >= brake_window_ms)
+    {
+      s_r01_micro_phase = 0U;
+      s_r01_micro_direction = 0;
+    }
+    else
+    {
+      micro_brake_drive = true;
+    }
+  }
+  bool micro_drive = (s_r01_micro_phase != 0U);
 #else
   const bool micro_drive = false;
 #endif
@@ -970,8 +1007,16 @@ void Servo_Control_Update1ms(void)
 #if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
   if (micro_drive)
   {
-    uint16_t cap = params->max_duty < 220U ? params->max_duty : 220U;
-    duty = (int16_t)(cap * s_r01_micro_direction);
+    if (micro_brake_drive)
+    {
+      uint16_t brake = params->max_duty < 180U ? params->max_duty : 180U;
+      duty = (int16_t)(brake * -s_r01_micro_direction);
+    }
+    else
+    {
+      uint16_t cap = params->max_duty < 220U ? params->max_duty : 220U;
+      duty = (int16_t)(cap * s_r01_micro_direction);
+    }
     fine_boost_requested = (duty != 0);
   }
 #endif
