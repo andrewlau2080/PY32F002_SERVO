@@ -20,6 +20,12 @@
 #ifndef SERVO_R01_TEST_ANCHOR_PULSE_US
 #define SERVO_R01_TEST_ANCHOR_PULSE_US 1500U
 #endif
+#ifndef SERVO_R01_TEST_REVERSE_PAUSE_MS
+#define SERVO_R01_TEST_REVERSE_PAUSE_MS 4U
+#endif
+#if SERVO_R01_TEST_REVERSE_PAUSE_MS > 8U
+#error R01 diagnostic reversal pause must be in 0..8 ms
+#endif
 #if SERVO_R01_TEST_ANCHOR_PULSE_US != 1500U && SERVO_R01_TEST_ANCHOR_PULSE_US != 1550U
 #error R01 diagnostic anchor pulse must be 1500 or 1550 us
 #endif
@@ -783,7 +789,7 @@ void Servo_Control_Update1ms(void)
   /* Keep the production reversal pause unchanged. The R01 bench micro-step
    * trace shows coast travel during the configured 8 ms pause; shorten only
    * this explicitly armed diagnostic counter-drive transition to 4 ms. */
-  micro_reverse_pause_ms = 4U;
+  micro_reverse_pause_ms = SERVO_R01_TEST_REVERSE_PAUSE_MS;
 #endif
   if (s_r01_micro_phase == 1U)
   {
@@ -802,9 +808,12 @@ void Servo_Control_Update1ms(void)
         s_r01_micro_motion_seen = 1U;
       /* Ahead of the reversal pause, use the faster raw position near the
        * target only when filtered feedback also shows forward travel. */
+      /* The B5 +3 us trace reached the raw 8-count guard after reversal
+       * braking began at the target. Start this bench-only prebrake 2 counts
+       * earlier; retain the same duty, duration, and hard displacement guard. */
       prebrake = s_r01_micro_direction > 0 && drive_elapsed_ms >= 8U &&
                  feedback_travel >= 1 &&
-                 (int32_t)ADC_Feedback_GetRaw() >= (int32_t)target - 1;
+                 (int32_t)ADC_Feedback_GetRaw() >= (int32_t)target - 3;
       if ((int32_t)error * s_r01_micro_direction <= 1)
       {
         if (s_r01_micro_arrival_samples < 2U)

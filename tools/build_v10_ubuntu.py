@@ -74,6 +74,8 @@ def main():
                         help='internal R01 center-step size in microseconds (explicit-arm requires 10..50)')
     parser.add_argument('--r01-test-dwell-ms', type=int, default=1000,
                         help='time to hold each internal R01 pulse width before switching')
+    parser.add_argument('--r01-test-reverse-pause-ms', type=int, default=4,
+                        help='R01 explicitly armed bench reversal pause in ms (0..8; product default unchanged)')
     parser.add_argument('--r01-test-staircase', action='store_true',
                         help='armed 1500..1550 us visible staircase; return to 1500 after feedback confirmation, otherwise coast')
     parser.add_argument('--r01-touch-jog', action='store_true',
@@ -125,6 +127,8 @@ def main():
         parser.error('--r01-test-staircase requires --production-loop-r01-test and excludes --r01-center-return-test')
     if args.r01_lcd_only_test and not args.production_loop_r01_test:
         parser.error('--r01-lcd-only-test requires --production-loop-r01-test')
+    if args.r01_test_reverse_pause_ms < 0 or args.r01_test_reverse_pause_ms > 8:
+        parser.error('--r01-test-reverse-pause-ms must be 0..8')
     if args.internal_step_test and args.profile != 'lcdm':
         parser.error('--internal-step-test requires --profile lcdm')
     if args.pa6_single_pulse and (args.direction_probe or args.internal_step_test or args.force_coast or args.r04_ui_redraw_stress):
@@ -196,6 +200,7 @@ def main():
                          f'SERVO_R01_TEST_ANCHOR_PULSE_US={args.r01_anchor_pulse_us}',
                          f'SERVO_R01_TEST_MAX_DUTY={args.r01_test_max_duty}',
                          f'SERVO_R01_TEST_STEP_US={args.r01_test_step_us}',
+                         f'SERVO_R01_TEST_REVERSE_PAUSE_MS={args.r01_test_reverse_pause_ms}U',
                          f'SERVO_R01_TEST_DWELL_MS={args.r01_test_dwell_ms}U']
         if args.r01_touch_jog:
             flags += ['SERVO_R01_TOUCH_JOG_TEST=1',
@@ -363,7 +368,7 @@ def main():
         raise SystemExit('Unexpected firmware version strings: ' + repr(versions))
     remote_build_cleaned = cleanup_remote_build()
     atexit.unregister(cleanup_remote_build)
-    report = dict(version=args.pa6_single_pulse and 'V10.6_SIMB2PA6P' or version, profile=args.profile, pa6_single_pulse=args.pa6_single_pulse, pa6_pulse_width_us=100 if args.pa6_single_pulse else None, production_lcdm=(args.production_lcdm or args.production_loop_r01_test), production_loop_r01_test=args.production_loop_r01_test, lcdm_motion_phase_test=args.lcdm_motion_phase_test, motion_phase_duty_permille=args.motion_phase_duty if args.lcdm_motion_phase_test else None, motion_phase_timeout_ms=args.motion_phase_timeout_ms if args.lcdm_motion_phase_test else None, r01_lcd_only_test=args.r01_lcd_only_test, r01_touch_jog=args.r01_touch_jog, r01_touch_jog_max_duty=args.r01_touch_jog_max_duty if args.r01_touch_jog else None, r01_touch_jog_position_limit_adc=args.r01_touch_jog_position_limit_adc if args.r01_touch_jog else None, r01_touch_jog_max_ms=args.r01_touch_jog_max_ms if args.r01_touch_jog else None, r01_touch_jog_max_drive_ms=args.r01_touch_jog_max_drive_ms if args.r01_touch_jog else None, tjc_soft_tx=args.tjc_soft_tx, r01_center_return_test=args.r01_center_return_test, r01_test_staircase=args.r01_test_staircase, internal_step_test=(args.internal_step_test or args.production_loop_r01_test), r01_explicit_arm=(args.r01_explicit_arm or args.production_loop_r01_test), r01_test_step_us=args.r01_test_step_us, r01_test_max_duty=args.r01_test_max_duty, r01_test_dwell_ms=args.r01_test_dwell_ms, r01_position_limit_adc=args.r01_position_limit_adc, r01_anchor_pulse_us=args.r01_anchor_pulse_us, r04_ui_redraw_stress=args.r04_ui_redraw_stress, adc_subsample_diagnostic=args.adc_subsample_diagnostic, adc_vdd_each_batch=args.adc_vdd_each_batch, adc_long_sample_diagnostic=args.adc_long_sample_diagnostic, force_coast=args.force_coast, direction_probe=args.direction_probe, probe_pulse_us=args.probe_pulse_us if args.direction_probe else None,
+    report = dict(version=args.pa6_single_pulse and 'V10.6_SIMB2PA6P' or version, profile=args.profile, pa6_single_pulse=args.pa6_single_pulse, pa6_pulse_width_us=100 if args.pa6_single_pulse else None, production_lcdm=(args.production_lcdm or args.production_loop_r01_test), production_loop_r01_test=args.production_loop_r01_test, lcdm_motion_phase_test=args.lcdm_motion_phase_test, motion_phase_duty_permille=args.motion_phase_duty if args.lcdm_motion_phase_test else None, motion_phase_timeout_ms=args.motion_phase_timeout_ms if args.lcdm_motion_phase_test else None, r01_lcd_only_test=args.r01_lcd_only_test, r01_touch_jog=args.r01_touch_jog, r01_touch_jog_max_duty=args.r01_touch_jog_max_duty if args.r01_touch_jog else None, r01_touch_jog_position_limit_adc=args.r01_touch_jog_position_limit_adc if args.r01_touch_jog else None, r01_touch_jog_max_ms=args.r01_touch_jog_max_ms if args.r01_touch_jog else None, r01_touch_jog_max_drive_ms=args.r01_touch_jog_max_drive_ms if args.r01_touch_jog else None, tjc_soft_tx=args.tjc_soft_tx, r01_center_return_test=args.r01_center_return_test, r01_test_staircase=args.r01_test_staircase, internal_step_test=(args.internal_step_test or args.production_loop_r01_test), r01_explicit_arm=(args.r01_explicit_arm or args.production_loop_r01_test), r01_test_step_us=args.r01_test_step_us, r01_test_max_duty=args.r01_test_max_duty, r01_test_dwell_ms=args.r01_test_dwell_ms, r01_test_reverse_pause_ms=args.r01_test_reverse_pause_ms, r01_position_limit_adc=args.r01_position_limit_adc, r01_anchor_pulse_us=args.r01_anchor_pulse_us, r04_ui_redraw_stress=args.r04_ui_redraw_stress, adc_subsample_diagnostic=args.adc_subsample_diagnostic, adc_vdd_each_batch=args.adc_vdd_each_batch, adc_long_sample_diagnostic=args.adc_long_sample_diagnostic, force_coast=args.force_coast, direction_probe=args.direction_probe, probe_pulse_us=args.probe_pulse_us if args.direction_probe else None,
                   date=datetime.datetime.now().isoformat(), target='py32f002ax5',
                   flags=flags, sdk=sdk_meta, source_files=hashes, artifacts=artifacts,
                   lcdm_version_string_present=bool(versions),

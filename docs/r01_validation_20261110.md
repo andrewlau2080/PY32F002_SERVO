@@ -1072,3 +1072,13 @@ P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及�
 - B4在41.5-cycle、正常VDD刷新间隔下增加诊断标志，可在核心Running且active=0/duty=0时暂停R01状态页UART字段更新；采集脚本通过SWD设置标志并在退出时清零。只读冻结24批同批子样本，没有马达动作。构建BIN 19,360B SHA256=`af1669773e6d1c576c58c7b87498b7afbfbc83e48c153a3e6b2a67bc0d977ce5`；写后整片SHA256=`d60c491257a1a355395dcbdb20a8130a82f1f65a4ddfe25cb335bef79de3aeb9`，应用匹配、尾384B保持、核心Running。
 - B4四点子样本跨度中位7、最大11 count，去极值raw 3121–3125，VDD 3262–3271mV。采集期间`s_tjc_tx_cmd_count`前后均50；B2未暂停时也均为50。因此B2/B4对照期间没有观察到LCDM UART命令发送，最大跨度80→11不能归因于暂停LCDM，样本数量也不足以把差异认定为硬件改善。原始快照`firmware/evidence/r01_micro4_pause_20261129/post_stop_subsamples_lcd_paused.jsonl`。
 - **根因判断更新**：暂停屏幕通讯没有解释当前静态单次ADC尖峰；239.5-cycle长采样使最大尖峰降低，但仍有残余，输入建立/PA4模拟路径是待继续验证的部分原因。普冉参考手册说明ADC采样时间应按输入源阻抗选择；B3的部分改善与此相符，但不是单独定因。[PY32F002A参考手册](https://www.puyasemi.com/download_path/%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C/MCU%20%E5%BE%AE%E5%A4%84%E7%90%86%E5%99%A8/PY32F002A_Reference_Manual_V1.4.pdf)。B1动作中持续到停机后的约12-count位移集中在反向制动窗，最符合实际制动越程；VDD没有同步幅度或方向关系。当前板为B4，采样退出后`g_r01_adc_pause_lcd_refresh=0`、`active=0`、`duty=0`，页面通讯状态恢复。
+
+## 2026-11-29 B5：反向制动间隔缩短与 +3 µs 单步
+
+- B4之后只改变显式armed台架动作的反向间隔/制动窗口：4ms改为2ms；生产默认参数、最大duty 350‰、单步+3µs、8-count位移保护均不变。构建集成首轮曾漏传宏定义，产物与B4完全相同；发现后修复Makefile传参并重新构建，错误产物未下载。有效B5 BIN 19,360B，SHA256=`ea24959d93eecf67e36c8971328199f278d54907effe8efe388f17398a0c69cc`。under-reset写后20,480B整片SHA256=`91cc8da842f68b83c05c1e6345d425b6a5bc10baa57390ff560bddbef041f5f1`，应用匹配BIN、尾384B保持，核心Running。
+- 只armed一次+3µs后读取24点轨迹：锚点raw/filter=3122，目标3126；前推占空先+330再+220‰，约28ms结束正推，随后反向−320‰，约44ms退出。raw峰值3130（相对锚点+8）触发raw位移保护reason 2；filtered最大位移+6，锁止误差−2，最终active=0、duty=0、raw=3128、filtered=3127。目标只比锚点高4 count，滤波停点比目标多约1 count；仍超出允许的单步保护轨迹，R01不通过。与B1相比并未获得明确改善，2ms设置不足以解决越程。
+- 同步轨迹VDD估值动作段约3265–3271mV，raw约3121升至3129；VDD样本时间分辨率为毫秒，位置同时变化，不能从这一次动作拟合电源影响。PA0供电与VDDA共参考时属于比例式ADC，不能盲目按`raw×VDD`修正；当前证据也不足以排除PA0输出压降、地弹或短时供电差异。必须把同刻PA0激励/VDDA与ADC同步电压作为独立电气量再分离，不能把raw变化直接算成VDD噪声或机械位移。
+- 轨迹及状态快照：`firmware/evidence/r01_reverse_pause2_b5_20261129/post_action.json`。当前板保持B5、核心Running、active=0、duty=0；没有自动重试。
+- **下一步单变量**：仅把台架正向预刹触发从raw≥目标−1提前至raw≥目标−3；仍保持+3µs、duty上限、2ms间隔/14ms制动窗口及8-count保护。目的在不放宽位移保护的情况下少推约2 ADC计数；一次动作后检查正推结束点、反刹起点、raw/filter稳态、VDD以及保护原因。若仍锁止或停点未改善，停止加力，转而测PA0/VDDA/PA4同刻波形，而不再盲目改ADC补偿。
+
+- B6源码已作上述预刹提前调整；Ubuntu构建因Mac到Ubuntu的ED25519公钥被服务器拒绝而尚未完成，故没有下载或动作。`ssh -vvv`确认客户端实际提供的`~/.ssh/id_ed25519`指纹为`SHA256:EakDwj5mtjUwnEhTTMrsYGGip0/C/Zpiiy7LWxXZnhc`，但远端拒绝该密钥；Ubuntu端`authorized_keys`存在相同指纹的截图不足以排除文件属主/权限或账户配置问题。当前实板仍为B5，active=0、duty=0；恢复SSH后先构建并检查manifest宏，再做一次B6，不重复B5。
