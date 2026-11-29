@@ -1,0 +1,473 @@
+{
+  "bin_sha256": "453efa69f1cd3dc6ce52e6a746d14468a09ed30f27fc6223da3e937b1574b749",
+  "flash_sha256": "d1b6686477ddc8d2264545887b9f12b1c06a1884002c67d256cc5a45e109bd48",
+  "application_matches": true,
+  "tail384_preserved": true,
+  "positive_first": [
+    {
+      "core": "State.RUNNING",
+      "g_r01_production_test_active": 0,
+      "g_r01_prod_motion_lock_reason": 2,
+      "g_r01_prod_anchor_adc": 3102,
+      "g_r01_prod_anchor_raw_adc": 3102,
+      "g_r01_prod_ramp_target_adc": [
+        3103,
+        3104,
+        3106
+      ],
+      "g_r01_prod_micro_first_pwm_us": 1503,
+      "g_r01_prod_fine_exit": 5,
+      "g_r01_prod_micro_trace": [
+        [
+          0,
+          3103,
+          3102,
+          330
+        ],
+        [
+          4,
+          3102,
+          3102,
+          330
+        ],
+        [
+          8,
+          3102,
+          3102,
+          220
+        ],
+        [
+          12,
+          3102,
+          3102,
+          220
+        ],
+        [
+          16,
+          3103,
+          3102,
+          220
+        ],
+        [
+          20,
+          3106,
+          3103,
+          0
+        ],
+        [
+          24,
+          3107,
+          3104,
+          -320
+        ],
+        [
+          28,
+          3106,
+          3104,
+          -320
+        ],
+        [
+          32,
+          3109,
+          3106,
+          -320
+        ],
+        [
+          36,
+          3108,
+          3108,
+          0
+        ]
+      ],
+      "g_r01_prod_lock_feedback_adc": 3108,
+      "g_r01_prod_lock_bridge_duty": -320,
+      "s_filtered": 3109,
+      "s_last_raw": 3109,
+      "s_duty": 0,
+      "s_vdd_mv": 3269
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3109,
+      "s_last_raw": 3108,
+      "s_duty": 0,
+      "s_vdd_mv": 3267
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3110,
+      "s_last_raw": 3111,
+      "s_duty": 0,
+      "s_vdd_mv": 3271
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3109,
+      "s_last_raw": 3109,
+      "s_duty": 0,
+      "s_vdd_mv": 3267
+    }
+  ],
+  "positive_repeat": [
+    {
+      "core": "State.RUNNING",
+      "g_r01_production_test_active": 0,
+      "g_r01_prod_motion_lock_reason": 2,
+      "g_r01_prod_anchor_adc": 3108,
+      "g_r01_prod_anchor_raw_adc": 3109,
+      "g_r01_prod_ramp_target_adc": [
+        3109,
+        3110,
+        3112
+      ],
+      "g_r01_prod_micro_first_pwm_us": 1503,
+      "g_r01_prod_fine_exit": 5,
+      "g_r01_prod_micro_trace": [
+        [
+          0,
+          3109,
+          3108,
+          330
+        ],
+        [
+          4,
+          3107,
+          3108,
+          330
+        ],
+        [
+          8,
+          3108,
+          3108,
+          220
+        ],
+        [
+          12,
+          3107,
+          3108,
+          220
+        ],
+        [
+          16,
+          3108,
+          3108,
+          220
+        ],
+        [
+          20,
+          3109,
+          3108,
+          220
+        ],
+        [
+          24,
+          3108,
+          3109,
+          220
+        ],
+        [
+          28,
+          3111,
+          3109,
+          0
+        ],
+        [
+          32,
+          3114,
+          3111,
+          -320
+        ],
+        [
+          36,
+          3116,
+          3113,
+          -320
+        ],
+        [
+          40,
+          3114,
+          3114,
+          -320
+        ],
+        [
+          44,
+          3115,
+          3114,
+          0
+        ],
+        [
+          48,
+          3115,
+          3114,
+          0
+        ],
+        [
+          52,
+          3115,
+          3114,
+          0
+        ],
+        [
+          56,
+          3115,
+          3115,
+          0
+        ],
+        [
+          60,
+          3115,
+          3115,
+          0
+        ],
+        [
+          64,
+          3113,
+          3114,
+          0
+        ],
+        [
+          68,
+          3114,
+          3114,
+          0
+        ],
+        [
+          72,
+          3113,
+          3113,
+          0
+        ],
+        [
+          76,
+          3113,
+          3113,
+          0
+        ],
+        [
+          80,
+          3113,
+          3114,
+          0
+        ],
+        [
+          84,
+          3113,
+          3114,
+          0
+        ],
+        [
+          88,
+          3116,
+          3115,
+          0
+        ],
+        [
+          92,
+          3114,
+          3115,
+          0
+        ]
+      ],
+      "g_r01_prod_lock_feedback_adc": 3115,
+      "g_r01_prod_lock_bridge_duty": 0,
+      "s_filtered": 3116,
+      "s_last_raw": 3116,
+      "s_duty": 0,
+      "s_vdd_mv": 3271
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3117,
+      "s_last_raw": 3116,
+      "s_duty": 0,
+      "s_vdd_mv": 3267
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3116,
+      "s_last_raw": 3116,
+      "s_duty": 0,
+      "s_vdd_mv": 3262
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3114,
+      "s_last_raw": 3114,
+      "s_duty": 0,
+      "s_vdd_mv": 3267
+    }
+  ],
+  "negative_control": [
+    {
+      "core": "State.RUNNING",
+      "g_r01_production_test_active": 0,
+      "g_r01_prod_motion_lock_reason": 3,
+      "g_r01_prod_anchor_adc": 3116,
+      "g_r01_prod_anchor_raw_adc": 3115,
+      "g_r01_prod_ramp_target_adc": [
+        3114,
+        3113,
+        3111
+      ],
+      "g_r01_prod_micro_first_pwm_us": 1497,
+      "g_r01_prod_fine_exit": 2,
+      "g_r01_prod_micro_trace": [
+        [
+          0,
+          3115,
+          3115,
+          -300
+        ],
+        [
+          4,
+          3118,
+          3116,
+          -300
+        ],
+        [
+          8,
+          3114,
+          3116,
+          -220
+        ],
+        [
+          12,
+          3116,
+          3116,
+          -220
+        ],
+        [
+          16,
+          3116,
+          3116,
+          -220
+        ],
+        [
+          20,
+          3115,
+          3116,
+          -220
+        ],
+        [
+          24,
+          3116,
+          3116,
+          -220
+        ],
+        [
+          28,
+          3117,
+          3116,
+          -220
+        ],
+        [
+          32,
+          3116,
+          3116,
+          -220
+        ],
+        [
+          36,
+          3116,
+          3116,
+          -220
+        ],
+        [
+          40,
+          3116,
+          3116,
+          -220
+        ],
+        [
+          44,
+          3116,
+          3116,
+          -220
+        ],
+        [
+          48,
+          3116,
+          3115,
+          0
+        ],
+        [
+          52,
+          3110,
+          3115,
+          260
+        ],
+        [
+          56,
+          3104,
+          3111,
+          260
+        ],
+        [
+          60,
+          3102,
+          3107,
+          260
+        ]
+      ],
+      "g_r01_prod_lock_feedback_adc": 3107,
+      "g_r01_prod_lock_bridge_duty": 260,
+      "s_filtered": 3097,
+      "s_last_raw": 3097,
+      "s_duty": 0,
+      "s_vdd_mv": 3269
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3097,
+      "s_last_raw": 3098,
+      "s_duty": 0,
+      "s_vdd_mv": 3273
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3098,
+      "s_last_raw": 3097,
+      "s_duty": 0,
+      "s_vdd_mv": 3271
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3097,
+      "s_last_raw": 3097,
+      "s_duty": 0,
+      "s_vdd_mv": 3265
+    }
+  ],
+  "post_test_idle": [
+    {
+      "core": "State.RUNNING",
+      "g_r01_production_test_active": 0,
+      "g_r01_prod_motion_lock_reason": 3,
+      "g_r01_bridge_forward_on_ticks": 771,
+      "g_r01_bridge_reverse_on_ticks": 922,
+      "s_last_raw": 3099,
+      "s_filtered": 3099,
+      "s_duty": 0
+    },
+    {
+      "core": "State.RUNNING",
+      "g_r01_production_test_active": 0,
+      "g_r01_prod_motion_lock_reason": 3,
+      "g_r01_bridge_forward_on_ticks": 771,
+      "g_r01_bridge_reverse_on_ticks": 922,
+      "s_last_raw": 3099,
+      "s_filtered": 3098,
+      "s_duty": 0
+    },
+    {
+      "core": "State.RUNNING",
+      "g_r01_production_test_active": 0,
+      "g_r01_prod_motion_lock_reason": 3,
+      "g_r01_bridge_forward_on_ticks": 771,
+      "g_r01_bridge_reverse_on_ticks": 922,
+      "s_last_raw": 3097,
+      "s_filtered": 3098,
+      "s_duty": 0
+    }
+  ]
+}

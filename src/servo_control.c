@@ -787,6 +787,8 @@ void Servo_Control_Update1ms(void)
 #endif
   if (s_r01_micro_phase == 1U)
   {
+    uint32_t drive_elapsed_ms = now_ms - s_r01_micro_start_ms;
+    bool prebrake = false;
     uint32_t feedback_sample_ms = ADC_Feedback_GetRawSampleMs();
     if (feedback_sample_ms != s_r01_micro_last_feedback_sample_ms)
     {
@@ -798,6 +800,11 @@ void Servo_Control_Update1ms(void)
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
       if (s_r01_micro_motion_samples >= 2U)
         s_r01_micro_motion_seen = 1U;
+      /* Ahead of the reversal pause, use the faster raw position near the
+       * target only when filtered feedback also shows forward travel. */
+      prebrake = s_r01_micro_direction > 0 && drive_elapsed_ms >= 8U &&
+                 feedback_travel >= 1 &&
+                 (int32_t)ADC_Feedback_GetRaw() >= (int32_t)target - 1;
       if ((int32_t)error * s_r01_micro_direction <= 1)
       {
         if (s_r01_micro_arrival_samples < 2U)
@@ -809,15 +816,10 @@ void Servo_Control_Update1ms(void)
       }
     }
     bool arrival = (s_r01_micro_arrival_samples >= 2U);
-    /* P51 reached the positive target during the reversal pause. End the
-     * push 3 ms earlier to give the counter-drive more stopping distance. */
-    uint32_t max_drive_ms = (s_r01_micro_direction > 0) ? 42U : 45U;
-    bool expired = now_ms - s_r01_micro_start_ms >= max_drive_ms;
-    if (arrival)
+    bool expired = drive_elapsed_ms >= 45U;
+    if (arrival || prebrake)
     {
-      /* Movement confirmation ends the breakaway boost, not the move. Keep
-       * following the target and counter-drive only on arrival or timeout. */
-      g_r01_prod_fine_exit = 1U;
+      g_r01_prod_fine_exit = arrival ? 1U : 5U;
       s_r01_micro_phase = 2U;
       s_r01_micro_brake_start_ms = now_ms;
     }
