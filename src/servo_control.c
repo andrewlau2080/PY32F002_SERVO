@@ -116,6 +116,7 @@ static uint16_t s_r01_prod_fine_pwm_run_ms;
 #if BOARD_TSSOP20_DEBUG_PINS
 static uint16_t s_r01_micro_reference_us;
 static uint16_t s_r01_micro_start_feedback;
+static uint16_t s_r01_micro_start_raw;
 static uint32_t s_r01_micro_start_ms;
 static uint32_t s_r01_micro_last_feedback_sample_ms;
 static uint32_t s_r01_micro_brake_start_ms;
@@ -125,6 +126,7 @@ static uint32_t s_r01_micro_request_ms;
 static uint8_t s_r01_micro_phase;
 static uint8_t s_r01_micro_motion_seen;
 static uint8_t s_r01_micro_arrival_samples;
+static uint8_t s_r01_micro_prebrake_history;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
 #endif
@@ -412,11 +414,13 @@ void Servo_Control_Init(void)
 #if BOARD_TSSOP20_DEBUG_PINS
   s_r01_micro_reference_us = 0U;
   s_r01_micro_start_feedback = 0U;
+  s_r01_micro_start_raw = 0U;
   s_r01_micro_direction = 0;
   s_r01_micro_request_dir = 0;
   s_r01_micro_phase = 0U;
   s_r01_micro_motion_seen = 0U;
   s_r01_micro_arrival_samples = 0U;
+  s_r01_micro_prebrake_history = 0U;
   s_r01_micro_brake_start_ms = 0U;
   s_r01_micro_last_feedback_sample_ms = 0U;
   g_r01_prod_micro_first_pwm_us = 0U;
@@ -772,6 +776,7 @@ void Servo_Control_Update1ms(void)
              (int32_t)error * s_r01_micro_request_dir >= 2)
     {
       s_r01_micro_start_feedback = feedback;
+      s_r01_micro_start_raw = ADC_Feedback_GetRaw();
       s_r01_micro_start_ms = now_ms;
       s_r01_micro_last_feedback_sample_ms = ADC_Feedback_GetRawSampleMs();
       s_r01_micro_direction = s_r01_micro_request_dir;
@@ -779,6 +784,7 @@ void Servo_Control_Update1ms(void)
       s_r01_micro_motion_samples = 0U;
       s_r01_micro_motion_seen = 0U;
       s_r01_micro_arrival_samples = 0U;
+      s_r01_micro_prebrake_history = 0U;
       s_r01_micro_phase = 1U;
     }
   }
@@ -786,9 +792,8 @@ void Servo_Control_Update1ms(void)
   bool micro_brake_drive = false;
   uint16_t micro_reverse_pause_ms = params->reverse_pause_ms;
 #if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
-  /* Keep the production reversal pause unchanged. The R01 bench micro-step
-   * trace shows coast travel during the configured 8 ms pause; shorten only
-   * this explicitly armed diagnostic counter-drive transition to 4 ms. */
+  /* Keep the production reversal pause unchanged. Only the explicitly armed
+   * diagnostic uses its separately selected counter-drive transition. */
   micro_reverse_pause_ms = SERVO_R01_TEST_REVERSE_PAUSE_MS;
 #endif
   if (s_r01_micro_phase == 1U)
@@ -806,14 +811,24 @@ void Servo_Control_Update1ms(void)
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
       if (s_r01_micro_motion_samples >= 2U)
         s_r01_micro_motion_seen = 1U;
-      /* Ahead of the reversal pause, use the faster raw position near the
-       * target only when filtered feedback also shows forward travel. */
-      /* The B5 +3 us trace reached the raw 8-count guard after reversal
-       * braking began at the target. Start this bench-only prebrake 2 counts
-       * earlier; retain the same duty, duration, and hard displacement guard. */
-      prebrake = s_r01_micro_direction > 0 && drive_elapsed_ms >= 8U &&
-                 feedback_travel >= 1 &&
-                 (int32_t)ADC_Feedback_GetRaw() >= (int32_t)target - 3;
+      /* B5 showed raw +1 at 24 ms while filtered feedback still rounded to
+       * the anchor, then +4 at 28 ms. Qualify an early prebrake when two of
+       * the last three fresh raw batches show forward travel and approach
+       * target-3; this avoids acting on a single noisy conversion batch. */
+      uint16_t raw_feedback = ADC_Feedback_GetRaw();
+      bool raw_prebrake_sample = s_r01_micro_direction > 0 &&
+          drive_elapsed_ms >= 8U &&
+          (int32_t)raw_feedback >= (int32_t)target - 3 &&
+          ((int32_t)raw_feedback - s_r01_micro_start_raw) >= 1;
+      s_r01_micro_prebrake_history = (uint8_t)(
+          ((uint32_t)s_r01_micro_prebrake_history << 1U) |
+          (raw_prebrake_sample ? 1U : 0U));
+      s_r01_micro_prebrake_history &= 0x07U;
+      uint8_t prebrake_samples = (uint8_t)(
+          (s_r01_micro_prebrake_history & 1U) +
+          ((s_r01_micro_prebrake_history >> 1U) & 1U) +
+          ((s_r01_micro_prebrake_history >> 2U) & 1U));
+      prebrake = prebrake_samples >= 2U;
       if ((int32_t)error * s_r01_micro_direction <= 1)
       {
         if (s_r01_micro_arrival_samples < 2U)
