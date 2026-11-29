@@ -1047,3 +1047,12 @@ P51同一诊断镜像下，先在电机零输出时分四组采集80帧，再触
 TSSOP20固件和板级初始化已明确PA0给电位器供电，ADC以同一MCU VDDA为参考。该接法是比例式测量，raw ADC代表电位器电压占激励电压的比例。MCU VDD/VDDA整体变化时，电位器输出和ADC参考同比变化，理论上位置码应基本不变；因此不能把VDD同步变化作为位置ADC的补偿系数，也不能仅因ADC与VDD同时波动就把ADC变化判成位置噪声。
 
 P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及各自采样时间戳，位置ADC与最近VDD样本相差≤35ms。VDD范围3250–3273mV，raw ADC范围3119–3125，滤波ADC范围3121–3123。Pearson相关系数为VDD/raw −0.057、VDD/filtered +0.015，静态数据未见明显VDD耦合。该结果符合比例式输入的预期，但只覆盖静止状态，尚未量到电机负载下的快速供电变化。若负载时位置码与VDD同向变化，应先检查实际PA0激励、VDDA和地弹/采样时序，再判断是否为机械位移；不应直接套用VDD比例校正。原始逐帧数据见`firmware/evidence/r01_micro4_pause_20261129/vdd_adc_static_paired.json`。R01仍未通过。
+
+## 2026-11-29 高频VDD配对微步诊断 B1
+
+- 针对旧轨迹每4ms采ADC、VDD却约每20ms更新的缺口，新增微步轨迹VDD与样本年龄字段，并在本诊断镜像中启用`SERVO_ADC_VDD_EACH_DIAG_BATCH=1`：每次四点位置ADC批次之前刷新VREFINT/VDD。仅诊断镜像改变采样频率，位置闭环仍按PA0与VDDA比例式原始ADC运行，不乘VDD系数。`src/app_entry.c`与`tools/read_r01_symbols_swd.py`同步更新。
+- Ubuntu构建通过，BIN 19,452B SHA256=`0a38feca7ce58e1633716779e2cdb7e5b5c0f59b4997f2d46c9cb736477201fd`。下载前板为`V10.6_R01_RAW_PREBRAKE`，整片20,480B SHA256=`d1b6686477ddc8d2264545887b9f12b1c06a1884002c67d256cc5a45e109bd48`。under-reset下载后整片SHA256=`7175fafaa4e6a6aecc8882dc3d6e490810b87b3f088af7e4cf17e3ee20889690`，应用与BIN匹配、尾384B与下载前一致，核心Running。测试前active=0、duty=0，无自动动作。
+- 先做一次+3µs、再−3µs、再+3µs；占空上限350‰，单次位移保护8 ADC，均为一次性动作并自动coast。三轮轨迹逐点含时间、raw、滤波、signed duty、VDD与VDD样本年龄（毫秒）。VDD每批次刷新，轨迹年龄均为0ms（表示同一HAL毫秒，不代表零微秒偏差）。
+- 第一轮+3µs：目标3126，raw范围3121–3128，VDD 3258–3271mV，raw最大锚点位移7，末态raw/filtered约3123、未锁。第二轮−3µs：目标3117，raw范围3110–3125，VDD 3262–3271mV；raw最大位移12，滤波位移7，位置保护锁止（reason 2），末态active=0/duty=0。第三轮+3µs：目标3113，raw范围3109–3122，VDD 3265–3273mV；最大raw位移12，保护锁止（reason 3），随后active=0/duty=0。
+- **VDD关联结论**：将VDD更新缩短到每批后，三次动作内可见9–15mV的VDD变化。ADC变化没有稳定的同向比例关系：两次+3µs逐点Pearson相关分别约−0.043和+0.141；−3µs轮同时发生真实反馈移动与反刹，相关值受位置变化混杂，不用于因果判定。raw/滤波变化超过静止基线时，VDD仍在窄范围内变化；现有数据不支持从位置ADC中按VDD比例扣除。以raw约3120计算，盲用`raw×VDD/3300`会因13mV变化引入约12-count修正，足以抵消真实3µs行程，因此禁止这样补偿。
+- 这轮完成了高频同步采样路径和三次受限关联检查，**没有证明VDD噪声已影响或完全不影响ADC，也没有解决微步响应过冲；R01仍未通过**。剩余限制：配对年龄仅记录到毫秒，无法分辨同一毫秒内的先后；内部VREFINT不能捕捉小于毫秒的供电/地弹瞬态。证据`firmware/evidence/r01_micro4_pause_20261129/vdd_paired_active_b1.json`。当前板B1、核心Running、H桥active=0/duty=0，第三轮触发保护后停在安全锁止状态。

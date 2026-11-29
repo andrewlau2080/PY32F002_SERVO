@@ -1,0 +1,559 @@
+{
+  "date": "2026-11-29",
+  "firmware": "V10.6_R01_VDD_PAIRED_NOISE_B1_20261129",
+  "build_bin_sha256": "0a38feca7ce58e1633716779e2cdb7e5b5c0f59b4997f2d46c9cb736477201fd",
+  "board_readback_sha256": "7175fafaa4e6a6aecc8882dc3d6e490810b87b3f088af7e4cf17e3ee20889690",
+  "readback_bytes": 20480,
+  "application_matches_bin": true,
+  "tail_384_matches_precheck": true,
+  "core": "RUNNING",
+  "arm_policy": "one-shot guarded +/-3 us cumulative ramp; 350 permille test ceiling, 8 ADC displacement guard; no automatic boot motion",
+  "trace_fields": [
+    "elapsed_ms_from_capture_start",
+    "raw_adc",
+    "filtered_adc",
+    "signed_duty_permille",
+    "vdd_mv",
+    "vdd_sample_age_ms"
+  ],
+  "vdd_refresh": "before every four-sample position ADC batch in this diagnostic build",
+  "stationary_before": {
+    "raw_adc_range": [
+      3121,
+      3123
+    ],
+    "filtered_adc_range": [
+      3121,
+      3121
+    ],
+    "vdd_mv_range": [
+      3258,
+      3269
+    ],
+    "duty": 0
+  },
+  "runs": [
+    {
+      "step_us": 3,
+      "anchor_adc": 3122,
+      "target_adc": 3126,
+      "target_ramp_adc": [
+        3123,
+        3124,
+        3126
+      ],
+      "trace": [
+        [
+          0,
+          3123,
+          3122,
+          330,
+          3269,
+          0
+        ],
+        [
+          4,
+          3128,
+          3123,
+          330,
+          3265,
+          0
+        ],
+        [
+          8,
+          3126,
+          3123,
+          0,
+          3267,
+          0
+        ],
+        [
+          12,
+          3122,
+          3123,
+          -320,
+          3267,
+          0
+        ],
+        [
+          16,
+          3122,
+          3123,
+          -320,
+          3269,
+          0
+        ],
+        [
+          20,
+          3123,
+          3122,
+          -320,
+          3267,
+          0
+        ],
+        [
+          24,
+          3122,
+          3122,
+          0,
+          3258,
+          0
+        ],
+        [
+          28,
+          3122,
+          3122,
+          0,
+          3271,
+          0
+        ],
+        [
+          32,
+          3122,
+          3123,
+          0,
+          3269,
+          0
+        ],
+        [
+          36,
+          3122,
+          3123,
+          0,
+          3269,
+          0
+        ],
+        [
+          40,
+          3122,
+          3123,
+          0,
+          3265,
+          0
+        ],
+        [
+          44,
+          3123,
+          3122,
+          0,
+          3269,
+          0
+        ],
+        [
+          48,
+          3121,
+          3122,
+          0,
+          3269,
+          0
+        ],
+        [
+          52,
+          3125,
+          3122,
+          0,
+          3269,
+          0
+        ],
+        [
+          56,
+          3122,
+          3123,
+          0,
+          3271,
+          0
+        ],
+        [
+          60,
+          3123,
+          3122,
+          0,
+          3269,
+          0
+        ],
+        [
+          64,
+          3122,
+          3123,
+          0,
+          3271,
+          0
+        ],
+        [
+          68,
+          3122,
+          3123,
+          0,
+          3269,
+          0
+        ],
+        [
+          72,
+          3121,
+          3122,
+          0,
+          3258,
+          0
+        ],
+        [
+          76,
+          3121,
+          3122,
+          0,
+          3269,
+          0
+        ],
+        [
+          80,
+          3122,
+          3122,
+          0,
+          3269,
+          0
+        ],
+        [
+          84,
+          3123,
+          3122,
+          0,
+          3269,
+          0
+        ],
+        [
+          88,
+          3122,
+          3122,
+          0,
+          3271,
+          0
+        ],
+        [
+          92,
+          3122,
+          3122,
+          0,
+          3269,
+          0
+        ]
+      ],
+      "vdd_mv_range": [
+        3258,
+        3271
+      ],
+      "raw_adc_range": [
+        3121,
+        3128
+      ],
+      "max_raw_displacement_adc": 7,
+      "final_feedback_adc": 3123,
+      "final_raw_adc": 3123,
+      "lock_reason": 0,
+      "active": 0,
+      "duty": 0
+    },
+    {
+      "step_us": -3,
+      "anchor_adc": 3122,
+      "target_adc": 3117,
+      "target_ramp_adc": [
+        3120,
+        3119,
+        3117
+      ],
+      "trace": [
+        [
+          0,
+          3123,
+          3123,
+          -300,
+          3267,
+          0
+        ],
+        [
+          4,
+          3124,
+          3124,
+          -300,
+          3267,
+          0
+        ],
+        [
+          8,
+          3122,
+          3123,
+          -220,
+          3262,
+          0
+        ],
+        [
+          12,
+          3123,
+          3123,
+          -220,
+          3262,
+          0
+        ],
+        [
+          16,
+          3123,
+          3123,
+          -220,
+          3262,
+          0
+        ],
+        [
+          20,
+          3122,
+          3122,
+          -220,
+          3267,
+          0
+        ],
+        [
+          24,
+          3125,
+          3123,
+          -220,
+          3269,
+          0
+        ],
+        [
+          28,
+          3123,
+          3123,
+          -220,
+          3267,
+          0
+        ],
+        [
+          32,
+          3123,
+          3123,
+          -220,
+          3265,
+          0
+        ],
+        [
+          36,
+          3122,
+          3122,
+          -220,
+          3267,
+          0
+        ],
+        [
+          40,
+          3122,
+          3122,
+          -220,
+          3267,
+          0
+        ],
+        [
+          44,
+          3125,
+          3122,
+          -220,
+          3262,
+          0
+        ],
+        [
+          48,
+          3120,
+          3122,
+          0,
+          3267,
+          0
+        ],
+        [
+          52,
+          3116,
+          3120,
+          260,
+          3269,
+          0
+        ],
+        [
+          56,
+          3114,
+          3118,
+          260,
+          3269,
+          0
+        ],
+        [
+          60,
+          3110,
+          3115,
+          260,
+          3271,
+          0
+        ]
+      ],
+      "vdd_mv_range": [
+        3262,
+        3271
+      ],
+      "raw_adc_range": [
+        3110,
+        3125
+      ],
+      "max_raw_displacement_adc": 12,
+      "final_feedback_adc": 3115,
+      "lock_reason": 2,
+      "active": 0,
+      "duty": 0
+    },
+    {
+      "step_us": 3,
+      "anchor_adc": 3109,
+      "target_adc": 3113,
+      "target_ramp_adc": [
+        3110,
+        3111,
+        3113
+      ],
+      "trace": [
+        [
+          0,
+          3109,
+          3109,
+          330,
+          3267,
+          0
+        ],
+        [
+          4,
+          3110,
+          3109,
+          330,
+          3273,
+          0
+        ],
+        [
+          8,
+          3110,
+          3109,
+          220,
+          3267,
+          0
+        ],
+        [
+          12,
+          3109,
+          3109,
+          220,
+          3265,
+          0
+        ],
+        [
+          16,
+          3109,
+          3109,
+          220,
+          3267,
+          0
+        ],
+        [
+          20,
+          3110,
+          3109,
+          220,
+          3267,
+          0
+        ],
+        [
+          24,
+          3109,
+          3109,
+          220,
+          3267,
+          0
+        ],
+        [
+          28,
+          3110,
+          3109,
+          220,
+          3267,
+          0
+        ],
+        [
+          32,
+          3109,
+          3109,
+          220,
+          3273,
+          0
+        ],
+        [
+          36,
+          3109,
+          3109,
+          220,
+          3269,
+          0
+        ],
+        [
+          40,
+          3109,
+          3109,
+          220,
+          3265,
+          0
+        ],
+        [
+          44,
+          3113,
+          3110,
+          0,
+          3267,
+          0
+        ],
+        [
+          48,
+          3111,
+          3110,
+          -320,
+          3271,
+          0
+        ],
+        [
+          52,
+          3115,
+          3113,
+          -320,
+          3269,
+          0
+        ],
+        [
+          56,
+          3122,
+          3116,
+          -320,
+          3269,
+          0
+        ]
+      ],
+      "vdd_mv_range": [
+        3265,
+        3273
+      ],
+      "raw_adc_range": [
+        3109,
+        3122
+      ],
+      "max_raw_displacement_adc": 12,
+      "final_feedback_adc": 3122,
+      "lock_reason": 3,
+      "active": 0,
+      "duty": 0
+    }
+  ],
+  "interpretation": {
+    "static_noise_reference": "Earlier 80-frame zero-output run raw ADC 3097..3102 and filtered 3097..3099; this B1 stationary precheck was raw 3121..3123/filtered 3121.",
+    "vdd_and_adc": "The VDD telemetry moved 9..15mV within individual action traces. ADC changes were not consistently proportional to VDD: the first +3 run had per-row correlation -0.043, the second +3 run +0.141; the -3 run is confounded by real feedback movement and braking, so its correlation is not causal evidence.",
+    "result": "Frequent VDD pairing is now available. These three guarded actions show that raw/filtered ADC movement can exceed the stationary range while VDD remains within a narrow band; no VDD correction coefficient is justified. Blind raw*VDD/3300 correction at raw~3120 would add about 12 counts across 13mV, enough to distort the 3us response.",
+    "limits": "VDD is sampled before the four-sample position batch; sample age rounds to 0ms but sub-millisecond skew is not encoded. Internal VREFINT readings cannot show sub-millisecond rail/ground transients. The tests do not prove ADC noise fully solved or R01 passed."
+  }
+}

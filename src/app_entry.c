@@ -164,7 +164,7 @@ static bool s_r01_production_ramp;
 __attribute__((used)) volatile uint8_t g_r01_prod_ramp_seen;
 __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
-__attribute__((used)) volatile uint16_t g_r01_prod_micro_trace[24][4];
+__attribute__((used)) volatile uint16_t g_r01_prod_micro_trace[24][6];
 static uint32_t s_r01_prod_micro_trace_last_ms;
 #endif
 #if SERVO_R01_TOUCH_JOG_TEST
@@ -5747,6 +5747,9 @@ int entry(void)
             g_r01_prod_micro_trace[row][1] = ADC_Feedback_GetRaw();
             g_r01_prod_micro_trace[row][2] = ramp_status.feedback_adc;
             g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();
+            g_r01_prod_micro_trace[row][4] = ADC_Feedback_GetVddMv();
+            g_r01_prod_micro_trace[row][5] =
+                (uint16_t)(now_ms - ADC_Feedback_GetVddSampleMs());
             s_r01_prod_micro_trace_last_ms = now_ms;
             g_r01_prod_micro_trace_count = row + 1U;
           }

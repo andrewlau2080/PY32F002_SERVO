@@ -189,8 +189,8 @@ try:
                     count = min(24, target.read8(cfg["symbols"]["g_r01_prod_micro_trace_count"][0]))
                     out["symbols"][name] = [
                         [int.from_bytes(data[i+j:i+j+2], "little", signed=(j == 6))
-                         for j in range(0, 8, 2)]
-                        for i in range(0, count * 8, 8)]
+                         for j in range(0, 12, 2)]
+                        for i in range(0, count * 12, 12)]
                 elif name == "g_r01_touch_jog_trace":
                     count = min(32, int.from_bytes(target.read_memory_block8(
                         cfg["symbols"]["g_r01_touch_jog_trace_count"][0], 1)[0:1], "little"))
@@ -294,7 +294,7 @@ def main():
         ("g_r01_prod_ramp_seen", 1, False),
         ("g_r01_prod_ramp_target_adc", 6, False),
         ("g_r01_prod_micro_trace_count", 1, False),
-        ("g_r01_prod_micro_trace", 24 * 8, False),
+        ("g_r01_prod_micro_trace", 24 * 12, False),
         ("g_r01_production_test_pulse_us", 2, False),
         ("g_r01_test_sweep_stage", 1, False),
         ("g_r01_test_sweep_result", 1, False),
