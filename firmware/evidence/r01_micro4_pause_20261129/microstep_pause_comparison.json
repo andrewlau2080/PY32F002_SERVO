@@ -459,28 +459,28 @@
     "positive_breakaway_cap_permille": 330,
     "negative_breakaway_cap_permille": 300,
     "positive_3us": {
-      "baseline_filtered_adc": 3078,
+      "baseline_filtered_adc": [3078, 3080],
       "observed_peak_duty_permille": 330,
-      "signed_filtered_displacement_adc": 5,
+      "signed_filtered_displacement_adc": [5, 7],
       "target_delta_adc_approx": 3,
-      "final_target_error_adc": -1,
-      "raw_peak_displacement_adc": 9,
-      "motion_lock_reason": 2,
+      "final_target_error_adc": [-1, -3],
+      "raw_peak_displacement_adc": [9, 13],
+      "motion_lock_reason": [2, 2],
       "duty": 0
     },
     "negative_3us": {
-      "baseline_filtered_adc": 3084,
+      "baseline_filtered_adc": [3084, 3089],
       "observed_peak_duty_permille": 300,
-      "signed_filtered_displacement_adc": -5,
+      "signed_filtered_displacement_adc": [-5, -6],
       "target_delta_adc_approx": -5,
-      "final_target_error_adc": 0,
-      "raw_peak_displacement_adc": 9,
-      "motion_lock_reason": 2,
+      "final_target_error_adc": [0, 1],
+      "raw_peak_displacement_adc": [9, 9],
+      "motion_lock_reason": [2, 2],
       "duty": 0
     },
     "vdd_mv_range": [3265, 3269],
     "core": "Running",
     "active": 0,
-    "result": "Both directions responded near target with effective output amplitude enabled; each direction is one sample only, so repeatability remains open"
+    "result": "Each direction repeated twice with 1-2 ADC displacement spread; positive stopping error is up to about 3 ADC; cumulative microstep equivalence remains open"
   }
 }
