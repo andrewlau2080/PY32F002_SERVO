@@ -1044,6 +1044,6 @@ P51同一诊断镜像下，先在电机零输出时分四组采集80帧，再触
 
 ## R01 VDD与ADC静态配对复核
 
-在P51零输出状态另采集60帧，每帧同时记录raw ADC、滤波ADC、VDD估值及各自最近的采样时间戳。全部帧的VDD与位置ADC采样时间差≤35ms。VDD范围3250–3273mV，raw ADC范围3119–3125，滤波ADC范围3121–3123。Pearson相关系数为VDD/raw −0.057、VDD/filtered +0.015，未显示静态ADC随VDD明显同向或反向变化。输出保持duty=0。原始逐帧数据见`firmware/evidence/r01_micro4_pause_20261129/vdd_adc_static_paired.json`。
+TSSOP20固件和板级初始化已明确PA0给电位器供电，ADC以同一MCU VDDA为参考。该接法是比例式测量，raw ADC代表电位器电压占激励电压的比例。MCU VDD/VDDA整体变化时，电位器输出和ADC参考同比变化，理论上位置码应基本不变；因此不能把VDD同步变化作为位置ADC的补偿系数，也不能仅因ADC与VDD同时波动就把ADC变化判成位置噪声。
 
-这组静态结果不支持给位置ADC按VDD变化直接补偿。它也没有覆盖马达负载引起的快速供电变化。若实际电位器供电和ADC参考都随同一电源比例变化，理论上比值可能抵消供电变化；必须先通过电路连接和有负载的同步样本确认，不能把与VDD同时变化的ADC自动判作噪声。R01仍未通过。
+P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及各自采样时间戳，位置ADC与最近VDD样本相差≤35ms。VDD范围3250–3273mV，raw ADC范围3119–3125，滤波ADC范围3121–3123。Pearson相关系数为VDD/raw −0.057、VDD/filtered +0.015，静态数据未见明显VDD耦合。该结果符合比例式输入的预期，但只覆盖静止状态，尚未量到电机负载下的快速供电变化。若负载时位置码与VDD同向变化，应先检查实际PA0激励、VDDA和地弹/采样时序，再判断是否为机械位移；不应直接套用VDD比例校正。原始逐帧数据见`firmware/evidence/r01_micro4_pause_20261129/vdd_adc_static_paired.json`。R01仍未通过。
