@@ -1,0 +1,369 @@
+{
+  "trace_columns": [
+    "elapsed_ms_since_third_command",
+    "raw_adc",
+    "filtered_adc",
+    "signed_bridge_duty_permille"
+  ],
+  "baseline_p51_positive": [
+    {
+      "core": "State.RUNNING",
+      "g_r01_production_test_active": 0,
+      "g_r01_prod_motion_lock_reason": 2,
+      "g_r01_prod_anchor_adc": 3080,
+      "g_r01_prod_anchor_raw_adc": 3080,
+      "g_r01_prod_ramp_target_adc": [
+        3081,
+        3082,
+        3084
+      ],
+      "g_r01_prod_micro_first_pwm_us": 1503,
+      "g_r01_prod_fine_exit": 2,
+      "g_r01_prod_micro_trace": [
+        [
+          0,
+          3080,
+          3080,
+          330
+        ],
+        [
+          4,
+          3079,
+          3080,
+          330
+        ],
+        [
+          8,
+          3080,
+          3080,
+          220
+        ],
+        [
+          12,
+          3080,
+          3080,
+          220
+        ],
+        [
+          16,
+          3079,
+          3080,
+          220
+        ],
+        [
+          20,
+          3079,
+          3080,
+          220
+        ],
+        [
+          24,
+          3080,
+          3080,
+          220
+        ],
+        [
+          28,
+          3081,
+          3080,
+          220
+        ],
+        [
+          32,
+          3080,
+          3080,
+          220
+        ],
+        [
+          36,
+          3080,
+          3080,
+          220
+        ],
+        [
+          40,
+          3081,
+          3080,
+          220
+        ],
+        [
+          44,
+          3083,
+          3081,
+          220
+        ],
+        [
+          48,
+          3082,
+          3082,
+          0
+        ],
+        [
+          52,
+          3084,
+          3083,
+          -320
+        ],
+        [
+          56,
+          3086,
+          3083,
+          -320
+        ],
+        [
+          60,
+          3090,
+          3085,
+          -320
+        ]
+      ],
+      "g_r01_prod_lock_feedback_adc": 3087,
+      "g_r01_prod_lock_bridge_duty": 0,
+      "s_filtered": 3088,
+      "s_last_raw": 3087,
+      "s_duty": 0,
+      "s_vdd_mv": 3267
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3089,
+      "s_last_raw": 3087,
+      "s_duty": 0,
+      "s_vdd_mv": 3262
+    },
+    {
+      "core": "State.RUNNING",
+      "s_filtered": 3087,
+      "s_last_raw": 3087,
+      "s_duty": 0,
+      "s_vdd_mv": 3262
+    }
+  ],
+  "baseline_p51_negative": {
+    "anchor": 3089,
+    "target": 3084,
+    "drive_exit": 2,
+    "post_stop_filtered_adc": 3081,
+    "trace": [
+      [
+        0,
+        3089,
+        3089,
+        -300
+      ],
+      [
+        4,
+        3088,
+        3089,
+        -300
+      ],
+      [
+        8,
+        3088,
+        3089,
+        -220
+      ],
+      [
+        12,
+        3089,
+        3089,
+        -220
+      ],
+      [
+        16,
+        3089,
+        3089,
+        -220
+      ],
+      [
+        20,
+        3087,
+        3089,
+        -220
+      ],
+      [
+        24,
+        3088,
+        3089,
+        -220
+      ],
+      [
+        28,
+        3090,
+        3089,
+        -220
+      ],
+      [
+        32,
+        3088,
+        3089,
+        -220
+      ],
+      [
+        36,
+        3090,
+        3089,
+        -220
+      ],
+      [
+        40,
+        3088,
+        3089,
+        -220
+      ],
+      [
+        44,
+        3087,
+        3088,
+        -220
+      ],
+      [
+        48,
+        3087,
+        3088,
+        0
+      ],
+      [
+        52,
+        3080,
+        3086,
+        260
+      ],
+      [
+        56,
+        3081,
+        3084,
+        260
+      ],
+      [
+        60,
+        3082,
+        3083,
+        260
+      ]
+    ]
+  },
+  "candidate": {
+    "bin_sha256": "31350aedc52aeedd269fbe1c599c5eba52057ef5d7c8980493df1566bd367e77",
+    "flash_sha256": "3dadb60405587a90dd7c0fcf443b7bf4e8421ce2a491dfcb4cffd20fcda65fdd",
+    "positive_timeout_ms": 42,
+    "app_match": true,
+    "tail384_unchanged": true,
+    "samples": [
+      {
+        "core": "State.RUNNING",
+        "g_r01_production_test_active": 0,
+        "g_r01_prod_motion_lock_reason": 3,
+        "g_r01_prod_anchor_adc": 3087,
+        "g_r01_prod_anchor_raw_adc": 3087,
+        "g_r01_prod_ramp_target_adc": [
+          3088,
+          3089,
+          3091
+        ],
+        "g_r01_prod_micro_first_pwm_us": 1503,
+        "g_r01_prod_fine_exit": 1,
+        "g_r01_prod_micro_trace": [
+          [
+            0,
+            3085,
+            3087,
+            330
+          ],
+          [
+            4,
+            3085,
+            3086,
+            330
+          ],
+          [
+            8,
+            3086,
+            3086,
+            220
+          ],
+          [
+            12,
+            3087,
+            3087,
+            220
+          ],
+          [
+            16,
+            3088,
+            3087,
+            220
+          ],
+          [
+            20,
+            3090,
+            3088,
+            220
+          ],
+          [
+            24,
+            3085,
+            3088,
+            220
+          ],
+          [
+            28,
+            3090,
+            3088,
+            220
+          ],
+          [
+            32,
+            3090,
+            3090,
+            0
+          ],
+          [
+            36,
+            3097,
+            3092,
+            -320
+          ],
+          [
+            40,
+            3101,
+            3096,
+            -320
+          ],
+          [
+            44,
+            3101,
+            3098,
+            -320
+          ],
+          [
+            48,
+            3101,
+            3099,
+            0
+          ]
+        ],
+        "g_r01_prod_lock_feedback_adc": 3099,
+        "g_r01_prod_lock_bridge_duty": -320,
+        "s_filtered": 3101,
+        "s_last_raw": 3100,
+        "s_duty": 0,
+        "s_vdd_mv": 3271
+      },
+      {
+        "core": "State.RUNNING",
+        "s_filtered": 3102,
+        "s_last_raw": 3102,
+        "s_duty": 0,
+        "s_vdd_mv": 3269
+      },
+      {
+        "core": "State.RUNNING",
+        "s_filtered": 3101,
+        "s_last_raw": 3104,
+        "s_duty": 0,
+        "s_vdd_mv": 3265
+      }
+    ]
+  }
+}

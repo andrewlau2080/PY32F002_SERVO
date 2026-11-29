@@ -809,7 +809,9 @@ void Servo_Control_Update1ms(void)
       }
     }
     bool arrival = (s_r01_micro_arrival_samples >= 2U);
-    uint32_t max_drive_ms = 45U;
+    /* P51 reached the positive target during the reversal pause. End the
+     * push 3 ms earlier to give the counter-drive more stopping distance. */
+    uint32_t max_drive_ms = (s_r01_micro_direction > 0) ? 42U : 45U;
     bool expired = now_ms - s_r01_micro_start_ms >= max_drive_ms;
     if (arrival)
     {
