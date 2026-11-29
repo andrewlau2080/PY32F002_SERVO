@@ -109,6 +109,9 @@ static uint16_t s_r01_micro_reference_us;
 static uint16_t s_r01_micro_start_adc;
 static uint32_t s_r01_micro_start_ms;
 static int8_t s_r01_micro_direction;
+static int8_t s_r01_micro_request_dir;
+static uint32_t s_r01_micro_request_ms;
+__attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
 #endif
 volatile int16_t g_r01_prod_center_offset_adc;
@@ -395,6 +398,8 @@ void Servo_Control_Init(void)
 #if BOARD_TSSOP20_DEBUG_PINS
   s_r01_micro_reference_us = 0U;
   s_r01_micro_direction = 0;
+  s_r01_micro_request_dir = 0;
+  g_r01_prod_micro_first_pwm_us = 0U;
   s_r01_micro_motion_samples = 0U;
 #endif
 #endif
@@ -668,28 +673,41 @@ void Servo_Control_Update1ms(void)
   {
     s_r01_micro_reference_us = input_us;
     s_r01_micro_direction = 0;
+    s_r01_micro_request_dir = 0;
   }
   else if (abs_i16((int16_t)((int32_t)input_us - s_r01_micro_reference_us)) >= 3U)
   {
     uint16_t reference = s_r01_micro_reference_us;
     uint16_t delta_us = abs_i16((int16_t)((int32_t)input_us - reference));
     s_r01_micro_reference_us = input_us;
-    if (delta_us >= 8U)
-    {
+    int32_t delta_adc = (int32_t)Servo_Control_MapPulseToAdc(input_us) -
+                        Servo_Control_MapPulseToAdc(reference);
+    if (delta_us >= 8U || delta_adc * s_r01_micro_direction < 0)
       s_r01_micro_direction = 0;
-    }
-    else if (s_r01_micro_direction == 0 && effective_target == target &&
-             abs_error >= 2U && abs_error <= deadband_count)
+    s_r01_micro_request_dir = 0;
+    if (delta_us < 8U && delta_adc != 0 && s_r01_micro_direction == 0)
     {
-      int32_t command_delta = (int32_t)Servo_Control_MapPulseToAdc(input_us) -
-                              Servo_Control_MapPulseToAdc(reference);
-      if (command_delta * error > 0)
-      {
-        s_r01_micro_start_adc = feedback;
-        s_r01_micro_start_ms = now_ms;
-        s_r01_micro_direction = (error > 0) ? 1 : -1;
-        s_r01_micro_motion_samples = 0U;
-      }
+      s_r01_micro_request_dir = (delta_adc > 0) ? 1 : -1;
+      s_r01_micro_request_ms = now_ms;
+    }
+  }
+
+  if (s_r01_micro_request_dir != 0)
+  {
+    /* A single noisy feedback sample must not discard a qualified command. */
+    if (now_ms - s_r01_micro_request_ms >= 12U)
+    {
+      s_r01_micro_request_dir = 0;
+      g_r01_prod_fine_exit = 4U;
+    }
+    else if (effective_target == target && abs_error <= deadband_count &&
+             (int32_t)error * s_r01_micro_request_dir >= 2)
+    {
+      s_r01_micro_start_adc = feedback;
+      s_r01_micro_start_ms = now_ms;
+      s_r01_micro_direction = s_r01_micro_request_dir;
+      s_r01_micro_request_dir = 0;
+      s_r01_micro_motion_samples = 0U;
     }
   }
 
@@ -698,11 +716,14 @@ void Servo_Control_Update1ms(void)
     int32_t travel = ((int32_t)feedback - s_r01_micro_start_adc) * s_r01_micro_direction;
     s_r01_micro_motion_samples = (travel >= 2) ?
         (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
+    /* The P14 trace showed continued feedback travel after PWM was removed.
+     * Keep the next bench pulse shorter while measuring the same lag. */
+    uint32_t max_ms = s_r01_micro_direction < 0 ? 20U : 16U;
+    bool expired = now_ms - s_r01_micro_start_ms >= max_ms;
     if ((int32_t)error * s_r01_micro_direction <= 1 ||
-        s_r01_micro_motion_samples >= 2U ||
-        now_ms - s_r01_micro_start_ms >= 45U)
+        s_r01_micro_motion_samples >= 2U || expired)
     {
-      g_r01_prod_fine_exit = (now_ms - s_r01_micro_start_ms >= 45U) ? 2U : 1U;
+      g_r01_prod_fine_exit = expired ? 2U : 1U;
       s_r01_micro_direction = 0;
     }
   }
@@ -1063,6 +1084,8 @@ void Servo_Control_Update1ms(void)
         (uint16_t)(s_r01_prod_fine_pwm_run_ms + 1U) : 1U;
     s_r01_prod_fine_pwm_last_ms = now_ms;
     g_r01_prod_fine_pwm_samples++;
+    if (micro_drive && g_r01_prod_micro_first_pwm_us == 0U)
+      g_r01_prod_micro_first_pwm_us = input_us;
     if (s_r01_prod_fine_pwm_run_ms > g_r01_prod_fine_pwm_longest_ms)
       g_r01_prod_fine_pwm_longest_ms = s_r01_prod_fine_pwm_run_ms;
   }

@@ -185,6 +185,12 @@ try:
                 elif name == "g_r01_prod_ramp_target_adc":
                     out["symbols"][name] = [
                         int.from_bytes(data[i:i + 2], "little") for i in range(0, 6, 2)]
+                elif name == "g_r01_prod_micro_trace":
+                    count = min(24, target.read8(cfg["symbols"]["g_r01_prod_micro_trace_count"][0]))
+                    out["symbols"][name] = [
+                        [int.from_bytes(data[i+j:i+j+2], "little", signed=(j == 6))
+                         for j in range(0, 8, 2)]
+                        for i in range(0, count * 8, 8)]
                 elif name == "g_r01_touch_jog_trace":
                     count = min(32, int.from_bytes(target.read_memory_block8(
                         cfg["symbols"]["g_r01_touch_jog_trace_count"][0], 1)[0:1], "little"))
@@ -287,6 +293,8 @@ def main():
         ("g_r01_prod_requested_ramp", 1, False),
         ("g_r01_prod_ramp_seen", 1, False),
         ("g_r01_prod_ramp_target_adc", 6, False),
+        ("g_r01_prod_micro_trace_count", 1, False),
+        ("g_r01_prod_micro_trace", 24 * 8, False),
         ("g_r01_production_test_pulse_us", 2, False),
         ("g_r01_test_sweep_stage", 1, False),
         ("g_r01_test_sweep_result", 1, False),
@@ -319,6 +327,7 @@ def main():
         ("g_r01_prod_fine_pwm_samples", 2, False),
         ("g_r01_prod_fine_pwm_longest_ms", 2, False),
         ("g_r01_prod_fine_exit", 1, False),
+        ("g_r01_prod_micro_first_pwm_us", 2, False),
         ("g_r01_prod_precoast_velocity_q4", 2, True),
         ("g_r01_prod_center_offset_adc", 2, True),
         ("g_r01_prod_motion_locked", 1, False),
