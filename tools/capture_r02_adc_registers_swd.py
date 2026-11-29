@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Read ADC/GPIO configuration and matching RAM values without halting the MCU.
 
-Run on the Ubuntu DAPLink host with the exact ELF currently on the board. ADC_DR
-is excluded by default; its optional read waits for ADC disabled, channel 4
-selected, and EOC clear, then checks that EOC remains clear.
+Run on the Ubuntu DAPLink host with the exact ELF currently on the board. The
+ELF must contain this image's ADC telemetry symbols. ADC_DR is excluded by
+default; its optional read waits for ADC disabled, channel 4 selected, and EOC
+clear, then checks that EOC remains clear.
 """
 import argparse
 import csv
@@ -71,8 +72,6 @@ def main():
     a = p.parse_args()
     if a.seconds <= 0 or a.interval_ms < 10:
         p.error("seconds must be positive and interval-ms at least 10")
-    if b"P50 V10.6SIMB2C" not in a.elf.read_bytes():
-        p.error("requires the V10.6SIMB2C force-coast ELF")
     if a.output.exists() or a.output.with_suffix(".json").exists():
         p.error("output exists; choose a new capture path")
     addr = symbols(a.elf)
