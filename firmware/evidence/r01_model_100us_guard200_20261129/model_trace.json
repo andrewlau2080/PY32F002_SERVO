@@ -1,0 +1,290 @@
+{
+  "date": "2026-11-29",
+  "test": "single internal 1500->1600 us motion-phase model",
+  "candidate": "V10.6_R01_MODEL_100US_GUARD200_400MS",
+  "limits": {
+    "duty_permille": 180,
+    "hard_timeout_ms": 400,
+    "position_guard_adc": 200
+  },
+  "firmware": {
+    "bin_bytes": 18192,
+    "bin_sha256": "8a99d72996a286feb22d5fb585bed6950c8a41b00c7f0cfea6ddc53d7ca807c3",
+    "flash_bytes": 20480,
+    "flash_sha256": "db18da24e7f6b0b93560880e0b877877b4f43c9fde4de29d37d60759141c415e",
+    "app_matches": true,
+    "tail_preserved": true,
+    "core": "State.RUNNING"
+  },
+  "trace_start": {
+    "elapsed_ms": 0,
+    "raw_adc": 2683,
+    "feedback_adc": 2682
+  },
+  "summary": {
+    "g_lcdm_motion_phase_requested_duty": 0,
+    "g_lcdm_motion_phase_final_duty": 0,
+    "g_lcdm_motion_phase_error_adc": -6,
+    "g_lcdm_motion_phase_feedback_valid": 1,
+    "g_lcdm_motion_phase_active_loops": 401,
+    "g_lcdm_motion_phase_seen_mask": 94,
+    "g_lcdm_motion_phase_request_min": -180,
+    "g_lcdm_motion_phase_request_max": 180,
+    "g_lcdm_motion_phase_final_min": -180,
+    "g_lcdm_motion_phase_final_max": 180,
+    "g_lcdm_motion_phase_error_min": -7,
+    "g_lcdm_motion_phase_error_max": 195,
+    "g_lcdm_motion_phase_feedback_min": 2680,
+    "g_lcdm_motion_phase_feedback_max": 2882,
+    "g_lcdm_motion_phase_valid_loops": 401,
+    "g_lcdm_motion_phase_exit_reason": 16,
+    "g_lcdm_motion_phase_exit_phase": 6,
+    "g_lcdm_motion_phase_exit_state": 9,
+    "g_lcdm_motion_phase_exit_elapsed_ms": 400,
+    "g_lcdm_motion_phase_exit_feedback_adc": 2881,
+    "g_lcdm_motion_phase_exit_hbridge_duty": 0,
+    "g_lcdm_motion_phase_exit_count": 1,
+    "g_lcdm_motion_phase_target_adc": 2875,
+    "g_lcdm_motion_phase_stop_flags": 2,
+    "g_motion_phase_forward_pwm_ticks": 2631,
+    "g_motion_phase_reverse_pwm_ticks": 320,
+    "g_motion_phase_forward_pa6_high_ticks": 2631,
+    "g_motion_phase_forward_pb0_high_ticks": 2631,
+    "g_motion_phase_forward_pad_mismatch_ticks": 0,
+    "s_last_raw": 2882,
+    "s_lcdm_servo_filtered_feedback_adc": 2881,
+    "s_lcdm_servo_cmd_target_adc": 2875,
+    "s_vdd_mv": 3269,
+    "s_duty": 0
+  },
+  "trace_24_frames": [
+    {
+      "elapsed_ms": 0,
+      "raw_adc": 2683,
+      "feedback_adc": 2682,
+      "velocity_q4": 2,
+      "requested_duty": 180,
+      "final_duty": 80,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 1,
+      "raw_adc": 2684,
+      "feedback_adc": 2683,
+      "velocity_q4": 4,
+      "requested_duty": 180,
+      "final_duty": 160,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 2,
+      "raw_adc": 2683,
+      "feedback_adc": 2683,
+      "velocity_q4": 1,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 12,
+      "raw_adc": 2688,
+      "feedback_adc": 2684,
+      "velocity_q4": 14,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 22,
+      "raw_adc": 2683,
+      "feedback_adc": 2684,
+      "velocity_q4": 0,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 32,
+      "raw_adc": 2682,
+      "feedback_adc": 2682,
+      "velocity_q4": -1,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 42,
+      "raw_adc": 2684,
+      "feedback_adc": 2683,
+      "velocity_q4": 3,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 52,
+      "raw_adc": 2688,
+      "feedback_adc": 2688,
+      "velocity_q4": 6,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 62,
+      "raw_adc": 2690,
+      "feedback_adc": 2690,
+      "velocity_q4": 3,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 72,
+      "raw_adc": 2699,
+      "feedback_adc": 2700,
+      "velocity_q4": 10,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 82,
+      "raw_adc": 2710,
+      "feedback_adc": 2708,
+      "velocity_q4": 17,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 92,
+      "raw_adc": 2711,
+      "feedback_adc": 2711,
+      "velocity_q4": 7,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 102,
+      "raw_adc": 2713,
+      "feedback_adc": 2712,
+      "velocity_q4": 7,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 112,
+      "raw_adc": 2723,
+      "feedback_adc": 2722,
+      "velocity_q4": 19,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 122,
+      "raw_adc": 2726,
+      "feedback_adc": 2726,
+      "velocity_q4": 5,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 132,
+      "raw_adc": 2732,
+      "feedback_adc": 2728,
+      "velocity_q4": 17,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 142,
+      "raw_adc": 2734,
+      "feedback_adc": 2734,
+      "velocity_q4": 7,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 152,
+      "raw_adc": 2746,
+      "feedback_adc": 2745,
+      "velocity_q4": 19,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 162,
+      "raw_adc": 2747,
+      "feedback_adc": 2745,
+      "velocity_q4": 13,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 172,
+      "raw_adc": 2747,
+      "feedback_adc": 2746,
+      "velocity_q4": 5,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 182,
+      "raw_adc": 2762,
+      "feedback_adc": 2760,
+      "velocity_q4": 21,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 192,
+      "raw_adc": 2775,
+      "feedback_adc": 2774,
+      "velocity_q4": 27,
+      "requested_duty": 180,
+      "final_duty": 160,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 202,
+      "raw_adc": 2779,
+      "feedback_adc": 2778,
+      "velocity_q4": 11,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    },
+    {
+      "elapsed_ms": 212,
+      "raw_adc": 2781,
+      "feedback_adc": 2780,
+      "velocity_q4": 5,
+      "requested_duty": 180,
+      "final_duty": 180,
+      "phase": 1
+    }
+  ],
+  "final_state": {
+    "core": "State.RUNNING",
+    "armed": 0,
+    "customer_active": 0,
+    "phase": 5,
+    "raw_adc": 2881,
+    "feedback_adc": 2880,
+    "target_adc": 2875,
+    "duty": 0,
+    "position_guard_flags": 2,
+    "vdd_mv": 3269
+  }
+}
