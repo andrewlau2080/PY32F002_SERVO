@@ -9,6 +9,7 @@ uint16_t ADC_Feedback_ReadRaw(void);
 uint16_t ADC_Feedback_ReadFastRaw(void);
 uint16_t ADC_Feedback_UpdateFiltered(void);
 uint16_t ADC_Feedback_GetRaw(void);
+uint32_t ADC_Feedback_GetRawSampleMs(void);
 uint16_t ADC_Feedback_GetFiltered(void);
 uint16_t ADC_Feedback_GetVrefintRaw(void);
 uint16_t ADC_Feedback_GetVddMv(void);

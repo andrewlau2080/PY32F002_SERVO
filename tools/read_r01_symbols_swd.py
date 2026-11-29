@@ -418,6 +418,7 @@ def main():
         ("s_lcdm_servo_cmd_target_adc", 2, False),
         ("s_lcdm_servo_vel_q4", 4, True),
         ("s_last_raw", 2, False),
+        ("s_filtered", 2, False),
         ("s_duty", 2, True),
         ("s_state", 1, False),
         ("s_tjc_tx_cmd_count", 4, False),

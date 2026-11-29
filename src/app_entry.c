@@ -5828,13 +5828,10 @@ int entry(void)
       else
       {
         HBridge_Coast();
-#if !SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
-        /* Keep the stopped position observable after the control window ends. */
-        if ((now_ms % 20U) == 0U)
-        {
-          (void)ADC_Feedback_ReadRaw();
-        }
-#endif
+        /* Keep the filtered position live after the one-shot ends, while the
+         * bridge remains coasted. Otherwise post-stop telemetry compares a
+         * fresh raw ADC value against a filter frozen at the lock instant. */
+        (void)ADC_Feedback_UpdateFiltered();
       }
 #endif /* SERVO_R01_TOUCH_JOG_TEST */
 #endif /* SERVO_R01_LCD_ONLY_TEST */

@@ -386,6 +386,11 @@ uint16_t ADC_Feedback_GetRaw(void)
   return s_last_raw;
 }
 
+uint32_t ADC_Feedback_GetRawSampleMs(void)
+{
+  return s_adc_raw_sample_ms;
+}
+
 uint16_t ADC_Feedback_GetVrefintRaw(void)
 {
   return s_vrefint_raw;

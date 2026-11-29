@@ -3,13 +3,18 @@
   "purpose": "Compare the R01 micro-step reversal pause without changing product defaults",
   "safety": {
     "position_guard_adc": 16,
-    "duty_cap_permille": 220,
+    "duty_cap_permille": 300,
     "single_shot": true,
     "endpoint_test": false
   },
   "p32": {
     "bin_sha256": "fd0d3044a8c8e60b5e1480e99f17de53384218a9747cff42adb98980352b4ecf",
-    "command_ramp_us": [1500, 1499, 1498, 1497],
+    "command_ramp_us": [
+      1500,
+      1499,
+      1498,
+      1497
+    ],
     "drive_duty_permille": -220,
     "drive_ms": 38,
     "reverse_pause_ms": 4,
@@ -27,22 +32,329 @@
     "post_application_bytes_match_precheck": true,
     "baseline_raw_adc": 3039,
     "baseline_filtered_adc": 3039,
-    "command_us": [1500, 1497],
+    "command_us": [
+      1500,
+      1497
+    ],
     "target_adc": 3033,
     "drive_duty_permille": -220,
     "drive_ms": 45,
     "reverse_pause_ms": 4,
     "brake_duty_permille": 180,
-    "brake_trace_ms": [52, 60],
-    "raw_observed_range_adc": [3035, 3040],
+    "brake_trace_ms": [
+      52,
+      60
+    ],
+    "raw_observed_range_adc": [
+      3035,
+      3040
+    ],
     "max_raw_displacement_adc": 6,
     "final_signed_filtered_displacement_adc": -1,
     "final_error_adc": -4,
-    "vdd_mv_range": [3267, 3269],
+    "vdd_mv_range": [
+      3267,
+      3269
+    ],
     "core": "Running",
     "active": 0,
     "duty": 0,
     "motion_lock": 0,
     "result": "PWM timing executed; repeatable 3 us movement not demonstrated"
+  },
+  "p34": {
+    "bin_sha256": "35e479e7c5587872a08b2492ebb92c550fdcdd9d49619e296446aa4beedfe299",
+    "flash_sha256": "ad9a338e63b37dd69cc12a8f335166aa1136c5d0c8221d012a1219dcd4c2f1f4",
+    "application_bytes": 18712,
+    "application_matches_bin": true,
+    "post_application_bytes_match_precheck": true,
+    "command_us": [
+      1500,
+      1497
+    ],
+    "target_delta_adc_approx": -6,
+    "breakaway_duty_permille": -300,
+    "breakaway_ms": 8,
+    "follow_duty_permille": -220,
+    "motion_confirm": "raw same-direction >=2 counts for 3 samples",
+    "reverse_pause_ms": 4,
+    "brake_duty_permille": 180,
+    "brake_ms": 12,
+    "max_raw_displacement_adc": 11,
+    "final_signed_filtered_displacement_adc": -9,
+    "final_overshoot_adc_approx": 4,
+    "position_guard_adc": 16,
+    "motion_lock": 0,
+    "core": "Running",
+    "active": 0,
+    "duty": 0,
+    "vdd_mv_range": [
+      3262,
+      3269
+    ],
+    "result": "Breakaway achieved; one sample overshot target by about 4 ADC counts"
+  },
+  "p35": {
+    "bin_sha256": "8e5207c2d7520cba94b91d42b2187ec1b73a879b183c5fdfb7818351e06a02ac",
+    "flash_sha256": "65853a0f7535b32afa10a5bd21a56bf6c0e0a4918050e26ff260dfc80f9f8c5e",
+    "application_bytes": 18712,
+    "application_matches_bin": true,
+    "post_application_bytes_match_precheck": true,
+    "command_us": [
+      1500,
+      1497
+    ],
+    "target_adc": 3011,
+    "anchor_raw_adc": 3016,
+    "drive_trace": [
+      [
+        0,
+        -300
+      ],
+      [
+        8,
+        -300
+      ],
+      [
+        12,
+        -220
+      ],
+      [
+        24,
+        -220
+      ],
+      [
+        28,
+        0
+      ]
+    ],
+    "reverse_brake_trace": [
+      [
+        32,
+        180
+      ],
+      [
+        40,
+        180
+      ],
+      [
+        44,
+        0
+      ]
+    ],
+    "max_raw_displacement_adc": 16,
+    "max_filtered_displacement_adc": 13,
+    "final_error_adc": 8,
+    "position_guard_adc": 16,
+    "motion_lock_reason": 2,
+    "core": "Running",
+    "active": 0,
+    "duty": 0,
+    "vdd_mv": 3267,
+    "result": "Earlier motion threshold did not prevent inertia overshoot; the 16-count guard stopped output"
+  },
+  "p36": {
+    "bin_sha256": "75c37b36e04bf174bf67cfddfab0e4b1d845bc956052d593a43f672ee217d2ac",
+    "flash_sha256": "f0a9db85cd55ea1ed8d815f3fc8aefccd14e1ec147dfed96b2ec57d02b4fbcd7",
+    "command_us": [
+      1500,
+      1497
+    ],
+    "anchor_raw_adc": 3003,
+    "target_adc": 2998,
+    "drive_trace": [
+      [
+        0,
+        -300
+      ],
+      [
+        8,
+        -300
+      ],
+      [
+        12,
+        -220
+      ],
+      [
+        20,
+        -220
+      ],
+      [
+        24,
+        0
+      ]
+    ],
+    "brake_trace": [
+      [
+        28,
+        300
+      ],
+      [
+        32,
+        300
+      ],
+      [
+        36,
+        0
+      ]
+    ],
+    "brake_duty_permille": 300,
+    "max_filtered_displacement_adc": 6,
+    "signed_filtered_displacement_adc": -6,
+    "max_raw_displacement_adc": 8,
+    "final_error_adc": 1,
+    "position_guard_adc": 8,
+    "motion_lock_reason": 2,
+    "core": "Running",
+    "duty": 0,
+    "vdd_mv_range": [
+      3267,
+      3269
+    ],
+    "result": "Filtered position reached target within 1 ADC; raw position guard stopped output at 8 ADC"
+  },
+  "p37": {
+    "bin_sha256": "75c37b36e04bf174bf67cfddfab0e4b1d845bc956052d593a43f672ee217d2ac",
+    "command_us": [
+      1500,
+      1503
+    ],
+    "max_duty_permille": 300,
+    "drive_trace_duty_permille": [
+      300,
+      220
+    ],
+    "brake_duty_permille": 300,
+    "max_raw_displacement_adc": 3,
+    "signed_filtered_displacement_adc": -1,
+    "fine_exit": "timeout",
+    "position_guard_adc": 8,
+    "motion_lock_reason": 0,
+    "core": "Running",
+    "duty": 0,
+    "vdd_mv_range": [
+      3267,
+      3271
+    ],
+    "result": "Opposite direction produced no confirmed movement at 300-permille breakaway cap"
+  },
+  "p38": {
+    "bin_sha256": "ce93ccfcf21315db25446bc2f79eafbf4ea0debe5b48f3c92c2f8b3e4a451d92",
+    "flash_sha256": "f79ed0c8fe859f2b7061a46422373ad469f6bb84bdc3323268980aae2059fd51",
+    "application_bytes": 18724,
+    "application_matches_bin": true,
+    "post_application_bytes_match_precheck": true,
+    "command_us": [
+      1500,
+      1503
+    ],
+    "startup_duty_permille": 350,
+    "follow_duty_permille": 220,
+    "reverse_brake_permille": 300,
+    "position_guard_adc": 8,
+    "trace_count": 1,
+    "max_raw_displacement_adc": 11,
+    "max_filtered_displacement_adc": 1,
+    "final_error_adc": 3,
+    "motion_lock_reason": 2,
+    "core": "Running",
+    "duty": 0,
+    "vdd_mv_range": [
+      3262,
+      3271
+    ],
+    "result": "The raw-position guard tripped before controlled movement/settling could be established; no further amplitude increase"
+  },
+  "p39": {
+    "bin_sha256": "3cfbf75dd8164ba0592aee8fbd6e6d14994578ae47195e934fa1c25ca0544b69",
+    "flash_sha256": "e5813fc81a327cc2969132645d904b04aa0461e36ec8b9cb4e1e1e679bba54aa",
+    "application_bytes": 18792,
+    "application_matches_bin": true,
+    "post_application_bytes_match_precheck": true,
+    "command_us": [
+      1500,
+      1503
+    ],
+    "breakaway_duty_permille": 350,
+    "follow_duty_permille": 220,
+    "brake_duty_permille": 300,
+    "position_guard_adc": 8,
+    "raw_guard_rule": "two distinct raw ADC sample timestamps over limit",
+    "raw_peak_displacement_adc": 8,
+    "filtered_peak_displacement_adc": 2,
+    "filtered_final_displacement_adc": 0,
+    "fine_exit": 1,
+    "motion_lock_reason": 0,
+    "core": "Running",
+    "duty": 0,
+    "vdd_mv_range": [
+      3265,
+      3267
+    ],
+    "result": "Single raw excursions were debounced, but raw-based motion confirmation still caused premature braking; no net filtered movement"
+  },
+  "p40_p44_logic": {
+    "date": "2026-11-29",
+    "changes": [
+      "Keep the ADC filter updating while the diagnostic output is coasted, so post-stop feedback is live",
+      "Use distinct filtered ADC samples to confirm motion; confirmation ends breakaway kick but does not end the move",
+      "Continue the bounded follow drive until target arrival or timeout, then apply counter-drive brake",
+      "Complete the bounded counter-drive window before latching coast at the displacement guard"
+    ],
+    "p44_positive_3us": {
+      "drive_kick_permille_ms": [320, 8],
+      "follow_permille": 220,
+      "counter_brake_permille": 300,
+      "filtered_peak_displacement_adc": 6,
+      "settled_target_error_adc_approx": 1,
+      "position_lock": false,
+      "result": "Positive 3 us produced near-target motion in one run"
+    },
+    "p44_negative_3us": {
+      "counter_brake_permille": 300,
+      "settled_target_error_adc_approx": 5,
+      "result": "Negative-direction counter-brake drove the settled position past target; direction response is asymmetric"
+    }
+  },
+  "p45_negative_brake_220": {
+    "bin_sha256": "b727034c1936f3a78de30b177c3f83ac7f2c6d4f5465de95f9bfe55f5d7587c2",
+    "command_us": [1500, 1497],
+    "target_delta_adc_approx": -6,
+    "drive_trace_permille": [-300, -220, 220],
+    "drive_ms_approx": 32,
+    "counter_brake_ms": 12,
+    "settled_filtered_displacement_adc": -9,
+    "settled_target_error_adc_approx": -3,
+    "max_raw_displacement_adc": 13,
+    "position_guard_adc": 8,
+    "motion_lock_reason": 3,
+    "active": 0,
+    "duty": 0,
+    "vdd_mv_range": [3265, 3273],
+    "result": "220 permille counter-brake remained weak; target was crossed before the guard locked output"
+  },
+  "p46_negative_brake_260": {
+    "bin_bytes": 18908,
+    "bin_sha256": "48e80e01465bdc7663a5aac7800836c3c8089283142c52585a983925eaa4003f",
+    "flash_bytes": 20480,
+    "flash_sha256": "180a61385e83a3ae8012acf0814dadb97158abda425fee89ef2d3e42d91b3348",
+    "application_matches_bin": true,
+    "command_us": [1500, 1497],
+    "baseline_raw_filtered_adc": [3037, 3038],
+    "target_adc": 3032,
+    "drive_trace_permille": [-300, -220, 260],
+    "drive_kick_ms": 8,
+    "follow_ms_approx": 28,
+    "counter_brake_ms": 12,
+    "signed_filtered_displacement_adc": -6,
+    "raw_peak_displacement_adc": 12,
+    "lock_feedback_adc": 3031,
+    "lock_target_adc": 3032,
+    "lock_error_adc": 1,
+    "motion_lock_reason": 2,
+    "active": 0,
+    "duty": 0,
+    "vdd_mv_range": [3265, 3267],
+    "result": "Negative 3 us moved and settled within 1 ADC of target in one guarded run; repetition and positive-direction pairing remain open"
   }
 }

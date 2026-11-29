@@ -82,6 +82,9 @@ static uint16_t s_r01_prod_anchor_feedback_adc;
 static uint16_t s_r01_prod_anchor_raw_adc;
 static uint8_t s_r01_prod_anchor_seeded;
 static uint8_t s_r01_prod_lock_telemetry_captured;
+static uint8_t s_r01_prod_raw_guard_samples;
+static uint32_t s_r01_prod_raw_guard_last_sample_ms;
+static uint8_t s_r01_prod_guard_brake_reason;
 volatile uint8_t g_r01_prod_motion_locked;
 volatile uint8_t g_r01_prod_motion_lock_reason;
 volatile uint16_t g_r01_prod_max_displacement_adc;
@@ -106,13 +109,15 @@ static uint32_t s_r01_prod_fine_pwm_last_ms;
 static uint16_t s_r01_prod_fine_pwm_run_ms;
 #if BOARD_TSSOP20_DEBUG_PINS
 static uint16_t s_r01_micro_reference_us;
-static uint16_t s_r01_micro_start_raw;
+static uint16_t s_r01_micro_start_feedback;
 static uint32_t s_r01_micro_start_ms;
+static uint32_t s_r01_micro_last_feedback_sample_ms;
 static uint32_t s_r01_micro_brake_start_ms;
 static int8_t s_r01_micro_direction;
 static int8_t s_r01_micro_request_dir;
 static uint32_t s_r01_micro_request_ms;
 static uint8_t s_r01_micro_phase;
+static uint8_t s_r01_micro_motion_seen;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
 #endif
@@ -399,11 +404,13 @@ void Servo_Control_Init(void)
   s_r01_prod_fine_pwm_run_ms = 0U;
 #if BOARD_TSSOP20_DEBUG_PINS
   s_r01_micro_reference_us = 0U;
-  s_r01_micro_start_raw = 0U;
+  s_r01_micro_start_feedback = 0U;
   s_r01_micro_direction = 0;
   s_r01_micro_request_dir = 0;
   s_r01_micro_phase = 0U;
+  s_r01_micro_motion_seen = 0U;
   s_r01_micro_brake_start_ms = 0U;
+  s_r01_micro_last_feedback_sample_ms = 0U;
   g_r01_prod_micro_first_pwm_us = 0U;
   s_r01_micro_motion_samples = 0U;
 #endif
@@ -568,6 +575,9 @@ void Servo_Control_Update1ms(void)
           (int32_t)Servo_Control_MapPulseToAdc(SERVO_R01_TEST_ANCHOR_PULSE_US));
       s_r01_prod_anchor_feedback_adc = feedback;
       s_r01_prod_anchor_raw_adc = ADC_Feedback_GetRaw();
+      s_r01_prod_raw_guard_last_sample_ms = ADC_Feedback_GetRawSampleMs();
+      s_r01_prod_raw_guard_samples = 0U;
+      s_r01_prod_guard_brake_reason = 0U;
       g_r01_prod_anchor_adc = feedback;
       g_r01_prod_anchor_raw_adc = s_r01_prod_anchor_raw_adc;
       g_r01_prod_center_offset_adc = s_r01_prod_center_offset_adc;
@@ -592,15 +602,56 @@ void Servo_Control_Update1ms(void)
       g_r01_prod_max_displacement_adc = (uint16_t)displacement;
     if (raw_abs_displacement > g_r01_prod_max_raw_displacement_adc)
       g_r01_prod_max_raw_displacement_adc = (uint16_t)raw_abs_displacement;
+    uint8_t guard_reason = 0U;
     if ((uint32_t)displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
+      guard_reason |= 1U;
+    uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
+    if (raw_sample_ms != s_r01_prod_raw_guard_last_sample_ms)
     {
-      g_r01_prod_motion_locked = 1U;
-      g_r01_prod_motion_lock_reason |= 1U;
+      s_r01_prod_raw_guard_last_sample_ms = raw_sample_ms;
+      if ((uint32_t)raw_abs_displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
+      {
+        if (s_r01_prod_raw_guard_samples < 2U)
+          s_r01_prod_raw_guard_samples++;
+      }
+      else
+      {
+        s_r01_prod_raw_guard_samples = 0U;
+      }
     }
-    if ((uint32_t)raw_abs_displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
+    if (s_r01_prod_raw_guard_samples >= 2U)
+    {
+      /* Ignore one isolated raw ADC spike; filtered displacement remains an
+       * immediate independent guard. Require two distinct raw conversions. */
+      guard_reason |= 2U;
+    }
+    if (guard_reason != 0U && s_r01_micro_phase == 1U)
+    {
+      /* At the displacement guard, stop the forward push and complete a
+       * bounded counter-drive brake before latching coast. Cutting PWM here
+       * made the mechanism coast past the target in P41/P42. */
+      s_r01_prod_guard_brake_reason |= guard_reason;
+      s_r01_micro_phase = 2U;
+      s_r01_micro_brake_start_ms = now_ms;
+      s_r01_micro_motion_samples = 0U;
+      g_r01_prod_fine_exit = 1U;
+    }
+    else if (guard_reason != 0U && s_r01_micro_phase == 2U)
+    {
+      s_r01_prod_guard_brake_reason |= guard_reason;
+    }
+    else if (guard_reason != 0U)
     {
       g_r01_prod_motion_locked = 1U;
-      g_r01_prod_motion_lock_reason |= 2U;
+      g_r01_prod_motion_lock_reason |= guard_reason;
+    }
+    if (s_r01_prod_guard_brake_reason != 0U &&
+        (s_r01_micro_phase != 2U ||
+         (uint32_t)(now_ms - s_r01_micro_brake_start_ms) >= 16U))
+    {
+      g_r01_prod_motion_locked = 1U;
+      g_r01_prod_motion_lock_reason |= s_r01_prod_guard_brake_reason;
+      s_r01_prod_guard_brake_reason = 0U;
     }
     int32_t anchored_target = (int32_t)target + s_r01_prod_center_offset_adc;
     if (anchored_target < 0) anchored_target = 0;
@@ -712,11 +763,13 @@ void Servo_Control_Update1ms(void)
     else if (effective_target == target && abs_error <= deadband_count &&
              (int32_t)error * s_r01_micro_request_dir >= 2)
     {
-      s_r01_micro_start_raw = ADC_Feedback_GetRaw();
+      s_r01_micro_start_feedback = feedback;
       s_r01_micro_start_ms = now_ms;
+      s_r01_micro_last_feedback_sample_ms = ADC_Feedback_GetRawSampleMs();
       s_r01_micro_direction = s_r01_micro_request_dir;
       s_r01_micro_request_dir = 0;
       s_r01_micro_motion_samples = 0U;
+      s_r01_micro_motion_seen = 0U;
       s_r01_micro_phase = 1U;
     }
   }
@@ -731,19 +784,25 @@ void Servo_Control_Update1ms(void)
 #endif
   if (s_r01_micro_phase == 1U)
   {
-    int32_t raw_travel = ((int32_t)ADC_Feedback_GetRaw() - s_r01_micro_start_raw) *
-                         s_r01_micro_direction;
-    s_r01_micro_motion_samples = (raw_travel >= 3) ?
-        (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
+    uint32_t feedback_sample_ms = ADC_Feedback_GetRawSampleMs();
+    if (feedback_sample_ms != s_r01_micro_last_feedback_sample_ms)
+    {
+      s_r01_micro_last_feedback_sample_ms = feedback_sample_ms;
+      int32_t feedback_travel = ((int32_t)feedback -
+                                 s_r01_micro_start_feedback) *
+                                s_r01_micro_direction;
+      s_r01_micro_motion_samples = (feedback_travel >= 2) ?
+          (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
+      if (s_r01_micro_motion_samples >= 2U)
+        s_r01_micro_motion_seen = 1U;
+    }
     bool arrival = (int32_t)error * s_r01_micro_direction <= 1;
-    bool moving = s_r01_micro_motion_samples >= 2U;
     uint32_t max_drive_ms = (s_r01_micro_direction < 0) ? 45U : 34U;
     bool expired = now_ms - s_r01_micro_start_ms >= max_drive_ms;
-    if (arrival || moving)
+    if (arrival)
     {
-      /* P20 showed the filtered estimate lagging raw motion by several
-       * milliseconds. Begin a short reverse brake as soon as raw travel is
-       * confirmed, then allow the configured reversal dead-time to elapse. */
+      /* Movement confirmation ends the breakaway boost, not the move. Keep
+       * following the target and counter-drive only on arrival or timeout. */
       g_r01_prod_fine_exit = 1U;
       s_r01_micro_phase = 2U;
       s_r01_micro_brake_start_ms = now_ms;
@@ -1016,12 +1075,26 @@ void Servo_Control_Update1ms(void)
   {
     if (micro_brake_drive)
     {
-      uint16_t brake = params->max_duty < 180U ? params->max_duty : 180U;
+      /* P44/P45 bracket the negative-move counter-brake: 300 permille
+       * returned past the target, while 220 permille undershot it. */
+      uint16_t brake_cap = (s_r01_micro_direction < 0) ? 260U : 300U;
+      uint16_t brake = params->max_duty < brake_cap ? params->max_duty : brake_cap;
       duty = (int16_t)(brake * -s_r01_micro_direction);
     }
     else
     {
       uint16_t cap = params->max_duty < 220U ? params->max_duty : 220U;
+      /* A 3 us target produced no confirmed movement at 220 permille for
+       * 45 ms on P33. Apply a brief, bounded breakaway kick, then return to
+       * the proven 220-permille cap while the raw-position guard remains
+       * active. This is only enabled in the explicitly armed bench image. */
+      uint16_t breakaway_cap = (s_r01_micro_direction > 0) ? 320U : 300U;
+      if (s_r01_micro_motion_seen == 0U &&
+          (uint32_t)(now_ms - s_r01_micro_start_ms) < 8U &&
+          params->max_duty > cap)
+      {
+        cap = params->max_duty < breakaway_cap ? params->max_duty : breakaway_cap;
+      }
       duty = (int16_t)(cap * s_r01_micro_direction);
     }
     fine_boost_requested = (duty != 0);
