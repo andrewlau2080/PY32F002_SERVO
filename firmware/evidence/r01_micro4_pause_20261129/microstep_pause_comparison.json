@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-29",
+  "purpose": "Compare the R01 micro-step reversal pause without changing product defaults",
+  "safety": {
+    "position_guard_adc": 16,
+    "duty_cap_permille": 220,
+    "single_shot": true,
+    "endpoint_test": false
+  },
+  "p32": {
+    "bin_sha256": "fd0d3044a8c8e60b5e1480e99f17de53384218a9747cff42adb98980352b4ecf",
+    "command_ramp_us": [1500, 1499, 1498, 1497],
+    "drive_duty_permille": -220,
+    "drive_ms": 38,
+    "reverse_pause_ms": 4,
+    "brake_duty_permille": 180,
+    "brake_ms": 8,
+    "raw_peak_displacement_adc": 5,
+    "raw_final_displacement_adc": -1,
+    "result": "No confirmed micro-step movement"
+  },
+  "p33": {
+    "bin_sha256": "23c755ddff8a70e0551a8120fe1a2b51046724e59b13ec50bc79372e013dfa28",
+    "flash_sha256": "fd8cd1282bf0c3e41a36bcda60f09fc4bf843901cf596c5fe7dfe0310c549f17",
+    "application_bytes": 18668,
+    "application_matches_bin": true,
+    "post_application_bytes_match_precheck": true,
+    "baseline_raw_adc": 3039,
+    "baseline_filtered_adc": 3039,
+    "command_us": [1500, 1497],
+    "target_adc": 3033,
+    "drive_duty_permille": -220,
+    "drive_ms": 45,
+    "reverse_pause_ms": 4,
+    "brake_duty_permille": 180,
+    "brake_trace_ms": [52, 60],
+    "raw_observed_range_adc": [3035, 3040],
+    "max_raw_displacement_adc": 6,
+    "final_signed_filtered_displacement_adc": -1,
+    "final_error_adc": -4,
+    "vdd_mv_range": [3267, 3269],
+    "core": "Running",
+    "active": 0,
+    "duty": 0,
+    "motion_lock": 0,
+    "result": "PWM timing executed; repeatable 3 us movement not demonstrated"
+  }
+}

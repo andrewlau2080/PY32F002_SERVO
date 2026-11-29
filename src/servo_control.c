@@ -722,6 +722,13 @@ void Servo_Control_Update1ms(void)
   }
 
   bool micro_brake_drive = false;
+  uint16_t micro_reverse_pause_ms = params->reverse_pause_ms;
+#if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
+  /* Keep the production reversal pause unchanged. The R01 bench micro-step
+   * trace shows coast travel during the configured 8 ms pause; shorten only
+   * this explicitly armed diagnostic counter-drive transition to 4 ms. */
+  micro_reverse_pause_ms = 4U;
+#endif
   if (s_r01_micro_phase == 1U)
   {
     int32_t raw_travel = ((int32_t)ADC_Feedback_GetRaw() - s_r01_micro_start_raw) *
@@ -730,7 +737,7 @@ void Servo_Control_Update1ms(void)
         (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
     bool arrival = (int32_t)error * s_r01_micro_direction <= 1;
     bool moving = s_r01_micro_motion_samples >= 2U;
-    uint32_t max_drive_ms = (s_r01_micro_direction < 0) ? 38U : 34U;
+    uint32_t max_drive_ms = (s_r01_micro_direction < 0) ? 45U : 34U;
     bool expired = now_ms - s_r01_micro_start_ms >= max_drive_ms;
     if (arrival || moving)
     {
@@ -753,7 +760,7 @@ void Servo_Control_Update1ms(void)
   }
   if (s_r01_micro_phase == 2U)
   {
-    uint32_t brake_window_ms = (uint32_t)params->reverse_pause_ms + 12U;
+    uint32_t brake_window_ms = (uint32_t)micro_reverse_pause_ms + 12U;
     if (now_ms - s_r01_micro_brake_start_ms >= brake_window_ms)
     {
       s_r01_micro_phase = 0U;
@@ -1027,6 +1034,13 @@ void Servo_Control_Update1ms(void)
   }
 
   int8_t new_dir = (duty > 0) ? 1 : ((duty < 0) ? -1 : 0);
+  uint16_t reverse_pause_ms = params->reverse_pause_ms;
+#if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
+  if (micro_brake_drive)
+  {
+    reverse_pause_ms = micro_reverse_pause_ms;
+  }
+#endif
   bool reverse_pause_completed = false;
   if ((s_reverse_pending_dir != 0) && time_before(now_ms, s_reverse_pause_until_ms))
   {
@@ -1051,10 +1065,10 @@ void Servo_Control_Update1ms(void)
   if (!reverse_pause_completed && (new_dir != 0) &&
       (s_last_drive_dir != 0) &&
       (new_dir != s_last_drive_dir) &&
-      (params->reverse_pause_ms > 0U))
+      (reverse_pause_ms > 0U))
   {
     s_reverse_pending_dir = new_dir;
-    s_reverse_pause_until_ms = now_ms + params->reverse_pause_ms;
+    s_reverse_pause_until_ms = now_ms + reverse_pause_ms;
     s_reverse_brake_until_ms = now_ms + params->reverse_brake_ms;
     if (params->reverse_brake_ms > 0U)
     {
