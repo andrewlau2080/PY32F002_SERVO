@@ -730,7 +730,7 @@ void Servo_Control_Update1ms(void)
         (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
     bool arrival = (int32_t)error * s_r01_micro_direction <= 1;
     bool moving = s_r01_micro_motion_samples >= 2U;
-    uint32_t max_drive_ms = (s_r01_micro_direction < 0) ? 45U : 34U;
+    uint32_t max_drive_ms = (s_r01_micro_direction < 0) ? 38U : 34U;
     bool expired = now_ms - s_r01_micro_start_ms >= max_drive_ms;
     if (arrival || moving)
     {
