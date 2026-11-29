@@ -166,6 +166,9 @@ __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_trace[24][6];
 static uint32_t s_r01_prod_micro_trace_last_ms;
+#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
+__attribute__((used)) volatile uint8_t g_r01_adc_pause_lcd_refresh;
+#endif
 #endif
 #if SERVO_R01_TOUCH_JOG_TEST
 static int8_t s_r01_touch_jog_direction;
@@ -5882,6 +5885,9 @@ int entry(void)
       HBridge_GetInputDutyPermille(&in1, &in2, &in3, &in4);
       if (g_r01_production_test_active == 0U)
       {
+#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
+        if (g_r01_adc_pause_lcd_refresh == 0U)
+#endif
         TJC_LCDM_ShowR01Status(test_pulse_us, status.feedback_adc,
                                status.target_adc, status.error_adc,
                                in3, in4, in1, in2, 0U);

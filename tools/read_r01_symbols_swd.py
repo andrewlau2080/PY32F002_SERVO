@@ -31,6 +31,18 @@ if session is None:
 session.open()
 try:
     target = session.target
+    if cfg["pause_lcd"]:
+        required = ("g_r01_adc_pause_lcd_refresh", "g_r01_production_test_active", "s_duty")
+        if any(cfg["symbols"].get(name, [None])[0] is None for name in required):
+            raise SystemExit("Selected ELF lacks guarded LCD refresh pause symbols")
+        pause_addr = cfg["symbols"]["g_r01_adc_pause_lcd_refresh"][0]
+        active_addr = cfg["symbols"]["g_r01_production_test_active"][0]
+        duty_addr = cfg["symbols"]["s_duty"][0]
+        active = target.read8(active_addr)
+        duty = int.from_bytes(target.read_memory_block8(duty_addr, 2), "little", signed=True)
+        if "running" not in str(target.get_state()).lower() or active != 0 or duty != 0:
+            raise SystemExit("LCD refresh pause refused unless core is running and motor is coasted")
+        target.write8(pause_addr, 1)
     if cfg["stop"]:
         target.write_memory_block8(cfg["symbols"]["g_r01_production_test_active"][0], [0])
         target.write32(cfg["symbols"]["g_r01_active_test_arm_request"][0], 2)
@@ -292,6 +304,11 @@ try:
         if sample + 1 < cfg["samples"]:
             time.sleep(cfg["interval_ms"] / 1000.0)
 finally:
+    if cfg["pause_lcd"] and "target" in locals():
+        try:
+            target.write8(cfg["symbols"]["g_r01_adc_pause_lcd_refresh"][0], 0)
+        except Exception:
+            pass
     session.close()
 '''
 
@@ -305,6 +322,8 @@ def main():
     parser.add_argument("--interval-ms", type=int, default=100, help="delay between snapshots")
     parser.add_argument("--adc-snapshot", action="store_true",
                         help="freeze one coherent four-conversion ADC/VDD diagnostic batch while coasted")
+    parser.add_argument("--pause-lcd-for-capture", action="store_true",
+                        help="pause diagnostic LCDM status UART updates during coasted ADC capture")
     parser.add_argument("--arm-r01-motion", action="store_true",
                         help="explicitly arm the preconfigured, limited R01 production motion test")
     parser.add_argument("--r01-step-us", type=int,
@@ -437,6 +456,7 @@ def main():
         ("g_adc_diag_vdd_sample_us_q4", 4, False),
         ("g_adc_diag_snapshot_request", 4, False),
         ("g_adc_diag_snapshot_ack", 4, False),
+        ("g_r01_adc_pause_lcd_refresh", 1, False),
         ("g_r01_center_live_adc", 2, False),
         ("g_r01_center_start_adc", 2, False),
         ("g_r01_center_target_adc", 2, False),
@@ -587,6 +607,7 @@ def main():
         cfg = {"uid": args.uid, "pack": args.pack, "compat": args.compat,
                "stop": args.stop, "arm_motion": args.arm_r01_motion,
                "adc_snapshot": args.adc_snapshot,
+               "pause_lcd": args.pause_lcd_for_capture,
                "r01_step_us": args.r01_step_us, "r01_ramp": args.r01_ramp,
                "inject_touch_jog": args.inject_touch_jog,
                "redraw_r01_lcd": args.redraw_r01_lcd,
