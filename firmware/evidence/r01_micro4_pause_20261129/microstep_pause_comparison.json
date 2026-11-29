@@ -356,5 +356,89 @@
     "duty": 0,
     "vdd_mv_range": [3265, 3267],
     "result": "Negative 3 us moved and settled within 1 ADC of target in one guarded run; repetition and positive-direction pairing remain open"
+  },
+  "p46_positive_320_34ms": {
+    "command_us": [1500, 1503],
+    "kick_permille_ms": [320, 8],
+    "follow_permille": 220,
+    "drive_timeout_ms": 34,
+    "counter_brake_permille": 300,
+    "filtered_net_displacement_adc": 0,
+    "raw_peak_displacement_adc": 6,
+    "final_target_error_adc": 4,
+    "motion_lock": false,
+    "result": "No confirmed positive movement at this starting position"
+  },
+  "p47_positive_350_45ms": {
+    "command_us": [1500, 1503],
+    "kick_permille_ms": [350, 8],
+    "follow_permille": 220,
+    "drive_timeout_ms": 45,
+    "counter_brake_permille": 300,
+    "filtered_displacement_adc": 10,
+    "target_delta_adc_approx": 5,
+    "settled_target_error_adc_approx": -6,
+    "raw_peak_displacement_adc": 13,
+    "motion_lock_reason": 3,
+    "active": 0,
+    "duty": 0,
+    "result": "Movement confirmed, but large overshoot reached both filtered and debounced raw guards"
+  },
+  "p48_positive_330_300": {
+    "command_us": [1500, 1503],
+    "kick_permille_ms": [330, 8],
+    "follow_permille": 220,
+    "drive_timeout_ms": 45,
+    "counter_brake_permille": 300,
+    "filtered_displacement_adc": 7,
+    "target_delta_adc_approx": 3,
+    "settled_target_error_adc_approx": -3,
+    "raw_peak_displacement_adc": 9,
+    "motion_lock_reason": 2,
+    "active": 0,
+    "duty": 0,
+    "result": "Positive movement confirmed; small overshoot and raw position guard coast"
+  },
+  "p49_positive_brake320": {
+    "command_us": [1500, 1503],
+    "kick_permille_ms": [330, 8],
+    "follow_permille": 220,
+    "counter_brake_permille": 320,
+    "trace": [[0, 3048, 3048, 320], [8, 3049, 3048, 220], [16, 3051, 3049, 220], [24, 3043, 3047, 220], [28, 3054, 3049, 220], [32, 3061, 3052, 0], [36, 3057, 3054, -320], [40, 3061, 3056, -320], [44, 3060, 3058, -320]],
+    "filtered_displacement_adc": 10,
+    "target_delta_adc_approx": 4,
+    "settled_target_error_adc_approx": -6,
+    "raw_peak_displacement_adc": 15,
+    "motion_lock_reason": 3,
+    "result": "A single filtered sample entered the target 1-count arrival band and started braking; inertial movement continued afterward, so arrival now requires two distinct samples"
+  },
+  "p50_arrival_debounce_two_samples": {
+    "bin_bytes": 18932,
+    "bin_sha256": "c495d1061e20a95c6357deb7b6b54c6c0dc33a20f7683c72800f8ebf1bfe79ca",
+    "flash_bytes": 20480,
+    "flash_sha256": "eef4ef0691909e8710a0f4ad4b658bd725570eb2fd1cffb3275b74844943db60",
+    "application_matches_bin": true,
+    "positive_3us": {
+      "baseline_filtered_adc": 3060,
+      "filtered_displacement_adc": 7,
+      "target_delta_adc_approx": 3,
+      "final_target_error_adc_approx": -3,
+      "raw_peak_displacement_adc": 9,
+      "motion_lock_reason": 2,
+      "duty": 0
+    },
+    "negative_3us": {
+      "baseline_filtered_adc": 3067,
+      "filtered_displacement_adc": -4,
+      "target_delta_adc_approx": -5,
+      "final_target_error_adc_approx": -1,
+      "raw_peak_displacement_adc": 9,
+      "motion_lock_reason": 2,
+      "duty": 0
+    },
+    "vdd_mv_range": [3265, 3267],
+    "core": "Running",
+    "active": 0,
+    "result": "Both directions responded in one paired run; positive stop error remains about 3 ADC and repeatability is untested"
   }
 }

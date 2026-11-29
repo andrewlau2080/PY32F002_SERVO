@@ -118,6 +118,7 @@ static int8_t s_r01_micro_request_dir;
 static uint32_t s_r01_micro_request_ms;
 static uint8_t s_r01_micro_phase;
 static uint8_t s_r01_micro_motion_seen;
+static uint8_t s_r01_micro_arrival_samples;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
 #endif
@@ -409,6 +410,7 @@ void Servo_Control_Init(void)
   s_r01_micro_request_dir = 0;
   s_r01_micro_phase = 0U;
   s_r01_micro_motion_seen = 0U;
+  s_r01_micro_arrival_samples = 0U;
   s_r01_micro_brake_start_ms = 0U;
   s_r01_micro_last_feedback_sample_ms = 0U;
   g_r01_prod_micro_first_pwm_us = 0U;
@@ -770,6 +772,7 @@ void Servo_Control_Update1ms(void)
       s_r01_micro_request_dir = 0;
       s_r01_micro_motion_samples = 0U;
       s_r01_micro_motion_seen = 0U;
+      s_r01_micro_arrival_samples = 0U;
       s_r01_micro_phase = 1U;
     }
   }
@@ -795,9 +798,18 @@ void Servo_Control_Update1ms(void)
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
       if (s_r01_micro_motion_samples >= 2U)
         s_r01_micro_motion_seen = 1U;
+      if ((int32_t)error * s_r01_micro_direction <= 1)
+      {
+        if (s_r01_micro_arrival_samples < 2U)
+          s_r01_micro_arrival_samples++;
+      }
+      else
+      {
+        s_r01_micro_arrival_samples = 0U;
+      }
     }
-    bool arrival = (int32_t)error * s_r01_micro_direction <= 1;
-    uint32_t max_drive_ms = (s_r01_micro_direction < 0) ? 45U : 34U;
+    bool arrival = (s_r01_micro_arrival_samples >= 2U);
+    uint32_t max_drive_ms = 45U;
     bool expired = now_ms - s_r01_micro_start_ms >= max_drive_ms;
     if (arrival)
     {
@@ -1075,9 +1087,9 @@ void Servo_Control_Update1ms(void)
   {
     if (micro_brake_drive)
     {
-      /* P44/P45 bracket the negative-move counter-brake: 300 permille
-       * returned past the target, while 220 permille undershot it. */
-      uint16_t brake_cap = (s_r01_micro_direction < 0) ? 260U : 300U;
+      /* P44/P45 bracket negative braking at 260 permille. Positive braking
+       * is raised to the 320-permille test cap after P48's small overshoot. */
+      uint16_t brake_cap = (s_r01_micro_direction < 0) ? 260U : 320U;
       uint16_t brake = params->max_duty < brake_cap ? params->max_duty : brake_cap;
       duty = (int16_t)(brake * -s_r01_micro_direction);
     }
@@ -1088,7 +1100,7 @@ void Servo_Control_Update1ms(void)
        * 45 ms on P33. Apply a brief, bounded breakaway kick, then return to
        * the proven 220-permille cap while the raw-position guard remains
        * active. This is only enabled in the explicitly armed bench image. */
-      uint16_t breakaway_cap = (s_r01_micro_direction > 0) ? 320U : 300U;
+      uint16_t breakaway_cap = (s_r01_micro_direction > 0) ? 330U : 300U;
       if (s_r01_micro_motion_seen == 0U &&
           (uint32_t)(now_ms - s_r01_micro_start_ms) < 8U &&
           params->max_duty > cap)
