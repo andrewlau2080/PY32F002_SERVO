@@ -4,6 +4,7 @@
 #include "hbridge.h"
 #include "pwm_input.h"
 #include "servo_params.h"
+#include "r01_raw_prebrake_vote.h"
 
 #ifndef SERVO_R01_PRODUCTION_LOOP_TEST
 #define SERVO_R01_PRODUCTION_LOOP_TEST 0
@@ -126,7 +127,7 @@ static uint32_t s_r01_micro_request_ms;
 static uint8_t s_r01_micro_phase;
 static uint8_t s_r01_micro_motion_seen;
 static uint8_t s_r01_micro_arrival_samples;
-static uint8_t s_r01_micro_prebrake_history;
+static R01RawPrebrakeVote s_r01_micro_prebrake_vote;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
 #endif
@@ -420,7 +421,7 @@ void Servo_Control_Init(void)
   s_r01_micro_phase = 0U;
   s_r01_micro_motion_seen = 0U;
   s_r01_micro_arrival_samples = 0U;
-  s_r01_micro_prebrake_history = 0U;
+  R01RawPrebrakeVote_Reset(&s_r01_micro_prebrake_vote);
   s_r01_micro_brake_start_ms = 0U;
   s_r01_micro_last_feedback_sample_ms = 0U;
   g_r01_prod_micro_first_pwm_us = 0U;
@@ -784,7 +785,7 @@ void Servo_Control_Update1ms(void)
       s_r01_micro_motion_samples = 0U;
       s_r01_micro_motion_seen = 0U;
       s_r01_micro_arrival_samples = 0U;
-      s_r01_micro_prebrake_history = 0U;
+      R01RawPrebrakeVote_Reset(&s_r01_micro_prebrake_vote);
       s_r01_micro_phase = 1U;
     }
   }
@@ -820,15 +821,8 @@ void Servo_Control_Update1ms(void)
           drive_elapsed_ms >= 8U &&
           (int32_t)raw_feedback >= (int32_t)target - 3 &&
           ((int32_t)raw_feedback - s_r01_micro_start_raw) >= 1;
-      s_r01_micro_prebrake_history = (uint8_t)(
-          ((uint32_t)s_r01_micro_prebrake_history << 1U) |
-          (raw_prebrake_sample ? 1U : 0U));
-      s_r01_micro_prebrake_history &= 0x07U;
-      uint8_t prebrake_samples = (uint8_t)(
-          (s_r01_micro_prebrake_history & 1U) +
-          ((s_r01_micro_prebrake_history >> 1U) & 1U) +
-          ((s_r01_micro_prebrake_history >> 2U) & 1U));
-      prebrake = prebrake_samples >= 2U;
+      prebrake = R01RawPrebrakeVote_Update(&s_r01_micro_prebrake_vote,
+                                           raw_prebrake_sample);
       if ((int32_t)error * s_r01_micro_direction <= 1)
       {
         if (s_r01_micro_arrival_samples < 2U)
