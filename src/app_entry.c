@@ -140,6 +140,11 @@ volatile uint8_t g_servo_model_record_valid;
 __attribute__((used)) volatile const char g_servo_firmware_version[] = "P50 V10.6SIMB2PA6P";
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
+#ifndef SERVO_R01_HIGH_RES_TRACE
+#define SERVO_R01_HIGH_RES_TRACE 0
+#endif
+extern volatile uint32_t g_r01_bridge_forward_on_ticks;
+extern volatile uint32_t g_r01_bridge_reverse_on_ticks;
 #if SERVO_R01_LCD_ONLY_TEST
 __attribute__((used)) const char g_servo_firmware_version[] = "P50 V10.6LCDP50";
 #else
@@ -164,8 +169,10 @@ static bool s_r01_production_ramp;
 __attribute__((used)) volatile uint8_t g_r01_prod_ramp_seen;
 __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
-__attribute__((used)) volatile uint16_t g_r01_prod_micro_trace[24][6];
+__attribute__((used)) volatile uint16_t g_r01_prod_micro_trace[24][7];
 static uint32_t s_r01_prod_micro_trace_last_ms;
+static uint32_t s_r01_prod_trace_last_forward_ticks;
+static uint32_t s_r01_prod_trace_last_reverse_ticks;
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
 __attribute__((used)) volatile uint8_t g_r01_adc_pause_lcd_refresh;
 #endif
@@ -1854,7 +1861,10 @@ typedef struct __attribute__((packed, aligned(4)))
 } ServoCurveFrame;
 
 /* 给 LCDM/控制嵌套调用保留栈；采集工具从 ELF 自动读取实际容量。 */
-#if SERVO_DIRECTION_PROBE
+#if SERVO_R01_HIGH_RES_TRACE
+/* The one-millisecond R01 PWM/ADC trace takes RAM from the event ring. */
+#define SERVO_CURVE_LOG_CAPACITY 1U
+#elif SERVO_DIRECTION_PROBE
 /* Retain the 1536-byte minimum stack margin in the SWD-only diagnostic image. */
 #define SERVO_CURVE_LOG_CAPACITY 15U
 #elif SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && SERVO_ENABLE_INTERNAL_STEP_TEST
@@ -5581,13 +5591,15 @@ int entry(void)
       g_r01_prod_ramp_seen = 0U;
       g_r01_prod_micro_trace_count = 0U;
       s_r01_prod_micro_trace_last_ms = now_ms;
+      s_r01_prod_trace_last_forward_ticks = g_r01_bridge_forward_on_ticks;
+      s_r01_prod_trace_last_reverse_ticks = g_r01_bridge_reverse_on_ticks;
       if (s_r01_production_ramp && step != 3 && step != -3)
       {
         g_r01_active_test_arm_request = 3U;
         HBridge_Coast();
         continue;
       }
-      if ((step >= 1 && step <= 40) || (step <= -1 && step >= -40))
+      if (step >= -40 && step <= 40)
       {
         s_r01_production_step_us = step;
       }
@@ -5742,7 +5754,7 @@ int entry(void)
             g_r01_prod_ramp_seen |= (uint8_t)(1U << (index - 1));
           }
           uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
-          if (elapsed_ms >= 290U && now_ms - s_r01_prod_micro_trace_last_ms >= 4U &&
+          if (elapsed_ms >= 290U && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
               g_r01_prod_micro_trace_count < 24U)
           {
             uint8_t row = g_r01_prod_micro_trace_count;
@@ -5753,6 +5765,14 @@ int entry(void)
             g_r01_prod_micro_trace[row][4] = ADC_Feedback_GetVddMv();
             g_r01_prod_micro_trace[row][5] =
                 (uint16_t)(now_ms - ADC_Feedback_GetVddSampleMs());
+            uint32_t forward_delta = g_r01_bridge_forward_on_ticks -
+                                     s_r01_prod_trace_last_forward_ticks;
+            uint32_t reverse_delta = g_r01_bridge_reverse_on_ticks -
+                                     s_r01_prod_trace_last_reverse_ticks;
+            g_r01_prod_micro_trace[row][6] = (uint16_t)(
+                (int16_t)((int32_t)forward_delta - (int32_t)reverse_delta));
+            s_r01_prod_trace_last_forward_ticks = g_r01_bridge_forward_on_ticks;
+            s_r01_prod_trace_last_reverse_ticks = g_r01_bridge_reverse_on_ticks;
             s_r01_prod_micro_trace_last_ms = now_ms;
             g_r01_prod_micro_trace_count = row + 1U;
           }

@@ -48,6 +48,13 @@ static inline bool R01RawPrebrakeVote_IsRapidSample(int8_t direction,
   return (remaining_along <= 3) && (travel_along >= 6);
 }
 
+static inline bool R01RawPrebrakeVote_ShouldBrake(bool filtered_motion_confirmed,
+                                                   bool voted_prebrake,
+                                                   bool rapid_prebrake)
+{
+  return filtered_motion_confirmed && (voted_prebrake || rapid_prebrake);
+}
+
 static inline void R01RawPrebrakeVote_Reset(R01RawPrebrakeVote *vote)
 {
   if (vote != NULL)

@@ -228,9 +228,9 @@ try:
                 elif name == "g_r01_prod_micro_trace":
                     count = min(24, target.read8(cfg["symbols"]["g_r01_prod_micro_trace_count"][0]))
                     out["symbols"][name] = [
-                        [int.from_bytes(data[i+j:i+j+2], "little", signed=(j == 6))
-                         for j in range(0, 12, 2)]
-                        for i in range(0, count * 12, 12)]
+                        [int.from_bytes(data[i+j:i+j+2], "little", signed=(j in (6, 12)))
+                         for j in range(0, 14, 2)]
+                        for i in range(0, count * 14, 14)]
                 elif name == "g_r01_touch_jog_trace":
                     count = min(32, int.from_bytes(target.read_memory_block8(
                         cfg["symbols"]["g_r01_touch_jog_trace_count"][0], 1)[0:1], "little"))
@@ -353,8 +353,8 @@ def main():
     parser.add_argument("--compat", default="/home/andrew/.local/share/servo_swd/dq110_pyocd_hid_compat.py")
     args = parser.parse_args()
     if args.r01_step_us is not None and (
-            not args.arm_r01_motion_only or not 1 <= abs(args.r01_step_us) <= 40):
-        parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 1..40 us")
+            not args.arm_r01_motion_only or not 0 <= abs(args.r01_step_us) <= 40):
+        parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 0..40 us")
     if args.r01_ramp and args.r01_step_us not in (-3, 3):
         parser.error("--r01-ramp requires --r01-step-us 3 or -3")
     if args.pwm_capture and (args.stop or args.arm_r01_motion or
@@ -387,7 +387,7 @@ def main():
         ("g_r01_prod_ramp_seen", 1, False),
         ("g_r01_prod_ramp_target_adc", 6, False),
         ("g_r01_prod_micro_trace_count", 1, False),
-        ("g_r01_prod_micro_trace", 24 * 12, False),
+        ("g_r01_prod_micro_trace", 24 * 14, False),
         ("g_r01_production_test_pulse_us", 2, False),
         ("g_r01_test_sweep_stage", 1, False),
         ("g_r01_test_sweep_result", 1, False),

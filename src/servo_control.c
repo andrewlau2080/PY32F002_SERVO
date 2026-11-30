@@ -5,6 +5,7 @@
 #include "pwm_input.h"
 #include "servo_params.h"
 #include "r01_raw_prebrake_vote.h"
+#include "r01_breakaway_pulse.h"
 
 #ifndef SERVO_R01_PRODUCTION_LOOP_TEST
 #define SERVO_R01_PRODUCTION_LOOP_TEST 0
@@ -791,6 +792,7 @@ void Servo_Control_Update1ms(void)
   }
 
   bool micro_brake_drive = false;
+  bool micro_brake_coast = false;
   uint16_t micro_reverse_pause_ms = params->reverse_pause_ms;
 #if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
   /* Keep the production reversal pause unchanged. Only the explicitly armed
@@ -812,19 +814,23 @@ void Servo_Control_Update1ms(void)
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
       if (s_r01_micro_motion_samples >= 2U)
         s_r01_micro_motion_seen = 1U;
-      /* B5/B6 show directional lag: the filtered position reaches its target
-       * after the motor has already built momentum. Two of three fresh raw
-       * batches within 3 counts of target start the bounded counter-drive. */
+      /* Require persistent filtered motion before raw proximity or an abrupt
+       * raw jump may start counter-drive; B12 showed static raw noise could
+       * otherwise trigger prebrake before position movement was confirmed. */
       uint16_t raw_feedback = ADC_Feedback_GetRaw();
-      bool raw_prebrake_sample = R01RawPrebrakeVote_QualifiesSample(
+      bool filtered_motion_confirmed = s_r01_micro_motion_seen != 0U;
+      bool raw_prebrake_sample = filtered_motion_confirmed &&
+          R01RawPrebrakeVote_QualifiesSample(
           s_r01_micro_direction, raw_feedback, s_r01_micro_start_raw,
           target, drive_elapsed_ms);
-      bool rapid_prebrake = R01RawPrebrakeVote_IsRapidSample(
+      bool rapid_prebrake = filtered_motion_confirmed &&
+          R01RawPrebrakeVote_IsRapidSample(
           s_r01_micro_direction, raw_feedback, s_r01_micro_start_raw,
           target, drive_elapsed_ms);
       bool voted_prebrake = R01RawPrebrakeVote_Update(
           &s_r01_micro_prebrake_vote, raw_prebrake_sample);
-      prebrake = rapid_prebrake || voted_prebrake;
+      prebrake = R01RawPrebrakeVote_ShouldBrake(
+          filtered_motion_confirmed, voted_prebrake, rapid_prebrake);
       if ((int32_t)error * s_r01_micro_direction <= 1)
       {
         if (s_r01_micro_arrival_samples < 2U)
@@ -855,15 +861,21 @@ void Servo_Control_Update1ms(void)
   }
   if (s_r01_micro_phase == 2U)
   {
+    uint32_t brake_elapsed_ms = now_ms - s_r01_micro_brake_start_ms;
     uint32_t brake_window_ms = (uint32_t)micro_reverse_pause_ms + 12U;
-    if (now_ms - s_r01_micro_brake_start_ms >= brake_window_ms)
+    if (brake_elapsed_ms >= brake_window_ms)
     {
       s_r01_micro_phase = 0U;
       s_r01_micro_direction = 0;
     }
-    else
+    else if (R01BreakawayPulse_IsCounterDriveOn(
+                 brake_elapsed_ms, micro_reverse_pause_ms, 8U))
     {
       micro_brake_drive = true;
+    }
+    else
+    {
+      micro_brake_coast = true;
     }
   }
   bool micro_drive = (s_r01_micro_phase != 0U);
@@ -1109,7 +1121,11 @@ void Servo_Control_Update1ms(void)
 #if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
   if (micro_drive)
   {
-    if (micro_brake_drive)
+    if (micro_brake_coast)
+    {
+      duty = 0;
+    }
+    else if (micro_brake_drive)
     {
       /* P44/P45 bracket negative braking at 260 permille. Positive braking
        * is raised to the 320-permille test cap after P48's small overshoot. */
@@ -1120,16 +1136,19 @@ void Servo_Control_Update1ms(void)
     else
     {
       uint16_t cap = params->max_duty < 220U ? params->max_duty : 220U;
-      /* A 3 us target produced no confirmed movement at 220 permille for
-       * 45 ms on P33. Apply a brief, bounded breakaway kick, then return to
-       * the proven 220-permille cap while the raw-position guard remains
-       * active. This is only enabled in the explicitly armed bench image. */
-      uint16_t breakaway_cap = (s_r01_micro_direction > 0) ? 330U : 300U;
-      if (s_r01_micro_motion_seen == 0U &&
-          (uint32_t)(now_ms - s_r01_micro_start_ms) < 8U &&
-          params->max_duty > cap)
+      /* B8/B9 show that continuous breakaway energy can carry past a 3 us
+       * target before the raw ADC reports movement. Use a short kick, coast,
+       * and bounded approach pulses until movement is visible. */
+      uint16_t pulse_cap = R01BreakawayPulse_GetDuty(
+          (uint32_t)(now_ms - s_r01_micro_start_ms),
+          s_r01_micro_motion_seen != 0U);
+      if (pulse_cap > cap)
       {
-        cap = params->max_duty < breakaway_cap ? params->max_duty : breakaway_cap;
+        cap = params->max_duty < pulse_cap ? params->max_duty : pulse_cap;
+      }
+      else
+      {
+        cap = pulse_cap;
       }
       duty = (int16_t)(cap * s_r01_micro_direction);
     }
