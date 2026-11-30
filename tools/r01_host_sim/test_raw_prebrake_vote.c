@@ -45,6 +45,53 @@ int main(void)
   check("B5 measured trace moves prebrake from 28 ms to 24 ms",
         trigger_ms == 24);
 
+  static const Sample b6_negative_trace[] = {
+      {4U, 2076U}, {8U, 2075U}, {12U, 2075U}, {16U, 2076U},
+      {20U, 2075U}, {24U, 2072U}, {28U, 2072U}, {32U, 2072U},
+      {36U, 2065U}};
+  R01RawPrebrakeVote_Reset(&vote);
+  trigger_ms = -1;
+  for (uint32_t i = 0U; i < (sizeof(b6_negative_trace) / sizeof(b6_negative_trace[0])); i++)
+  {
+    const bool eligible = R01RawPrebrakeVote_QualifiesSample(
+        -1, b6_negative_trace[i].raw_adc, 2076U, 2071U,
+        b6_negative_trace[i].elapsed_ms);
+    if (R01RawPrebrakeVote_Update(&vote, eligible))
+    {
+      trigger_ms = b6_negative_trace[i].elapsed_ms;
+      break;
+    }
+  }
+  check("B6 negative trace qualifies mirrored prebrake at 28 ms",
+        trigger_ms == 28);
+
+  static const Sample b7_positive_trace[] = {
+      {0U, 2056U}, {4U, 2054U}, {8U, 2054U}, {12U, 2055U},
+      {16U, 2056U}, {20U, 2056U}, {24U, 2055U}, {28U, 2061U},
+      {32U, 2061U}};
+  trigger_ms = -1;
+  for (uint32_t i = 0U; i < (sizeof(b7_positive_trace) / sizeof(b7_positive_trace[0])); i++)
+  {
+    if (R01RawPrebrakeVote_IsRapidSample(
+            1, b7_positive_trace[i].raw_adc, 2055U, 2059U,
+            b7_positive_trace[i].elapsed_ms))
+    {
+      trigger_ms = b7_positive_trace[i].elapsed_ms;
+      break;
+    }
+  }
+  check("B7 positive 6-count jump is detected at 28 ms",
+        trigger_ms == 28);
+
+  check("rapid trigger rejects a 5-count change and a lone 1-count noise sample",
+        !R01RawPrebrakeVote_IsRapidSample(1, 2060U, 2055U, 2059U, 28U) &&
+        !R01RawPrebrakeVote_IsRapidSample(1, 2056U, 2055U, 2059U, 28U));
+
+  check("directional target margin mirrors correctly",
+        R01RawPrebrakeVote_QualifiesSample(-1, 2072U, 2076U, 2071U, 24U) &&
+        !R01RawPrebrakeVote_QualifiesSample(-1, 2076U, 2076U, 2071U, 24U) &&
+        !R01RawPrebrakeVote_QualifiesSample(0, 2072U, 2076U, 2071U, 24U));
+
   R01RawPrebrakeVote_Reset(&vote);
   check("one isolated raw excursion does not trigger",
         !R01RawPrebrakeVote_Update(&vote, true) &&
@@ -57,6 +104,6 @@ int main(void)
         !R01RawPrebrakeVote_Update(&vote, false) &&
         R01RawPrebrakeVote_Update(&vote, true));
 
-  printf("R01 raw prebrake vote: %d checks, %d failures\n", 3, failures);
+  printf("R01 raw prebrake vote: %d checks, %d failures\n", 7, failures);
   return failures == 0 ? 0 : 1;
 }

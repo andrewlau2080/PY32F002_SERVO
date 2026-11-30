@@ -812,17 +812,19 @@ void Servo_Control_Update1ms(void)
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
       if (s_r01_micro_motion_samples >= 2U)
         s_r01_micro_motion_seen = 1U;
-      /* B5 showed raw +1 at 24 ms while filtered feedback still rounded to
-       * the anchor, then +4 at 28 ms. Qualify an early prebrake when two of
-       * the last three fresh raw batches show forward travel and approach
-       * target-3; this avoids acting on a single noisy conversion batch. */
+      /* B5/B6 show directional lag: the filtered position reaches its target
+       * after the motor has already built momentum. Two of three fresh raw
+       * batches within 3 counts of target start the bounded counter-drive. */
       uint16_t raw_feedback = ADC_Feedback_GetRaw();
-      bool raw_prebrake_sample = s_r01_micro_direction > 0 &&
-          drive_elapsed_ms >= 8U &&
-          (int32_t)raw_feedback >= (int32_t)target - 3 &&
-          ((int32_t)raw_feedback - s_r01_micro_start_raw) >= 1;
-      prebrake = R01RawPrebrakeVote_Update(&s_r01_micro_prebrake_vote,
-                                           raw_prebrake_sample);
+      bool raw_prebrake_sample = R01RawPrebrakeVote_QualifiesSample(
+          s_r01_micro_direction, raw_feedback, s_r01_micro_start_raw,
+          target, drive_elapsed_ms);
+      bool rapid_prebrake = R01RawPrebrakeVote_IsRapidSample(
+          s_r01_micro_direction, raw_feedback, s_r01_micro_start_raw,
+          target, drive_elapsed_ms);
+      bool voted_prebrake = R01RawPrebrakeVote_Update(
+          &s_r01_micro_prebrake_vote, raw_prebrake_sample);
+      prebrake = rapid_prebrake || voted_prebrake;
       if ((int32_t)error * s_r01_micro_direction <= 1)
       {
         if (s_r01_micro_arrival_samples < 2U)

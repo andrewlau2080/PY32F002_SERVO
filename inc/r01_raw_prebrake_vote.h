@@ -10,6 +10,44 @@ typedef struct
   uint8_t history;
 } R01RawPrebrakeVote;
 
+static inline bool R01RawPrebrakeVote_QualifiesSample(int8_t direction,
+                                                       uint16_t raw_adc,
+                                                       uint16_t start_raw_adc,
+                                                       uint16_t target_adc,
+                                                       uint32_t elapsed_ms)
+{
+  if (((direction != 1) && (direction != -1)) || (elapsed_ms < 8U))
+  {
+    return false;
+  }
+
+  int32_t remaining_along = ((int32_t)target_adc - (int32_t)raw_adc) *
+                            (int32_t)direction;
+  int32_t travel_along = ((int32_t)raw_adc - (int32_t)start_raw_adc) *
+                         (int32_t)direction;
+  return (remaining_along <= 3) && (travel_along >= 1);
+}
+
+static inline bool R01RawPrebrakeVote_IsRapidSample(int8_t direction,
+                                                     uint16_t raw_adc,
+                                                     uint16_t start_raw_adc,
+                                                     uint16_t target_adc,
+                                                     uint32_t elapsed_ms)
+{
+  if (((direction != 1) && (direction != -1)) || (elapsed_ms < 8U))
+  {
+    return false;
+  }
+
+  int32_t remaining_along = ((int32_t)target_adc - (int32_t)raw_adc) *
+                            (int32_t)direction;
+  int32_t travel_along = ((int32_t)raw_adc - (int32_t)start_raw_adc) *
+                         (int32_t)direction;
+  /* A single >=6-count move is larger than the static raw noise band seen
+   * in the trimmed ADC aggregate; recognize it without waiting for voting. */
+  return (remaining_along <= 3) && (travel_along >= 6);
+}
+
 static inline void R01RawPrebrakeVote_Reset(R01RawPrebrakeVote *vote)
 {
   if (vote != NULL)
