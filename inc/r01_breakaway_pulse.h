@@ -12,7 +12,8 @@
  * prebrake vote can terminate the approach.
  */
 static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
-                                                 bool motion_seen)
+                                                 bool motion_seen,
+                                                 uint32_t motion_elapsed_ms)
 {
   if (elapsed_ms < 4U)
   {
@@ -24,6 +25,12 @@ static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
   }
   if (motion_seen)
   {
+    /* ADC confirmation lags the mechanical breakaway. Stop adding energy
+     * briefly, then resume with bounded pulses instead of continuous PWM. */
+    if (motion_elapsed_ms < 4U || ((motion_elapsed_ms - 4U) % 8U) >= 4U)
+    {
+      return 0U;
+    }
     return 220U;
   }
   if (((elapsed_ms - 8U) % 8U) >= 4U)

@@ -112,26 +112,30 @@ int main(void)
         R01RawPrebrakeVote_ShouldBrake(true, false, true));
 
   check("breakaway kick is limited to the first four milliseconds",
-        R01BreakawayPulse_GetDuty(0U, false) == 330U &&
-        R01BreakawayPulse_GetDuty(3U, false) == 330U &&
-        R01BreakawayPulse_GetDuty(4U, false) == 0U &&
-        R01BreakawayPulse_GetDuty(7U, false) == 0U);
+        R01BreakawayPulse_GetDuty(0U, false, 0U) == 330U &&
+        R01BreakawayPulse_GetDuty(3U, false, 0U) == 330U &&
+        R01BreakawayPulse_GetDuty(4U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(7U, false, 0U) == 0U);
 
   check("unconfirmed approach alternates four milliseconds on and coast",
-        R01BreakawayPulse_GetDuty(8U, false) == 220U &&
-        R01BreakawayPulse_GetDuty(11U, false) == 220U &&
-        R01BreakawayPulse_GetDuty(12U, false) == 0U &&
-        R01BreakawayPulse_GetDuty(15U, false) == 0U &&
-        R01BreakawayPulse_GetDuty(16U, false) == 220U);
+        R01BreakawayPulse_GetDuty(8U, false, 0U) == 220U &&
+        R01BreakawayPulse_GetDuty(11U, false, 0U) == 220U &&
+        R01BreakawayPulse_GetDuty(12U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(15U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(16U, false, 0U) == 220U);
 
   check("persistent no-motion raises approach pulses modestly to 240 permille",
-        R01BreakawayPulse_GetDuty(23U, false) == 0U &&
-        R01BreakawayPulse_GetDuty(24U, false) == 240U &&
-        R01BreakawayPulse_GetDuty(27U, false) == 240U &&
-        R01BreakawayPulse_GetDuty(28U, false) == 0U);
+        R01BreakawayPulse_GetDuty(23U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(24U, false, 0U) == 240U &&
+        R01BreakawayPulse_GetDuty(27U, false, 0U) == 240U &&
+        R01BreakawayPulse_GetDuty(28U, false, 0U) == 0U);
 
-  check("confirmed motion returns to the bounded approach duty",
-        R01BreakawayPulse_GetDuty(12U, true) == 220U);
+  check("confirmed motion gets an observation coast then bounded pulses",
+        R01BreakawayPulse_GetDuty(12U, true, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(16U, true, 4U) == 220U &&
+        R01BreakawayPulse_GetDuty(19U, true, 7U) == 220U &&
+        R01BreakawayPulse_GetDuty(20U, true, 8U) == 0U &&
+        R01BreakawayPulse_GetDuty(24U, true, 12U) == 220U);
 
   check("counter-drive ends after the direction pause plus eight milliseconds",
         R01BreakawayPulse_IsCounterDriveOn(0U, 2U, 8U) &&

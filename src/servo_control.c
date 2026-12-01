@@ -120,6 +120,7 @@ static uint16_t s_r01_micro_reference_us;
 static uint16_t s_r01_micro_start_feedback;
 static uint16_t s_r01_micro_start_raw;
 static uint32_t s_r01_micro_start_ms;
+static uint32_t s_r01_micro_motion_seen_ms;
 static uint32_t s_r01_micro_last_feedback_sample_ms;
 static uint32_t s_r01_micro_brake_start_ms;
 static int8_t s_r01_micro_direction;
@@ -421,6 +422,7 @@ void Servo_Control_Init(void)
   s_r01_micro_request_dir = 0;
   s_r01_micro_phase = 0U;
   s_r01_micro_motion_seen = 0U;
+  s_r01_micro_motion_seen_ms = 0U;
   s_r01_micro_arrival_samples = 0U;
   R01RawPrebrakeVote_Reset(&s_r01_micro_prebrake_vote);
   s_r01_micro_brake_start_ms = 0U;
@@ -785,6 +787,7 @@ void Servo_Control_Update1ms(void)
       s_r01_micro_request_dir = 0;
       s_r01_micro_motion_samples = 0U;
       s_r01_micro_motion_seen = 0U;
+      s_r01_micro_motion_seen_ms = 0U;
       s_r01_micro_arrival_samples = 0U;
       R01RawPrebrakeVote_Reset(&s_r01_micro_prebrake_vote);
       s_r01_micro_phase = 1U;
@@ -812,8 +815,12 @@ void Servo_Control_Update1ms(void)
                                 s_r01_micro_direction;
       s_r01_micro_motion_samples = (feedback_travel >= 2) ?
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
-      if (s_r01_micro_motion_samples >= 2U)
+      if ((s_r01_micro_motion_samples >= 2U) &&
+          (s_r01_micro_motion_seen == 0U))
+      {
         s_r01_micro_motion_seen = 1U;
+        s_r01_micro_motion_seen_ms = now_ms;
+      }
       /* Require persistent filtered motion before raw proximity or an abrupt
        * raw jump may start counter-drive; B12 showed static raw noise could
        * otherwise trigger prebrake before position movement was confirmed. */
@@ -1141,7 +1148,8 @@ void Servo_Control_Update1ms(void)
        * and bounded approach pulses until movement is visible. */
       uint16_t pulse_cap = R01BreakawayPulse_GetDuty(
           (uint32_t)(now_ms - s_r01_micro_start_ms),
-          s_r01_micro_motion_seen != 0U);
+          s_r01_micro_motion_seen != 0U,
+          (uint32_t)(now_ms - s_r01_micro_motion_seen_ms));
       if (pulse_cap > cap)
       {
         cap = params->max_duty < pulse_cap ? params->max_duty : pulse_cap;
