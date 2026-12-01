@@ -74,30 +74,39 @@ try:
                           "arm_before": arm_state, "pulse_us": target.read16(
                               cfg["symbols"]["g_r01_production_test_pulse_us"][0])}), flush=True)
         if cfg["watch_r01_ms"]:
-            # The full-symbol snapshot takes seconds and misses early coast
-            # motion. Read one compact contiguous RAM block plus active while
-            # the MCU continues running.
-            tick_addr = cfg["symbols"]["uwTick"][0]
+            # Read by ELF symbol address. LTO/linker layout can move globals,
+            # so offsets from uwTick are not a stable ABI across candidates.
+            def read_symbol(name):
+                spec = cfg["symbols"].get(name)
+                if not spec or spec[0] is None:
+                    return None
+                size, signed = spec[1], spec[2]
+                raw = bytes(target.read_memory_block8(spec[0], size))
+                return int.from_bytes(raw, "little", signed=signed)
+
+            status_addr = cfg["symbols"].get("s_status", [None])[0]
+            if status_addr is None:
+                raise SystemExit("Selected ELF lacks ServoStatus for fast watch")
             pulse_addr = cfg["symbols"]["g_r01_production_test_pulse_us"][0]
             sweep_stage_addr = cfg["symbols"]["g_r01_test_sweep_stage"][0]
             sweep_result_addr = cfg["symbols"]["g_r01_test_sweep_result"][0]
             end_at = time.monotonic() + cfg["watch_r01_ms"] / 1000.0
             while time.monotonic() < end_at:
-                block = bytes(target.read_memory_block8(tick_addr, 36))
+                status = bytes(target.read_memory_block8(status_addr, 16))
                 active = target.read8(active_addr)
                 command_us = target.read16(pulse_addr)
                 sweep_stage = target.read8(sweep_stage_addr)
                 sweep_result = target.read8(sweep_result_addr)
                 print(json.dumps({
                     "event": "R01_FAST_WATCH", "monotonic_s": time.monotonic(),
-                    "uwTick": int.from_bytes(block[0:4], "little"),
-                    "duty": int.from_bytes(block[4:6], "little", signed=True),
-                    "raw": int.from_bytes(block[12:14], "little"),
-                    "target_adc": int.from_bytes(block[24:26], "little"),
-                    "status_feedback": int.from_bytes(block[26:28], "little"),
-                    "status_error": int.from_bytes(block[28:30], "little", signed=True),
-                    "status_duty": int.from_bytes(block[30:32], "little", signed=True),
-                    "filtered": int.from_bytes(block[34:36], "little"),
+                    "uwTick": read_symbol("uwTick"),
+                    "duty": read_symbol("s_duty"),
+                    "raw": read_symbol("s_last_raw"),
+                    "target_adc": int.from_bytes(status[6:8], "little"),
+                    "status_feedback": int.from_bytes(status[8:10], "little"),
+                    "status_error": int.from_bytes(status[10:12], "little", signed=True),
+                    "status_duty": int.from_bytes(status[12:14], "little", signed=True),
+                    "filtered": read_symbol("s_filtered"),
                     "input_us": command_us,
                     "sweep_stage": sweep_stage,
                     "sweep_result": sweep_result,
