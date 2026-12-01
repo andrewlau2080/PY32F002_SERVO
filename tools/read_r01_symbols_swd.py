@@ -78,10 +78,16 @@ try:
             # motion. Read one compact contiguous RAM block plus active while
             # the MCU continues running.
             tick_addr = cfg["symbols"]["uwTick"][0]
+            pulse_addr = cfg["symbols"]["g_r01_production_test_pulse_us"][0]
+            sweep_stage_addr = cfg["symbols"]["g_r01_test_sweep_stage"][0]
+            sweep_result_addr = cfg["symbols"]["g_r01_test_sweep_result"][0]
             end_at = time.monotonic() + cfg["watch_r01_ms"] / 1000.0
             while time.monotonic() < end_at:
                 block = bytes(target.read_memory_block8(tick_addr, 36))
                 active = target.read8(active_addr)
+                command_us = target.read16(pulse_addr)
+                sweep_stage = target.read8(sweep_stage_addr)
+                sweep_result = target.read8(sweep_result_addr)
                 print(json.dumps({
                     "event": "R01_FAST_WATCH", "monotonic_s": time.monotonic(),
                     "uwTick": int.from_bytes(block[0:4], "little"),
@@ -92,6 +98,9 @@ try:
                     "status_error": int.from_bytes(block[28:30], "little", signed=True),
                     "status_duty": int.from_bytes(block[30:32], "little", signed=True),
                     "filtered": int.from_bytes(block[34:36], "little"),
+                    "input_us": command_us,
+                    "sweep_stage": sweep_stage,
+                    "sweep_result": sweep_result,
                     "active": active}), flush=True)
                 time.sleep(0.005)
     if cfg["arm_motion_phase"]:
@@ -350,13 +359,13 @@ def main():
     parser.add_argument("--arm-r01-motion", action="store_true",
                         help="explicitly arm the preconfigured, limited R01 production motion test")
     parser.add_argument("--r01-step-us", type=int,
-                        help="select a signed production-loop step of 1..40 us")
+                        help="select a signed production-loop step of 1..100 us")
     parser.add_argument("--r01-ramp", action="store_true",
                         help="reach +/-3 us via three 1 us increases at 20 ms intervals")
     parser.add_argument("--arm-r01-motion-only", action="store_true",
                         help="arm the production-loop one-shot and disconnect before reading telemetry")
     parser.add_argument("--watch-r01-ms", type=int, default=0,
-                        help="after arming a 3-us R01 ramp, collect compact live ADC/duty samples for 100..5000 ms")
+                        help="after arming, collect compact live ADC/command/sweep samples for 100..10000 ms")
     parser.add_argument("--pwm-capture", action="store_true",
                         help="read the external PWM input and controller status without motion commands")
     parser.add_argument("--motion-phase", action="store_true",
@@ -378,13 +387,13 @@ def main():
     parser.add_argument("--compat", default="/home/andrew/.local/share/servo_swd/dq110_pyocd_hid_compat.py")
     args = parser.parse_args()
     if args.r01_step_us is not None and (
-            not args.arm_r01_motion_only or not 0 <= abs(args.r01_step_us) <= 40):
-        parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 0..40 us")
+            not args.arm_r01_motion_only or not 0 <= abs(args.r01_step_us) <= 100):
+        parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 0..100 us")
     if args.r01_ramp and args.r01_step_us not in (-3, 3):
         parser.error("--r01-ramp requires --r01-step-us 3 or -3")
-    if args.watch_r01_ms and (not args.arm_r01_motion_only or not args.r01_ramp or
-                              not 100 <= args.watch_r01_ms <= 5000):
-        parser.error("--watch-r01-ms requires an armed 3-us ramp and a 100..5000 ms window")
+    if args.watch_r01_ms and (not args.arm_r01_motion_only or
+                              not 100 <= args.watch_r01_ms <= 10000):
+        parser.error("--watch-r01-ms requires an arm-only R01 test and a 100..10000 ms window")
     if args.pwm_capture and (args.stop or args.arm_r01_motion or
             args.motion_phase or args.arm_motion_phase or args.enable_motion_phase_input or
             args.inject_touch_jog or args.redraw_r01_lcd or args.summary):

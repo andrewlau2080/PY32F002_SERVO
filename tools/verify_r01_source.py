@@ -84,6 +84,7 @@ static int hold_condition(uint16_t pulse_delta, uint16_t abs_error, uint16_t abs
 {
   bool target_motion_changed = MOTION_EXPRESSION;
   bool command_step = target_motion_changed;
+  bool motion_phase_override = false;
   bool hold_entry_confirmed = hold_confirmed;
   uint16_t hold_release_band = LCDM_SERVO_HOLD_RELEASE_BAND;
   uint16_t motion_hold_vel_q4 = LCDM_SERVO_V3_MOTION_HOLD_VEL_Q4;
@@ -153,7 +154,8 @@ def main():
     expression = expression.split("=", 1)[1].strip().rstrip(";")
     find_one(r"command_step\s*=\s*target_motion_changed\s*;", source, "command_step assignment")
     branch = re.search(
-        r"^\s*if\s*\(\(!command_step\)\s*&&\s*hold_entry_confirmed"
+        r"^\s*if\s*\(\(!command_step\)\s*&&\s*\(!motion_phase_override\)"
+        r"\s*&&\s*hold_entry_confirmed"
         r"\s*&&\s*\(abs_error\s*<=\s*hold_release_band\)"
         r"\s*&&\s*\(abs_velocity_q4\s*<=\s*motion_hold_vel_q4\)\s*\)",
         source, re.MULTILINE | re.DOTALL,

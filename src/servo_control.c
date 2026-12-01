@@ -31,8 +31,8 @@
 #if SERVO_R01_TEST_ANCHOR_PULSE_US != 1500U && SERVO_R01_TEST_ANCHOR_PULSE_US != 1550U
 #error R01 diagnostic anchor pulse must be 1500 or 1550 us
 #endif
-#if SERVO_R01_TEST_POSITION_LIMIT_ADC == 0U || SERVO_R01_TEST_POSITION_LIMIT_ADC > 128U
-#error R01 test displacement limit must be 1..128 ADC counts
+#if SERVO_R01_TEST_POSITION_LIMIT_ADC == 0U || SERVO_R01_TEST_POSITION_LIMIT_ADC > 300U
+#error R01 test displacement limit must be 1..300 ADC counts
 #endif
 #include "servo_stability_timer.h"
 #include "py32f0xx_hal.h"
@@ -933,8 +933,15 @@ void Servo_Control_Update1ms(void)
          * Return now so normal PID duty cannot restart in this same update. */
         s_r01_micro_phase = 0U;
         s_r01_micro_direction = 0;
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_STAIRCASE
+        /* In the cumulative-input bench run, a single 3-us breakaway pulse
+         * timing out is not failure of the whole accumulated command. Coast
+         * this pulse and let the commanded staircase continue; the global
+         * displacement and timeout guards still terminate the run. */
+#else
         g_r01_production_test_active = 0U;
         g_r01_active_test_arm_request = 2U;
+#endif
         HBridge_Coast();
         s_status.state = SERVO_STATE_HOLD;
         s_status.target_adc = target;
@@ -964,10 +971,16 @@ void Servo_Control_Update1ms(void)
     {
       s_r01_micro_phase = 0U;
       s_r01_micro_direction = 0;
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_STAIRCASE
+      /* A completed 3-us production microstep is one segment of the armed
+       * cumulative staircase. Coast between segments, but keep the overall
+       * staircase armed until its own return/timeout/position guard. */
+#else
       /* A bench micro-step is one bounded action. Do not fall through to the
        * normal PID and silently re-energize after its coast/brake window. */
       g_r01_production_test_active = 0U;
       g_r01_active_test_arm_request = 2U;
+#endif
       HBridge_Coast();
       s_status.state = SERVO_STATE_HOLD;
       s_status.target_adc = target;

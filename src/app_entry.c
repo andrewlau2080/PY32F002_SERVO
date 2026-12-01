@@ -112,6 +112,15 @@
 #ifndef SERVO_R01_TEST_STAIRCASE
 #define SERVO_R01_TEST_STAIRCASE 0
 #endif
+#ifndef SERVO_R01_TEST_STAIRCASE_RANGE_US
+#define SERVO_R01_TEST_STAIRCASE_RANGE_US 50U
+#endif
+#ifndef SERVO_R01_TEST_STAIRCASE_HOLD_MS
+#define SERVO_R01_TEST_STAIRCASE_HOLD_MS 0U
+#endif
+#ifndef SERVO_R01_TEST_DIRECT_HOLD_MS
+#define SERVO_R01_TEST_DIRECT_HOLD_MS 300U
+#endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 extern volatile uint8_t g_r01_prod_motion_locked;
 extern volatile uint16_t g_r01_prod_max_displacement_adc;
@@ -122,8 +131,13 @@ extern volatile uint16_t g_r01_prod_anchor_adc;
 #if SERVO_R01_EXPLICIT_ARM && (!SERVO_ENABLE_INTERNAL_STEP_TEST || (SERVO_HBRIDGE_FORCE_COAST && !SERVO_R01_LCD_ONLY_TEST) || SERVO_R01_TEST_MAX_DUTY > 500)
 #error Explicit R01 motion arm requires an active center test capped at 500 permille or lower.
 #endif
-#if SERVO_R01_EXPLICIT_ARM && (SERVO_R01_TEST_STEP_US < 10 || SERVO_R01_TEST_STEP_US > 50)
-#error The R01 visible-action diagnostic step must be 10..50 us.
+#if SERVO_R01_EXPLICIT_ARM && SERVO_R01_TEST_STAIRCASE && \
+    (SERVO_R01_TEST_STEP_US < 1 || SERVO_R01_TEST_STEP_US > 50)
+#error The R01 staircase step must be 1..50 us.
+#endif
+#if SERVO_R01_EXPLICIT_ARM && !SERVO_R01_TEST_STAIRCASE && \
+    (SERVO_R01_TEST_STEP_US < 10 || SERVO_R01_TEST_STEP_US > 100)
+#error The R01 direct diagnostic step must be 10..100 us.
 #endif
 #if SERVO_R01_EXPLICIT_ARM
 #define LCDM_SERVO_INTERNAL_TEST_CENTER_US 1500U
@@ -5599,7 +5613,7 @@ int entry(void)
         HBridge_Coast();
         continue;
       }
-      if (step >= -40 && step <= 40)
+      if (step >= -100 && step <= 100)
       {
         s_r01_production_step_us = step;
       }
@@ -5613,6 +5627,9 @@ int entry(void)
       g_r01_active_test_arm_request = 1U;
       g_r01_production_test_active = 1U;
       s_r01_production_test_start_ms = now_ms;
+#if SERVO_R01_TEST_STAIRCASE
+      HBridge_SetHardCoastDeadline(now_ms + SERVO_R01_TEST_TIMEOUT_MS);
+#endif
       g_r01_test_sweep_stage = 0U;
       g_r01_test_sweep_result = 1U;
 #if SERVO_R01_TEST_STAIRCASE
@@ -5642,7 +5659,8 @@ int entry(void)
 #if SERVO_R01_TEST_STAIRCASE
       {
         uint32_t stage = elapsed_ms / SERVO_R01_TEST_DWELL_MS;
-        uint32_t max_stage = 50U / SERVO_R01_TEST_STEP_US;
+        uint32_t max_stage = SERVO_R01_TEST_STAIRCASE_RANGE_US /
+                             SERVO_R01_TEST_STEP_US;
         uint32_t ramp_ms = (max_stage + 1U) * SERVO_R01_TEST_DWELL_MS;
         if (stage > max_stage) stage = max_stage;
         g_r01_test_sweep_stage = (uint8_t)stage;
@@ -5658,7 +5676,14 @@ int entry(void)
         {
           test_pulse_us = (uint16_t)(1500U + (stage * SERVO_R01_TEST_STEP_US));
         }
-        if ((g_r01_test_sweep_result == 1U) && (elapsed_ms >= ramp_ms))
+        if ((g_r01_test_sweep_result == 1U) &&
+            (elapsed_ms >= ramp_ms) &&
+            (elapsed_ms < ramp_ms + SERVO_R01_TEST_STAIRCASE_HOLD_MS))
+        {
+          test_pulse_us = (uint16_t)(1500U + SERVO_R01_TEST_STAIRCASE_RANGE_US);
+        }
+        else if ((g_r01_test_sweep_result == 1U) &&
+                 (elapsed_ms >= ramp_ms + SERVO_R01_TEST_STAIRCASE_HOLD_MS))
         {
           if (g_r01_test_sweep_confirm_count >= 3U)
           {
@@ -5703,17 +5728,19 @@ int entry(void)
       }
 #endif
 #if !SERVO_R01_TEST_STAIRCASE
-      if (elapsed_ms >= 250U && elapsed_ms < 550U &&
+      if (elapsed_ms >= 250U &&
+          elapsed_ms < 250U + SERVO_R01_TEST_DIRECT_HOLD_MS &&
           g_r01_prod_motion_locked == 0U)
       {
-        HBridge_SetHardCoastDeadline(s_r01_production_test_start_ms + 550U);
+        HBridge_SetHardCoastDeadline(s_r01_production_test_start_ms + 250U +
+                                     SERVO_R01_TEST_DIRECT_HOLD_MS);
       }
 #endif
       if ((g_r01_prod_motion_locked != 0U) ||
 #if SERVO_R01_TEST_STAIRCASE
           (elapsed_ms >= SERVO_R01_TEST_TIMEOUT_MS))
 #else
-          (elapsed_ms >= 550U))
+          (elapsed_ms >= 250U + SERVO_R01_TEST_DIRECT_HOLD_MS))
 #endif
       {
         g_r01_production_test_active = 0U;
@@ -5799,7 +5826,12 @@ int entry(void)
           {
             g_r01_test_sweep_confirm_count = 0U;
           }
-          if ((g_r01_test_sweep_result == 1U) && (displacement >= 100))
+          int32_t return_threshold =
+              (SERVO_R01_TEST_POSITION_LIMIT_ADC > 16U) ?
+              (int32_t)(SERVO_R01_TEST_POSITION_LIMIT_ADC - 16U) :
+              (int32_t)SERVO_R01_TEST_POSITION_LIMIT_ADC;
+          if ((g_r01_test_sweep_result == 1U) &&
+              (displacement >= return_threshold))
           {
             g_r01_test_sweep_result = 2U;
           }

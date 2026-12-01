@@ -1,0 +1,10 @@
+{
+  "source": "src/app_entry.c",
+  "source_sha256": "59a0b74a94807f2c69e81fd0c7be8a0acf47c37c50bf9be584c070275a2bdd54",
+  "generated_c_sha256": "0343017b43c4f7997bf382e844aa5d15736588803a33d24cd01be9af5af60f5f",
+  "harness_sha256": "4d4b10eeb88e3f8ec9fa7fad64d4c4981e97152e568f4b2cc0de5e37ec8a7c6f",
+  "pass_count": 29,
+  "fail_count": 0,
+  "exit_code": 0,
+  "scope": "Extracted production LCDM source functions and HOLD branch; no real timer, motor or mechanics."
+}
