@@ -116,6 +116,11 @@ int main(void)
         !R01RawMotionVote_Update(&motion_vote, -1, 1997U, 2000U) &&
         R01RawMotionVote_Update(&motion_vote, -1, 1996U, 2000U));
 
+  check("three-sample raw anchor median rejects a one-sample offset",
+        R01RawMedian3(2140U, 2145U, 2141U) == 2141U &&
+        R01RawMedian3(2145U, 2140U, 2141U) == 2141U &&
+        R01RawMedian3(2140U, 2141U, 2145U) == 2141U);
+
   check("raw proximity cannot brake before filtered motion is confirmed",
         !R01RawPrebrakeVote_ShouldBrake(false, true, true) &&
         !R01RawPrebrakeVote_ShouldBrake(false, false, true) &&
@@ -175,6 +180,6 @@ int main(void)
         !R01BreakawayPulse_ShouldCoastOnRawGuard(3U, false));
 
   printf("R01 raw prebrake and pulse envelope: %d checks, %d failures\n",
-         18, failures);
+         19, failures);
   return failures == 0 ? 0 : 1;
 }

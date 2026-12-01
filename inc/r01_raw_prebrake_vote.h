@@ -15,6 +15,23 @@ typedef struct
   uint8_t history;
 } R01RawMotionVote;
 
+static inline uint16_t R01RawMedian3(uint16_t a, uint16_t b, uint16_t c)
+{
+  if (a > b)
+  {
+    uint16_t t = a; a = b; b = t;
+  }
+  if (b > c)
+  {
+    uint16_t t = b; b = c; c = t;
+  }
+  if (a > b)
+  {
+    b = a;
+  }
+  return b;
+}
+
 /* Confirm coarse raw motion from two of three fresh samples at least three
  * counts in the commanded direction. This is only a motion qualifier; the
  * target-proximity vote still decides whether to counter-drive. */

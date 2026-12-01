@@ -132,8 +132,39 @@ static uint8_t s_r01_micro_motion_seen;
 static uint8_t s_r01_micro_arrival_samples;
 static R01RawPrebrakeVote s_r01_micro_prebrake_vote;
 static R01RawMotionVote s_r01_micro_raw_motion_vote;
+static uint16_t s_r01_raw_anchor_samples[3];
+static uint8_t s_r01_raw_anchor_count;
+static uint8_t s_r01_raw_anchor_next;
+static uint32_t s_r01_raw_anchor_sample_ms;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
+
+static void R01RawAnchor_Update(void)
+{
+  uint32_t sample_ms = ADC_Feedback_GetRawSampleMs();
+  if (sample_ms == s_r01_raw_anchor_sample_ms)
+  {
+    return;
+  }
+  s_r01_raw_anchor_sample_ms = sample_ms;
+  s_r01_raw_anchor_samples[s_r01_raw_anchor_next] = ADC_Feedback_GetRaw();
+  s_r01_raw_anchor_next = (uint8_t)((s_r01_raw_anchor_next + 1U) % 3U);
+  if (s_r01_raw_anchor_count < 3U)
+  {
+    s_r01_raw_anchor_count++;
+  }
+}
+
+static uint16_t R01RawAnchor_Get(void)
+{
+  if (s_r01_raw_anchor_count < 3U)
+  {
+    return ADC_Feedback_GetRaw();
+  }
+  return R01RawMedian3(s_r01_raw_anchor_samples[0],
+                       s_r01_raw_anchor_samples[1],
+                       s_r01_raw_anchor_samples[2]);
+}
 #endif
 volatile int16_t g_r01_prod_center_offset_adc;
 volatile uint32_t g_r01_prod_nonzero_duty_count;
@@ -420,6 +451,12 @@ void Servo_Control_Init(void)
   s_r01_micro_reference_us = 0U;
   s_r01_micro_start_feedback = 0U;
   s_r01_micro_start_raw = 0U;
+  s_r01_raw_anchor_samples[0] = 0U;
+  s_r01_raw_anchor_samples[1] = 0U;
+  s_r01_raw_anchor_samples[2] = 0U;
+  s_r01_raw_anchor_count = 0U;
+  s_r01_raw_anchor_next = 0U;
+  s_r01_raw_anchor_sample_ms = 0U;
   s_r01_micro_direction = 0;
   s_r01_micro_request_dir = 0;
   s_r01_micro_phase = 0U;
@@ -456,6 +493,10 @@ void Servo_Control_Update1ms(void)
   uint16_t hold_limit;
 
   s_hold_settle_last_ms = now_ms;
+
+#if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
+  R01RawAnchor_Update();
+#endif
 
   /* Dead Band 用 us 表示更贴近调试软件；运行时换算成 ADC count。 */
   if (us_span > 0U)
@@ -593,7 +634,7 @@ void Servo_Control_Update1ms(void)
       s_r01_prod_center_offset_adc = (int16_t)((int32_t)feedback -
           (int32_t)Servo_Control_MapPulseToAdc(SERVO_R01_TEST_ANCHOR_PULSE_US));
       s_r01_prod_anchor_feedback_adc = feedback;
-      s_r01_prod_anchor_raw_adc = ADC_Feedback_GetRaw();
+      s_r01_prod_anchor_raw_adc = R01RawAnchor_Get();
       s_r01_prod_raw_guard_last_sample_ms = ADC_Feedback_GetRawSampleMs();
       s_r01_prod_raw_guard_samples = 0U;
       s_r01_prod_guard_brake_reason = 0U;
@@ -797,7 +838,7 @@ void Servo_Control_Update1ms(void)
              (int32_t)error * s_r01_micro_request_dir >= 2)
     {
       s_r01_micro_start_feedback = feedback;
-      s_r01_micro_start_raw = ADC_Feedback_GetRaw();
+      s_r01_micro_start_raw = R01RawAnchor_Get();
       s_r01_micro_start_ms = now_ms;
       s_r01_micro_last_feedback_sample_ms = ADC_Feedback_GetRawSampleMs();
       s_r01_micro_direction = s_r01_micro_request_dir;
