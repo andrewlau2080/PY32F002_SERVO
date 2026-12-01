@@ -85,6 +85,7 @@ static bool s_precoast_used;
 
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 extern volatile uint8_t g_r01_production_test_active;
+extern volatile uint32_t g_r01_active_test_arm_request;
 static int16_t s_r01_prod_center_offset_adc;
 static uint16_t s_r01_prod_anchor_feedback_adc;
 static uint16_t s_r01_prod_anchor_raw_adc;
@@ -641,7 +642,21 @@ void Servo_Control_Update1ms(void)
        * immediate independent guard. Require two distinct raw conversions. */
       guard_reason |= 2U;
     }
-    if (guard_reason != 0U && s_r01_micro_phase == 1U)
+    if (guard_reason != 0U && s_r01_micro_phase == 1U &&
+        R01BreakawayPulse_ShouldCoastOnRawGuard(
+            guard_reason, s_r01_micro_motion_seen != 0U))
+    {
+      /* Raw-only protection without filtered motion confirmation is not a
+       * reliable velocity estimate. Coast and latch instead of reversing. */
+      g_r01_prod_motion_locked = 1U;
+      g_r01_prod_motion_lock_reason |= guard_reason;
+      s_r01_micro_phase = 0U;
+      s_r01_micro_direction = 0;
+      g_r01_production_test_active = 0U;
+      g_r01_active_test_arm_request = 2U;
+      HBridge_Coast();
+    }
+    else if (guard_reason != 0U && s_r01_micro_phase == 1U)
     {
       /* At the displacement guard, stop the forward push and complete a
        * bounded counter-drive brake before latching coast. Cutting PWM here
@@ -859,11 +874,29 @@ void Servo_Control_Update1ms(void)
     else if (expired)
     {
       g_r01_prod_fine_exit = 2U;
-      /* If the feedback has not moved enough to confirm the pulse, ending
-       * in coast repeats the measured negative-direction lag. Use the same
-       * bounded reverse-brake window at the hard drive timeout. */
-      s_r01_micro_phase = 2U;
-      s_r01_micro_brake_start_ms = now_ms;
+      if (R01BreakawayPulse_ShouldAbortWithoutMotion(
+              true, s_r01_micro_motion_seen != 0U))
+      {
+        /* Do not blindly counter-drive when ADC has never confirmed motion:
+         * B16 timed out then reversed, producing a negative final displacement.
+         * Return now so normal PID duty cannot restart in this same update. */
+        s_r01_micro_phase = 0U;
+        s_r01_micro_direction = 0;
+        g_r01_production_test_active = 0U;
+        g_r01_active_test_arm_request = 2U;
+        HBridge_Coast();
+        s_status.state = SERVO_STATE_HOLD;
+        s_status.target_adc = target;
+        s_status.error_adc = error;
+        s_status.motor_duty = 0;
+        s_status.input_valid = input_valid;
+        return;
+      }
+      else
+      {
+        s_r01_micro_phase = 2U;
+        s_r01_micro_brake_start_ms = now_ms;
+      }
     }
   }
   if (s_r01_micro_phase == 2U)
@@ -874,6 +907,17 @@ void Servo_Control_Update1ms(void)
     {
       s_r01_micro_phase = 0U;
       s_r01_micro_direction = 0;
+      /* A bench micro-step is one bounded action. Do not fall through to the
+       * normal PID and silently re-energize after its coast/brake window. */
+      g_r01_production_test_active = 0U;
+      g_r01_active_test_arm_request = 2U;
+      HBridge_Coast();
+      s_status.state = SERVO_STATE_HOLD;
+      s_status.target_adc = target;
+      s_status.error_adc = error;
+      s_status.motor_duty = 0;
+      s_status.input_valid = input_valid;
+      return;
     }
     else if (R01BreakawayPulse_IsCounterDriveOn(
                  brake_elapsed_ms, micro_reverse_pause_ms, 8U))

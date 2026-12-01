@@ -49,4 +49,16 @@ static inline bool R01BreakawayPulse_IsCounterDriveOn(uint32_t brake_elapsed_ms,
   return brake_elapsed_ms < ((uint32_t)direction_pause_ms + pulse_width_ms);
 }
 
+static inline bool R01BreakawayPulse_ShouldAbortWithoutMotion(bool expired,
+                                                              bool motion_seen)
+{
+  return expired && !motion_seen;
+}
+
+static inline bool R01BreakawayPulse_ShouldCoastOnRawGuard(uint8_t guard_reason,
+                                                           bool motion_seen)
+{
+  return (guard_reason == 2U) && !motion_seen;
+}
+
 #endif

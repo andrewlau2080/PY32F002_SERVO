@@ -143,7 +143,18 @@ int main(void)
         !R01BreakawayPulse_IsCounterDriveOn(10U, 2U, 8U) &&
         !R01BreakawayPulse_IsCounterDriveOn(14U, 2U, 8U));
 
+  check("expired drive coasts if feedback never confirmed motion",
+        !R01BreakawayPulse_ShouldAbortWithoutMotion(false, false) &&
+        R01BreakawayPulse_ShouldAbortWithoutMotion(true, false) &&
+        !R01BreakawayPulse_ShouldAbortWithoutMotion(true, true));
+
+  check("raw-only guard coasts without filtered motion confirmation",
+        R01BreakawayPulse_ShouldCoastOnRawGuard(2U, false) &&
+        !R01BreakawayPulse_ShouldCoastOnRawGuard(2U, true) &&
+        !R01BreakawayPulse_ShouldCoastOnRawGuard(1U, false) &&
+        !R01BreakawayPulse_ShouldCoastOnRawGuard(3U, false));
+
   printf("R01 raw prebrake and pulse envelope: %d checks, %d failures\n",
-         13, failures);
+         15, failures);
   return failures == 0 ? 0 : 1;
 }
