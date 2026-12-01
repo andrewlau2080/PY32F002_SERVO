@@ -169,16 +169,16 @@ int main(void)
         R01BreakawayPulse_GetCounterDriveMs(5U) == 2U &&
         R01BreakawayPulse_GetCounterDriveMs(8U) == 2U &&
         R01BreakawayPulse_GetCounterDriveMs(9U) == 8U &&
-        R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1) == 3U &&
-        R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1) == 2U &&
+        R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1) == 4U &&
+        R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1) == 3U &&
         R01BreakawayPulse_GetCounterDriveMsForDirection(9U, 1) == 8U &&
-        R01BreakawayPulse_IsCounterDriveOn(3U, 2U,
-            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1)) &&
-        !R01BreakawayPulse_IsCounterDriveOn(4U, 2U,
-            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1)) &&
         R01BreakawayPulse_IsCounterDriveOn(4U, 2U,
-            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1)) &&
+            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1)) &&
         !R01BreakawayPulse_IsCounterDriveOn(5U, 2U,
+            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1)) &&
+        R01BreakawayPulse_IsCounterDriveOn(5U, 2U,
+            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1)) &&
+        !R01BreakawayPulse_IsCounterDriveOn(6U, 2U,
             R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1)));
 
   check("expired drive coasts if feedback never confirmed motion",

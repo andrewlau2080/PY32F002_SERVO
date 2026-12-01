@@ -5760,7 +5760,12 @@ int entry(void)
             g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
         {
           uint8_t row = g_r01_prod_micro_trace_count;
-          g_r01_prod_micro_trace[row][0] = (uint16_t)(elapsed_ms - trace_start_ms);
+          /* Pack the low 8 bits of the fresh-raw sample tick above elapsed_ms.
+           * This distinguishes new ADC batches from repeated reads without
+           * adding trace RAM; the capture window is shorter than one tick wrap. */
+          g_r01_prod_micro_trace[row][0] =
+              (uint16_t)(((ADC_Feedback_GetRawSampleMs() & 0xFFU) << 8U) |
+                         ((elapsed_ms - trace_start_ms) & 0xFFU));
           g_r01_prod_micro_trace[row][1] = ADC_Feedback_GetRaw();
           g_r01_prod_micro_trace[row][2] = micro_status.feedback_adc;
           g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();

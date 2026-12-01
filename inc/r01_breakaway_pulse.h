@@ -69,10 +69,16 @@ static inline uint16_t R01BreakawayPulse_GetCounterDriveMsForDirection(
     uint16_t target_distance_adc, int8_t travel_direction)
 {
   uint16_t duration_ms = R01BreakawayPulse_GetCounterDriveMs(target_distance_adc);
-  /* B32 showed extra post-brake displacement only in the positive-ADC
-   * micro-step direction. Trial one additional millisecond there; keep the
-   * reverse direction and larger moves on their measured baseline. */
+  /* Small-step stopping needs direction-specific counter-drive. B33/B36
+   * measured improvement with a longer positive-ADC counter-drive. B36's
+   * fast coast trace then showed post-drive negative-ADC drift, so test one
+   * additional millisecond in the negative direction too. Larger moves keep
+   * their measured baseline. */
   if ((target_distance_adc <= 8U) && (travel_direction > 0))
+  {
+    duration_ms += 2U;
+  }
+  else if ((target_distance_adc <= 8U) && (travel_direction < 0))
   {
     duration_ms++;
   }

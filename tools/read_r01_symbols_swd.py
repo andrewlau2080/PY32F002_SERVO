@@ -73,6 +73,27 @@ try:
         print(json.dumps({"event": "R01_ARM_SENT", "active_before": active_now,
                           "arm_before": arm_state, "pulse_us": target.read16(
                               cfg["symbols"]["g_r01_production_test_pulse_us"][0])}), flush=True)
+        if cfg["watch_r01_ms"]:
+            # The full-symbol snapshot takes seconds and misses early coast
+            # motion. Read one compact contiguous RAM block plus active while
+            # the MCU continues running.
+            tick_addr = cfg["symbols"]["uwTick"][0]
+            end_at = time.monotonic() + cfg["watch_r01_ms"] / 1000.0
+            while time.monotonic() < end_at:
+                block = bytes(target.read_memory_block8(tick_addr, 36))
+                active = target.read8(active_addr)
+                print(json.dumps({
+                    "event": "R01_FAST_WATCH", "monotonic_s": time.monotonic(),
+                    "uwTick": int.from_bytes(block[0:4], "little"),
+                    "duty": int.from_bytes(block[4:6], "little", signed=True),
+                    "raw": int.from_bytes(block[12:14], "little"),
+                    "target_adc": int.from_bytes(block[24:26], "little"),
+                    "status_feedback": int.from_bytes(block[26:28], "little"),
+                    "status_error": int.from_bytes(block[28:30], "little", signed=True),
+                    "status_duty": int.from_bytes(block[30:32], "little", signed=True),
+                    "filtered": int.from_bytes(block[34:36], "little"),
+                    "active": active}), flush=True)
+                time.sleep(0.005)
     if cfg["arm_motion_phase"]:
         arm = cfg["symbols"].get("g_lcdm_motion_phase_arm_request", [None])[0]
         internal = cfg["symbols"].get("g_lcdm_motion_phase_use_internal_pwm", [None])[0]
@@ -334,6 +355,8 @@ def main():
                         help="reach +/-3 us via three 1 us increases at 20 ms intervals")
     parser.add_argument("--arm-r01-motion-only", action="store_true",
                         help="arm the production-loop one-shot and disconnect before reading telemetry")
+    parser.add_argument("--watch-r01-ms", type=int, default=0,
+                        help="after arming a 3-us R01 ramp, collect compact live ADC/duty samples for 100..5000 ms")
     parser.add_argument("--pwm-capture", action="store_true",
                         help="read the external PWM input and controller status without motion commands")
     parser.add_argument("--motion-phase", action="store_true",
@@ -359,6 +382,9 @@ def main():
         parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 0..40 us")
     if args.r01_ramp and args.r01_step_us not in (-3, 3):
         parser.error("--r01-ramp requires --r01-step-us 3 or -3")
+    if args.watch_r01_ms and (not args.arm_r01_motion_only or not args.r01_ramp or
+                              not 100 <= args.watch_r01_ms <= 5000):
+        parser.error("--watch-r01-ms requires an armed 3-us ramp and a 100..5000 ms window")
     if args.pwm_capture and (args.stop or args.arm_r01_motion or
             args.motion_phase or args.arm_motion_phase or args.enable_motion_phase_input or
             args.inject_touch_jog or args.redraw_r01_lcd or args.summary):
@@ -617,6 +643,7 @@ def main():
                "adc_snapshot": args.adc_snapshot,
                "pause_lcd": args.pause_lcd_for_capture,
                "r01_step_us": args.r01_step_us, "r01_ramp": args.r01_ramp,
+               "watch_r01_ms": args.watch_r01_ms,
                "inject_touch_jog": args.inject_touch_jog,
                "redraw_r01_lcd": args.redraw_r01_lcd,
                "arm_motion_phase": args.arm_motion_phase,
@@ -632,7 +659,8 @@ def main():
         command = shlex.join([python, "-", encoded])
         result = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", host, command],
                                 input=REMOTE_READ, text=True, capture_output=True,
-                                timeout=max(60, args.samples * 0.65 + 30))
+                                timeout=max(60, args.samples * 0.65 +
+                                            args.watch_r01_ms / 1000.0 + 30))
         if result.stdout:
             if args.summary and args.samples > 1:
                 rows = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
