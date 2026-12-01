@@ -6,16 +6,17 @@
 
 TSSOP20配置中PA0给电位器供电，ADC参考为同源VDDA，位置ADC为比例式读数，不应按VDD整体变化直接修正。静止配对60帧中VDD为3250–3273mV，滤波ADC为3121–3123，Pearson相关约+0.015。动作负载下仍需检查电源/地与采样时序。[配对数据](../firmware/evidence/r01_micro4_pause_20261129/vdd_adc_static_paired.json)
 
-## 最新状态（2026-12-01，B28中值锚点复测；R01未通过）
+## 最新状态（2026-12-01，B30完整直接步进轨迹；R01未通过）
 
 | 项目 | 进度与下一步 |
 |---|---|
-| 最新R01结果 | B28同条件−3µs两轮均进入fine prebrake，目标约−5 ADC；第一轮filtered到目标附近（trace末点残差约4），第二轮trace末点到目标，raw峰值位移10/13 count。3点中值锚点后未触发B27首轮raw guard提前锁止；raw仍过冲且停后读数继续变化，R01不通过。 |
-| 方向对照 | B27镜像+3µs曾进入fine prebrake，raw峰+11、滤波峰+6；正向动作和反向制动均有软件轨迹与MCU焊盘IDR计数，但不等同外部示波器波形。 |
-| VDD/ADC | B28两轮VDD分别约3110–3158mV、3129–3147mV；当前样本不能拟合VDD补偿，B19多轮数据仍不支持固定相关方向。 |
-| 当前板况 | B28，整片SHA256=`eca171f6d226fcdc4133c9730d1c3516f66d269014b39fb65b26fe00eb3106d8`；19,980B应用匹配BIN SHA256=`9370e7e1c8b2f6dc31d02bbd50e75c73e6b67b373a7cdd943ee55de3f6584820`，最终保留区读回一致，核心Running、active=0、duty=0。 |
-| 下一步 | 先分析B28两条负向轨迹里raw peak、filtered prebrake和停后回漂的时序；再按相同安全限幅核对正向重复性及1µs×3累计与单次3µs等效性。当前不扩大步长、不碰端点。 |
-| 详细记录 | [R01逐轮验证记录](r01_validation_20261110.md)，B27/B28轨迹见对应`firmware/evidence/`目录。 |
+| 最新R01结果 | B30直接−3µs重复两次：目标约−5 ADC，一次filtered峰位移3/raw11并预刹，另一次filtered仅1/raw4、45ms超时无可确认动作；直接+3µs一次目标约+4，filtered峰5/raw10并预刹。相同方向存在有动作/无动作差异，R01未通过。 |
+| 累计路径对照 | B28 −1→−2→−3µs累加两轮均有目标附近反馈（filtered峰5）；直接步进在B28/B30结果变化较大。不同起始物理点限制了严格AB结论，但当前单步重复性已明确不足，累计/单步等效仍未通过。 |
+| 测量口径 | 读取工具分别报告实时`s_filtered`与冻结的`ServoStatus.feedback_adc`快照。B30轨迹现从命令切换250ms开始，完整覆盖最长45ms动作，避免B29只采到后8帧的问题。 |
+| VDD/ADC | B30直接−3两轮VDD约3118–3147mV、3131–3147mV；直接+3约3129–3154mV。样本不能拟合VDD补偿，B19/B28关联方向也不一致。 |
+| 当前板况 | B30，整片SHA256=`dff1569fab9ed2451620b9ee02c232998599fb8da6d4e6faae0997520ae6a518`；19,972B应用匹配BIN SHA256=`cdac2157f781f9d6e1cc0e39ffa68ea50171d9da53ceb69d8331ece0daa09fd9`，最后384B保留区一致，核心Running、active=0、duty=0。 |
+| 下一步 | 对比B30三条完整轨迹的raw/filtered越阈时刻、驱动和反刹长度、VDD变化；在不放宽8-count/45ms上限下提出单一方向性微步修订，再做成对复测。当前不扩大步长、不碰端点。 |
+| 详细记录 | [R01逐轮验证记录](r01_validation_20261110.md)，B27–B30轨迹见对应`firmware/evidence/`目录。 |
 
 
 

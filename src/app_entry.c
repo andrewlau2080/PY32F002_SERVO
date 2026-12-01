@@ -5743,29 +5743,29 @@ int entry(void)
       {
         Servo_Control_Update1ms();
 #if !SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
+        ServoStatus micro_status = Servo_Control_GetStatus();
         if (s_r01_production_ramp)
         {
-          ServoStatus ramp_status = Servo_Control_GetStatus();
-          int16_t index = (int16_t)((int32_t)ramp_status.input_us - SERVO_R01_TEST_ANCHOR_PULSE_US);
+          int16_t index = (int16_t)((int32_t)micro_status.input_us - SERVO_R01_TEST_ANCHOR_PULSE_US);
           if (index < 0) index = (int16_t)-index;
-          if (ramp_status.input_valid && index >= 1 && index <= 3)
+          if (micro_status.input_valid && index >= 1 && index <= 3)
           {
-            g_r01_prod_ramp_target_adc[index - 1] = ramp_status.target_adc;
+            g_r01_prod_ramp_target_adc[index - 1] = micro_status.target_adc;
             g_r01_prod_ramp_seen |= (uint8_t)(1U << (index - 1));
           }
-          uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
-          if (elapsed_ms >= 290U && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
-              g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
-          {
-            uint8_t row = g_r01_prod_micro_trace_count;
-            g_r01_prod_micro_trace[row][0] = (uint16_t)(elapsed_ms - 290U);
-            g_r01_prod_micro_trace[row][1] = ADC_Feedback_GetRaw();
-            g_r01_prod_micro_trace[row][2] = ramp_status.feedback_adc;
-            g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();
-            g_r01_prod_micro_trace[row][4] = ADC_Feedback_GetVddMv();
-            s_r01_prod_micro_trace_last_ms = now_ms;
-            g_r01_prod_micro_trace_count = row + 1U;
-          }
+        }
+        uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
+        if (elapsed_ms >= 250U && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
+            g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
+        {
+          uint8_t row = g_r01_prod_micro_trace_count;
+          g_r01_prod_micro_trace[row][0] = (uint16_t)(elapsed_ms - 250U);
+          g_r01_prod_micro_trace[row][1] = ADC_Feedback_GetRaw();
+          g_r01_prod_micro_trace[row][2] = micro_status.feedback_adc;
+          g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();
+          g_r01_prod_micro_trace[row][4] = ADC_Feedback_GetVddMv();
+          s_r01_prod_micro_trace_last_ms = now_ms;
+          g_r01_prod_micro_trace_count = row + 1U;
         }
 #endif
 #if SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
