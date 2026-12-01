@@ -169,10 +169,12 @@ static bool s_r01_production_ramp;
 __attribute__((used)) volatile uint8_t g_r01_prod_ramp_seen;
 __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
-__attribute__((used)) volatile uint16_t g_r01_prod_micro_trace[24][7];
+#define R01_PROD_MICRO_TRACE_SAMPLES 46U
+#define R01_PROD_MICRO_TRACE_FIELDS 5U
+__attribute__((used)) volatile uint16_t
+    g_r01_prod_micro_trace[R01_PROD_MICRO_TRACE_SAMPLES]
+                         [R01_PROD_MICRO_TRACE_FIELDS];
 static uint32_t s_r01_prod_micro_trace_last_ms;
-static uint32_t s_r01_prod_trace_last_forward_ticks;
-static uint32_t s_r01_prod_trace_last_reverse_ticks;
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
 __attribute__((used)) volatile uint8_t g_r01_adc_pause_lcd_refresh;
 #endif
@@ -5591,8 +5593,6 @@ int entry(void)
       g_r01_prod_ramp_seen = 0U;
       g_r01_prod_micro_trace_count = 0U;
       s_r01_prod_micro_trace_last_ms = now_ms;
-      s_r01_prod_trace_last_forward_ticks = g_r01_bridge_forward_on_ticks;
-      s_r01_prod_trace_last_reverse_ticks = g_r01_bridge_reverse_on_ticks;
       if (s_r01_production_ramp && step != 3 && step != -3)
       {
         g_r01_active_test_arm_request = 3U;
@@ -5755,7 +5755,7 @@ int entry(void)
           }
           uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
           if (elapsed_ms >= 290U && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
-              g_r01_prod_micro_trace_count < 24U)
+              g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
           {
             uint8_t row = g_r01_prod_micro_trace_count;
             g_r01_prod_micro_trace[row][0] = (uint16_t)(elapsed_ms - 290U);
@@ -5763,16 +5763,6 @@ int entry(void)
             g_r01_prod_micro_trace[row][2] = ramp_status.feedback_adc;
             g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();
             g_r01_prod_micro_trace[row][4] = ADC_Feedback_GetVddMv();
-            g_r01_prod_micro_trace[row][5] =
-                (uint16_t)(now_ms - ADC_Feedback_GetVddSampleMs());
-            uint32_t forward_delta = g_r01_bridge_forward_on_ticks -
-                                     s_r01_prod_trace_last_forward_ticks;
-            uint32_t reverse_delta = g_r01_bridge_reverse_on_ticks -
-                                     s_r01_prod_trace_last_reverse_ticks;
-            g_r01_prod_micro_trace[row][6] = (uint16_t)(
-                (int16_t)((int32_t)forward_delta - (int32_t)reverse_delta));
-            s_r01_prod_trace_last_forward_ticks = g_r01_bridge_forward_on_ticks;
-            s_r01_prod_trace_last_reverse_ticks = g_r01_bridge_reverse_on_ticks;
             s_r01_prod_micro_trace_last_ms = now_ms;
             g_r01_prod_micro_trace_count = row + 1U;
           }

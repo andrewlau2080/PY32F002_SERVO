@@ -131,6 +131,7 @@ static uint8_t s_r01_micro_phase;
 static uint8_t s_r01_micro_motion_seen;
 static uint8_t s_r01_micro_arrival_samples;
 static R01RawPrebrakeVote s_r01_micro_prebrake_vote;
+static R01RawMotionVote s_r01_micro_raw_motion_vote;
 __attribute__((used)) volatile uint16_t g_r01_prod_micro_first_pwm_us;
 static uint8_t s_r01_micro_motion_samples;
 #endif
@@ -426,6 +427,7 @@ void Servo_Control_Init(void)
   s_r01_micro_motion_seen_ms = 0U;
   s_r01_micro_arrival_samples = 0U;
   R01RawPrebrakeVote_Reset(&s_r01_micro_prebrake_vote);
+  R01RawMotionVote_Reset(&s_r01_micro_raw_motion_vote);
   s_r01_micro_brake_start_ms = 0U;
   s_r01_micro_last_feedback_sample_ms = 0U;
   g_r01_prod_micro_first_pwm_us = 0U;
@@ -805,6 +807,7 @@ void Servo_Control_Update1ms(void)
       s_r01_micro_motion_seen_ms = 0U;
       s_r01_micro_arrival_samples = 0U;
       R01RawPrebrakeVote_Reset(&s_r01_micro_prebrake_vote);
+      R01RawMotionVote_Reset(&s_r01_micro_raw_motion_vote);
       s_r01_micro_phase = 1U;
     }
   }
@@ -828,31 +831,38 @@ void Servo_Control_Update1ms(void)
       int32_t feedback_travel = ((int32_t)feedback -
                                  s_r01_micro_start_feedback) *
                                 s_r01_micro_direction;
+      uint16_t raw_feedback = ADC_Feedback_GetRaw();
+      bool raw_motion_confirmed = R01RawMotionVote_Update(
+          &s_r01_micro_raw_motion_vote, s_r01_micro_direction,
+          raw_feedback, s_r01_micro_start_raw);
       s_r01_micro_motion_samples = (feedback_travel >= 2) ?
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
-      if ((s_r01_micro_motion_samples >= 2U) &&
+      if (((s_r01_micro_motion_samples >= 2U) || raw_motion_confirmed) &&
           (s_r01_micro_motion_seen == 0U))
       {
         s_r01_micro_motion_seen = 1U;
         s_r01_micro_motion_seen_ms = now_ms;
       }
-      /* Require persistent filtered motion before raw proximity or an abrupt
-       * raw jump may start counter-drive; B12 showed static raw noise could
-       * otherwise trigger prebrake before position movement was confirmed. */
-      uint16_t raw_feedback = ADC_Feedback_GetRaw();
-      bool filtered_motion_confirmed = s_r01_micro_motion_seen != 0U;
-      bool raw_prebrake_sample = filtered_motion_confirmed &&
+      /* A 2-of-3 directional raw-motion vote can confirm motion sooner than
+       * the IIR filter, but raw proximity still needs persistent feedback and
+       * the same target-distance guard before counter-drive. */
+      bool motion_confirmed = s_r01_micro_motion_seen != 0U;
+      bool raw_prebrake_sample = motion_confirmed &&
           R01RawPrebrakeVote_QualifiesSample(
           s_r01_micro_direction, raw_feedback, s_r01_micro_start_raw,
           target, drive_elapsed_ms);
-      bool rapid_prebrake = filtered_motion_confirmed &&
+      bool rapid_prebrake = motion_confirmed &&
           R01RawPrebrakeVote_IsRapidSample(
           s_r01_micro_direction, raw_feedback, s_r01_micro_start_raw,
           target, drive_elapsed_ms);
       bool voted_prebrake = R01RawPrebrakeVote_Update(
           &s_r01_micro_prebrake_vote, raw_prebrake_sample);
       prebrake = R01RawPrebrakeVote_ShouldBrake(
-          filtered_motion_confirmed, voted_prebrake, rapid_prebrake);
+          motion_confirmed, voted_prebrake, rapid_prebrake);
+      if (raw_motion_confirmed && raw_prebrake_sample)
+      {
+        prebrake = true;
+      }
       if ((int32_t)error * s_r01_micro_direction <= 1)
       {
         if (s_r01_micro_arrival_samples < 2U)
@@ -902,7 +912,12 @@ void Servo_Control_Update1ms(void)
   if (s_r01_micro_phase == 2U)
   {
     uint32_t brake_elapsed_ms = now_ms - s_r01_micro_brake_start_ms;
-    uint32_t brake_window_ms = (uint32_t)micro_reverse_pause_ms + 12U;
+    int32_t target_distance = (int32_t)target - s_r01_micro_start_feedback;
+    if (target_distance < 0) target_distance = -target_distance;
+    uint16_t micro_counterdrive_ms = R01BreakawayPulse_GetCounterDriveMs(
+        (uint16_t)target_distance);
+    uint32_t brake_window_ms = (uint32_t)micro_reverse_pause_ms +
+                               micro_counterdrive_ms + 4U;
     if (brake_elapsed_ms >= brake_window_ms)
     {
       s_r01_micro_phase = 0U;
@@ -920,7 +935,8 @@ void Servo_Control_Update1ms(void)
       return;
     }
     else if (R01BreakawayPulse_IsCounterDriveOn(
-                 brake_elapsed_ms, micro_reverse_pause_ms, 8U))
+                 brake_elapsed_ms, micro_reverse_pause_ms,
+                 micro_counterdrive_ms))
     {
       micro_brake_drive = true;
     }

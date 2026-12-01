@@ -44,6 +44,12 @@ __attribute__((used)) volatile uint32_t g_motion_phase_forward_pad_mismatch_tick
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 volatile uint32_t g_r01_bridge_forward_on_ticks;
 volatile uint32_t g_r01_bridge_reverse_on_ticks;
+volatile uint32_t g_r01_bridge_forward_pa6_high_ticks;
+volatile uint32_t g_r01_bridge_forward_pb0_high_ticks;
+volatile uint32_t g_r01_bridge_forward_pad_mismatch_ticks;
+volatile uint32_t g_r01_bridge_reverse_pa1_high_ticks;
+volatile uint32_t g_r01_bridge_reverse_pa2_high_ticks;
+volatile uint32_t g_r01_bridge_reverse_pad_mismatch_ticks;
 #endif
 
 #if SERVO_DIRECTION_PROBE
@@ -431,6 +437,15 @@ void HBridge_TickISR(void)
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
     g_r01_bridge_forward_on_ticks++;
+    uint8_t pa6_high = (GPIOA->IDR & GPIO_PIN_6) != 0U;
+    uint8_t pb0_high = (GPIOB->IDR & GPIO_PIN_0) != 0U;
+    uint8_t pa1_high = (GPIOA->IDR & GPIO_PIN_1) != 0U;
+    uint8_t pa2_high = (GPIOA->IDR & GPIO_PIN_2) != 0U;
+    g_r01_bridge_forward_pa6_high_ticks += pa6_high;
+    g_r01_bridge_forward_pb0_high_ticks += pb0_high;
+    g_r01_bridge_forward_pad_mismatch_ticks +=
+        (pa6_high == 0U) || (pb0_high == 0U) ||
+        (pa1_high != 0U) || (pa2_high != 0U);
 #endif
   }
   else
@@ -441,6 +456,15 @@ void HBridge_TickISR(void)
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
     g_r01_bridge_reverse_on_ticks++;
+    uint8_t pa6_high = (GPIOA->IDR & GPIO_PIN_6) != 0U;
+    uint8_t pb0_high = (GPIOB->IDR & GPIO_PIN_0) != 0U;
+    uint8_t pa1_high = (GPIOA->IDR & GPIO_PIN_1) != 0U;
+    uint8_t pa2_high = (GPIOA->IDR & GPIO_PIN_2) != 0U;
+    g_r01_bridge_reverse_pa1_high_ticks += pa1_high;
+    g_r01_bridge_reverse_pa2_high_ticks += pa2_high;
+    g_r01_bridge_reverse_pad_mismatch_ticks +=
+        (pa1_high == 0U) || (pa2_high == 0U) ||
+        (pa6_high != 0U) || (pb0_high != 0U);
 #endif
   }
 #endif

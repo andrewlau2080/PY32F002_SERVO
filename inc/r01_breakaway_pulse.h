@@ -6,7 +6,7 @@
 
 /*
  * Limit energy delivered before a small movement is visible in the ADC.
- * Begin with one 4 ms breakaway pulse, coast for 4 ms, then use bounded
+ * Begin with one 5 ms breakaway pulse, coast for 4 ms, then use bounded
  * 4 ms/4 ms approach pulses until feedback movement is confirmed. Once the
  * observer confirms movement, leave the pulsing mode so the normal early
  * prebrake vote can terminate the approach.
@@ -15,11 +15,11 @@ static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
                                                  bool motion_seen,
                                                  uint32_t motion_elapsed_ms)
 {
-  if (elapsed_ms < 4U)
+  if (elapsed_ms < 5U)
   {
     return 330U;
   }
-  if (elapsed_ms < 8U)
+  if (elapsed_ms < 9U)
   {
     return 0U;
   }
@@ -31,15 +31,16 @@ static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
     {
       return 0U;
     }
-    return 220U;
+    return 260U;
   }
-  if (((elapsed_ms - 8U) % 8U) >= 4U)
+  if (((elapsed_ms - 9U) % 8U) >= 4U)
   {
     return 0U;
   }
-  /* B14's third +3 us move crossed the 8-count raw guard. Keep the adaptive
-   * increase modest while retaining the bounded pulse envelope. */
-  return (elapsed_ms >= 24U) ? 240U : 220U;
+  /* B21 showed that the reverse direction could receive the full bounded
+   * pulse sequence without filtered motion. Raise only the late approach
+   * pulses modestly; keep the initial kick and position guard unchanged. */
+  return (elapsed_ms >= 25U) ? 260U : 220U;
 }
 
 static inline bool R01BreakawayPulse_IsCounterDriveOn(uint32_t brake_elapsed_ms,
@@ -47,6 +48,13 @@ static inline bool R01BreakawayPulse_IsCounterDriveOn(uint32_t brake_elapsed_ms,
                                                        uint16_t pulse_width_ms)
 {
   return brake_elapsed_ms < ((uint32_t)direction_pause_ms + pulse_width_ms);
+}
+
+static inline uint16_t R01BreakawayPulse_GetCounterDriveMs(uint16_t target_distance_adc)
+{
+  /* B26's ±5-count step reached its return point within about two
+   * milliseconds of counter-drive; keep the longer hold for larger moves. */
+  return (target_distance_adc <= 8U) ? 2U : 8U;
 }
 
 static inline bool R01BreakawayPulse_ShouldAbortWithoutMotion(bool expired,

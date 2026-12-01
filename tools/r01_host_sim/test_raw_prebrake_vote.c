@@ -30,6 +30,7 @@ int main(void)
   const uint16_t anchor = 3122U;
   const uint16_t target = 3126U;
   R01RawPrebrakeVote vote = {0U};
+  R01RawMotionVote motion_vote = {0U};
   int32_t trigger_ms = -1;
 
   for (uint32_t i = 0U; i < (sizeof(b5_trace) / sizeof(b5_trace[0])); i++)
@@ -105,43 +106,62 @@ int main(void)
         !R01RawPrebrakeVote_Update(&vote, false) &&
         R01RawPrebrakeVote_Update(&vote, true));
 
+  check("raw motion requires two directional three-count samples in three",
+        !R01RawMotionVote_Update(&motion_vote, 1, 2003U, 2000U) &&
+        !R01RawMotionVote_Update(&motion_vote, 1, 2000U, 2000U) &&
+        R01RawMotionVote_Update(&motion_vote, 1, 2004U, 2000U));
+  R01RawMotionVote_Reset(&motion_vote);
+  check("raw motion vote mirrors negative direction and rejects reverse noise",
+        !R01RawMotionVote_Update(&motion_vote, -1, 2004U, 2000U) &&
+        !R01RawMotionVote_Update(&motion_vote, -1, 1997U, 2000U) &&
+        R01RawMotionVote_Update(&motion_vote, -1, 1996U, 2000U));
+
   check("raw proximity cannot brake before filtered motion is confirmed",
         !R01RawPrebrakeVote_ShouldBrake(false, true, true) &&
         !R01RawPrebrakeVote_ShouldBrake(false, false, true) &&
         R01RawPrebrakeVote_ShouldBrake(true, true, false) &&
         R01RawPrebrakeVote_ShouldBrake(true, false, true));
 
-  check("breakaway kick is limited to the first four milliseconds",
+  check("breakaway kick is limited to the first five milliseconds",
         R01BreakawayPulse_GetDuty(0U, false, 0U) == 330U &&
-        R01BreakawayPulse_GetDuty(3U, false, 0U) == 330U &&
-        R01BreakawayPulse_GetDuty(4U, false, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(7U, false, 0U) == 0U);
+        R01BreakawayPulse_GetDuty(4U, false, 0U) == 330U &&
+        R01BreakawayPulse_GetDuty(5U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(8U, false, 0U) == 0U);
 
   check("unconfirmed approach alternates four milliseconds on and coast",
-        R01BreakawayPulse_GetDuty(8U, false, 0U) == 220U &&
-        R01BreakawayPulse_GetDuty(11U, false, 0U) == 220U &&
-        R01BreakawayPulse_GetDuty(12U, false, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(15U, false, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(16U, false, 0U) == 220U);
+        R01BreakawayPulse_GetDuty(9U, false, 0U) == 220U &&
+        R01BreakawayPulse_GetDuty(12U, false, 0U) == 220U &&
+        R01BreakawayPulse_GetDuty(13U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(16U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(17U, false, 0U) == 220U);
 
-  check("persistent no-motion raises approach pulses modestly to 240 permille",
-        R01BreakawayPulse_GetDuty(23U, false, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(24U, false, 0U) == 240U &&
-        R01BreakawayPulse_GetDuty(27U, false, 0U) == 240U &&
-        R01BreakawayPulse_GetDuty(28U, false, 0U) == 0U);
+  check("persistent no-motion raises late approach pulses to 260 permille",
+        R01BreakawayPulse_GetDuty(24U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(25U, false, 0U) == 260U &&
+        R01BreakawayPulse_GetDuty(28U, false, 0U) == 260U &&
+        R01BreakawayPulse_GetDuty(29U, false, 0U) == 0U);
 
   check("confirmed motion gets an observation coast then bounded pulses",
         R01BreakawayPulse_GetDuty(12U, true, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(16U, true, 4U) == 220U &&
-        R01BreakawayPulse_GetDuty(19U, true, 7U) == 220U &&
+        R01BreakawayPulse_GetDuty(16U, true, 4U) == 260U &&
+        R01BreakawayPulse_GetDuty(19U, true, 7U) == 260U &&
         R01BreakawayPulse_GetDuty(20U, true, 8U) == 0U &&
-        R01BreakawayPulse_GetDuty(24U, true, 12U) == 220U);
+        R01BreakawayPulse_GetDuty(24U, true, 12U) == 260U);
 
   check("counter-drive ends after the direction pause plus eight milliseconds",
         R01BreakawayPulse_IsCounterDriveOn(0U, 2U, 8U) &&
         R01BreakawayPulse_IsCounterDriveOn(9U, 2U, 8U) &&
         !R01BreakawayPulse_IsCounterDriveOn(10U, 2U, 8U) &&
         !R01BreakawayPulse_IsCounterDriveOn(14U, 2U, 8U));
+
+  check("micro-step counter-drive is short while larger travel keeps the longer brake",
+        R01BreakawayPulse_GetCounterDriveMs(5U) == 2U &&
+        R01BreakawayPulse_GetCounterDriveMs(8U) == 2U &&
+        R01BreakawayPulse_GetCounterDriveMs(9U) == 8U &&
+        R01BreakawayPulse_IsCounterDriveOn(3U, 2U,
+            R01BreakawayPulse_GetCounterDriveMs(5U)) &&
+        !R01BreakawayPulse_IsCounterDriveOn(4U, 2U,
+            R01BreakawayPulse_GetCounterDriveMs(5U)));
 
   check("expired drive coasts if feedback never confirmed motion",
         !R01BreakawayPulse_ShouldAbortWithoutMotion(false, false) &&
@@ -155,6 +175,6 @@ int main(void)
         !R01BreakawayPulse_ShouldCoastOnRawGuard(3U, false));
 
   printf("R01 raw prebrake and pulse envelope: %d checks, %d failures\n",
-         15, failures);
+         18, failures);
   return failures == 0 ? 0 : 1;
 }

@@ -20,7 +20,9 @@
 #define SERVO_ADC_CENTER_COUNT          2048U
 #define SERVO_ADC_MAX_COUNT             3495U
 #define SERVO_ADC_DEADBAND_COUNT        8
+#ifndef SERVO_ADC_FILTER_SHIFT
 #define SERVO_ADC_FILTER_SHIFT          3U
+#endif
 #define SERVO_ADC_SAMPLE_COUNT          4U
 
 #define SERVO_CONTROL_PERIOD_MS         1U

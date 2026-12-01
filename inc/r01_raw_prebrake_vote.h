@@ -10,6 +10,44 @@ typedef struct
   uint8_t history;
 } R01RawPrebrakeVote;
 
+typedef struct
+{
+  uint8_t history;
+} R01RawMotionVote;
+
+/* Confirm coarse raw motion from two of three fresh samples at least three
+ * counts in the commanded direction. This is only a motion qualifier; the
+ * target-proximity vote still decides whether to counter-drive. */
+static inline bool R01RawMotionVote_Update(R01RawMotionVote *vote,
+                                           int8_t direction,
+                                           uint16_t raw_adc,
+                                           uint16_t start_raw_adc)
+{
+  if (vote == NULL)
+  {
+    return false;
+  }
+  int32_t travel_along = ((int32_t)raw_adc - (int32_t)start_raw_adc) *
+                         (int32_t)direction;
+  bool qualifies = ((direction == 1) || (direction == -1)) &&
+                   (travel_along >= 3);
+  vote->history = (uint8_t)(((uint32_t)vote->history << 1U) |
+                            (qualifies ? 1U : 0U));
+  vote->history &= 0x07U;
+  uint8_t count = (uint8_t)((vote->history & 1U) +
+                            ((vote->history >> 1U) & 1U) +
+                            ((vote->history >> 2U) & 1U));
+  return count >= 2U;
+}
+
+static inline void R01RawMotionVote_Reset(R01RawMotionVote *vote)
+{
+  if (vote != NULL)
+  {
+    vote->history = 0U;
+  }
+}
+
 static inline bool R01RawPrebrakeVote_QualifiesSample(int8_t direction,
                                                        uint16_t raw_adc,
                                                        uint16_t start_raw_adc,
