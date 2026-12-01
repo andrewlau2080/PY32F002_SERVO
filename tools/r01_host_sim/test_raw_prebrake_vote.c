@@ -133,18 +133,24 @@ int main(void)
         R01BreakawayPulse_GetDuty(5U, false, 0U) == 0U &&
         R01BreakawayPulse_GetDuty(8U, false, 0U) == 0U);
 
+  check("one extra one-millisecond kick is used only if motion is still unconfirmed",
+        R01BreakawayPulse_GetDuty(9U, false, 0U) == 330U &&
+        R01BreakawayPulse_GetDuty(9U, true, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(10U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(12U, false, 0U) == 0U);
+
   check("unconfirmed approach alternates four milliseconds on and coast",
-        R01BreakawayPulse_GetDuty(9U, false, 0U) == 220U &&
-        R01BreakawayPulse_GetDuty(12U, false, 0U) == 220U &&
-        R01BreakawayPulse_GetDuty(13U, false, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(16U, false, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(17U, false, 0U) == 220U);
+        R01BreakawayPulse_GetDuty(13U, false, 0U) == 220U &&
+        R01BreakawayPulse_GetDuty(16U, false, 0U) == 220U &&
+        R01BreakawayPulse_GetDuty(17U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(20U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(21U, false, 0U) == 220U);
 
   check("persistent no-motion raises late approach pulses to 260 permille",
-        R01BreakawayPulse_GetDuty(24U, false, 0U) == 0U &&
-        R01BreakawayPulse_GetDuty(25U, false, 0U) == 260U &&
-        R01BreakawayPulse_GetDuty(28U, false, 0U) == 260U &&
-        R01BreakawayPulse_GetDuty(29U, false, 0U) == 0U);
+        R01BreakawayPulse_GetDuty(28U, false, 0U) == 0U &&
+        R01BreakawayPulse_GetDuty(29U, false, 0U) == 260U &&
+        R01BreakawayPulse_GetDuty(32U, false, 0U) == 260U &&
+        R01BreakawayPulse_GetDuty(33U, false, 0U) == 0U);
 
   check("confirmed motion gets an observation coast then bounded pulses",
         R01BreakawayPulse_GetDuty(12U, true, 0U) == 0U &&
@@ -163,10 +169,17 @@ int main(void)
         R01BreakawayPulse_GetCounterDriveMs(5U) == 2U &&
         R01BreakawayPulse_GetCounterDriveMs(8U) == 2U &&
         R01BreakawayPulse_GetCounterDriveMs(9U) == 8U &&
+        R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1) == 3U &&
+        R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1) == 2U &&
+        R01BreakawayPulse_GetCounterDriveMsForDirection(9U, 1) == 8U &&
         R01BreakawayPulse_IsCounterDriveOn(3U, 2U,
-            R01BreakawayPulse_GetCounterDriveMs(5U)) &&
+            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1)) &&
         !R01BreakawayPulse_IsCounterDriveOn(4U, 2U,
-            R01BreakawayPulse_GetCounterDriveMs(5U)));
+            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, -1)) &&
+        R01BreakawayPulse_IsCounterDriveOn(4U, 2U,
+            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1)) &&
+        !R01BreakawayPulse_IsCounterDriveOn(5U, 2U,
+            R01BreakawayPulse_GetCounterDriveMsForDirection(5U, 1)));
 
   check("expired drive coasts if feedback never confirmed motion",
         !R01BreakawayPulse_ShouldAbortWithoutMotion(false, false) &&
@@ -180,6 +193,6 @@ int main(void)
         !R01BreakawayPulse_ShouldCoastOnRawGuard(3U, false));
 
   printf("R01 raw prebrake and pulse envelope: %d checks, %d failures\n",
-         19, failures);
+         20, failures);
   return failures == 0 ? 0 : 1;
 }

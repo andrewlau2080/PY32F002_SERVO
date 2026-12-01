@@ -6,10 +6,10 @@
 
 /*
  * Limit energy delivered before a small movement is visible in the ADC.
- * Begin with one 5 ms breakaway pulse, coast for 4 ms, then use bounded
- * 4 ms/4 ms approach pulses until feedback movement is confirmed. Once the
- * observer confirms movement, leave the pulsing mode so the normal early
- * prebrake vote can terminate the approach.
+ * Begin with one 5 ms breakaway pulse and coast for 4 ms. If no motion is
+ * confirmed, add one 1 ms kick, coast, then use bounded 4 ms/4 ms pulses.
+ * Once the observer confirms movement, use the separate bounded pulse path
+ * so the normal early prebrake vote can terminate the approach.
  */
 static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
                                                  bool motion_seen,
@@ -23,6 +23,14 @@ static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
   {
     return 0U;
   }
+  if (!motion_seen && (elapsed_ms == 9U))
+  {
+    return 330U;
+  }
+  if (elapsed_ms < 13U)
+  {
+    return 0U;
+  }
   if (motion_seen)
   {
     /* ADC confirmation lags the mechanical breakaway. Stop adding energy
@@ -33,14 +41,14 @@ static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
     }
     return 260U;
   }
-  if (((elapsed_ms - 9U) % 8U) >= 4U)
+  if (((elapsed_ms - 13U) % 8U) >= 4U)
   {
     return 0U;
   }
   /* B21 showed that the reverse direction could receive the full bounded
    * pulse sequence without filtered motion. Raise only the late approach
    * pulses modestly; keep the initial kick and position guard unchanged. */
-  return (elapsed_ms >= 25U) ? 260U : 220U;
+  return (elapsed_ms >= 29U) ? 260U : 220U;
 }
 
 static inline bool R01BreakawayPulse_IsCounterDriveOn(uint32_t brake_elapsed_ms,
@@ -55,6 +63,20 @@ static inline uint16_t R01BreakawayPulse_GetCounterDriveMs(uint16_t target_dista
   /* B26's ±5-count step reached its return point within about two
    * milliseconds of counter-drive; keep the longer hold for larger moves. */
   return (target_distance_adc <= 8U) ? 2U : 8U;
+}
+
+static inline uint16_t R01BreakawayPulse_GetCounterDriveMsForDirection(
+    uint16_t target_distance_adc, int8_t travel_direction)
+{
+  uint16_t duration_ms = R01BreakawayPulse_GetCounterDriveMs(target_distance_adc);
+  /* B32 showed extra post-brake displacement only in the positive-ADC
+   * micro-step direction. Trial one additional millisecond there; keep the
+   * reverse direction and larger moves on their measured baseline. */
+  if ((target_distance_adc <= 8U) && (travel_direction > 0))
+  {
+    duration_ms++;
+  }
+  return duration_ms;
 }
 
 static inline bool R01BreakawayPulse_ShouldAbortWithoutMotion(bool expired,

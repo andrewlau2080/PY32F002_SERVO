@@ -955,8 +955,9 @@ void Servo_Control_Update1ms(void)
     uint32_t brake_elapsed_ms = now_ms - s_r01_micro_brake_start_ms;
     int32_t target_distance = (int32_t)target - s_r01_micro_start_feedback;
     if (target_distance < 0) target_distance = -target_distance;
-    uint16_t micro_counterdrive_ms = R01BreakawayPulse_GetCounterDriveMs(
-        (uint16_t)target_distance);
+    uint16_t micro_counterdrive_ms =
+        R01BreakawayPulse_GetCounterDriveMsForDirection(
+            (uint16_t)target_distance, s_r01_micro_direction);
     uint32_t brake_window_ms = (uint32_t)micro_reverse_pause_ms +
                                micro_counterdrive_ms + 4U;
     if (brake_elapsed_ms >= brake_window_ms)

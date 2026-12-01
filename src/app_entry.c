@@ -5755,11 +5755,12 @@ int entry(void)
           }
         }
         uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
-        if (elapsed_ms >= 250U && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
+        uint32_t trace_start_ms = s_r01_production_ramp ? 290U : 250U;
+        if (elapsed_ms >= trace_start_ms && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
             g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
         {
           uint8_t row = g_r01_prod_micro_trace_count;
-          g_r01_prod_micro_trace[row][0] = (uint16_t)(elapsed_ms - 250U);
+          g_r01_prod_micro_trace[row][0] = (uint16_t)(elapsed_ms - trace_start_ms);
           g_r01_prod_micro_trace[row][1] = ADC_Feedback_GetRaw();
           g_r01_prod_micro_trace[row][2] = micro_status.feedback_adc;
           g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();
