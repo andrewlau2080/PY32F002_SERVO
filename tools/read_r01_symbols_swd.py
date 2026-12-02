@@ -745,6 +745,12 @@ def main():
                     "nonzero_duty_count_start_end": [series("g_r01_prod_nonzero_duty_count")[0], series("g_r01_prod_nonzero_duty_count")[-1]] if series("g_r01_prod_nonzero_duty_count") else [],
                     "bridge_forward_ticks_start_end": [series("g_r01_bridge_forward_on_ticks")[0], series("g_r01_bridge_forward_on_ticks")[-1]] if series("g_r01_bridge_forward_on_ticks") else [],
                     "bridge_reverse_ticks_start_end": [series("g_r01_bridge_reverse_on_ticks")[0], series("g_r01_bridge_reverse_on_ticks")[-1]] if series("g_r01_bridge_reverse_on_ticks") else [],
+                    "bridge_forward_pa6_high_ticks_start_end": [series("g_r01_bridge_forward_pa6_high_ticks")[0], series("g_r01_bridge_forward_pa6_high_ticks")[-1]] if series("g_r01_bridge_forward_pa6_high_ticks") else [],
+                    "bridge_forward_pb0_high_ticks_start_end": [series("g_r01_bridge_forward_pb0_high_ticks")[0], series("g_r01_bridge_forward_pb0_high_ticks")[-1]] if series("g_r01_bridge_forward_pb0_high_ticks") else [],
+                    "bridge_forward_pad_mismatch_ticks_start_end": [series("g_r01_bridge_forward_pad_mismatch_ticks")[0], series("g_r01_bridge_forward_pad_mismatch_ticks")[-1]] if series("g_r01_bridge_forward_pad_mismatch_ticks") else [],
+                    "bridge_reverse_pa1_high_ticks_start_end": [series("g_r01_bridge_reverse_pa1_high_ticks")[0], series("g_r01_bridge_reverse_pa1_high_ticks")[-1]] if series("g_r01_bridge_reverse_pa1_high_ticks") else [],
+                    "bridge_reverse_pa2_high_ticks_start_end": [series("g_r01_bridge_reverse_pa2_high_ticks")[0], series("g_r01_bridge_reverse_pa2_high_ticks")[-1]] if series("g_r01_bridge_reverse_pa2_high_ticks") else [],
+                    "bridge_reverse_pad_mismatch_ticks_start_end": [series("g_r01_bridge_reverse_pad_mismatch_ticks")[0], series("g_r01_bridge_reverse_pad_mismatch_ticks")[-1]] if series("g_r01_bridge_reverse_pad_mismatch_ticks") else [],
                     "status_states": sorted({item.get("state") for item in status}),
                 }
                 print(json.dumps(summary))

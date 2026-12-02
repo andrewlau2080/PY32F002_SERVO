@@ -27,6 +27,9 @@
     "confirm_count": 0,
     "max_duty_permille": 150,
     "forward_bridge_software_ticks_delta": 34690,
+    "forward_pa6_idr_high_ticks_delta": 34690,
+    "forward_pb0_idr_high_ticks_delta": 34690,
+    "forward_pad_mismatch_ticks_delta": 0,
     "reverse_bridge_software_ticks_delta": 0,
     "position_lock": 0,
     "active_after": 0,
@@ -36,7 +39,7 @@
     "filtered_adc_after": [2312, 2313],
     "vdd_mv_after": [3209, 3213]
   },
-  "interpretation": "No confirmed feedback displacement. Bridge tick counters are software-side counters and do not prove pad waveform, motor current, or mechanical motion.",
+  "interpretation": "No confirmed feedback displacement. During all 34690 forward on-slots, MCU GPIO IDR reads saw PA6 and PB0 high and PA1/PA2 low (mismatch counter 0); this supports correct MCU pad logic, but does not prove external waveform integrity, bridge output, motor current, or mechanical motion.",
   "readback": {
     "flash_bytes": 20480,
     "flash_sha256": "a00499685119837ead1c0b72a7bc347424e09fd2d1fbe9017bb990bad4fc1400",
