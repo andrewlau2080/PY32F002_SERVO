@@ -121,6 +121,9 @@
 #ifndef SERVO_R01_TEST_DIRECT_HOLD_MS
 #define SERVO_R01_TEST_DIRECT_HOLD_MS 300U
 #endif
+#ifndef SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT
+#define SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT 0
+#endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 extern volatile uint8_t g_r01_prod_motion_locked;
 extern volatile uint16_t g_r01_prod_max_displacement_adc;
@@ -5687,8 +5690,18 @@ int entry(void)
         {
           if (g_r01_test_sweep_confirm_count >= 3U)
           {
+#if SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT
+            /* Endpoint-comparison run: stop at +range and coast. Do not
+             * return to center before measuring cumulative displacement. */
+            g_r01_test_sweep_result = 6U;
+            g_r01_production_test_active = 0U;
+            g_r01_active_test_arm_request = 2U;
+            HBridge_Coast();
+            test_pulse_us = (uint16_t)(1500U + SERVO_R01_TEST_STAIRCASE_RANGE_US);
+#else
             g_r01_test_sweep_result = 2U;
             test_pulse_us = 1500U;
+#endif
           }
           else
           {

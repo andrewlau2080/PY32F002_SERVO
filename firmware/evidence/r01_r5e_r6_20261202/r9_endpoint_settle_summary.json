@@ -1,0 +1,48 @@
+{
+  "candidate": "V10.6_R01_CUMULATIVE_100US_ENDPOINT_GUARD160_R9_20261202",
+  "test": {
+    "explicit_arm": true,
+    "direction": "positive",
+    "start_input_us": 1500,
+    "cumulative_range_us": 100,
+    "step_us": 1,
+    "max_duty_permille": 150,
+    "position_guard_adc": 160,
+    "endpoint_hold_ms": 2500,
+    "timeout_ms": 7000
+  },
+  "preflight": {
+    "core": "Running",
+    "active": 0,
+    "duty": 0,
+    "filtered_adc": [2312, 2313],
+    "vdd_mv": [3197, 3209]
+  },
+  "result": {
+    "sweep_stage": 100,
+    "sweep_result": 4,
+    "baseline_adc": 2312,
+    "filtered_displacement_min_max_adc": [0, 0],
+    "raw_peak_displacement_adc": 6,
+    "confirm_count": 0,
+    "max_duty_permille": 150,
+    "forward_bridge_software_ticks_delta": 34690,
+    "reverse_bridge_software_ticks_delta": 0,
+    "position_lock": 0,
+    "active_after": 0,
+    "duty_after": 0,
+    "core_after": "Running",
+    "feedback_adc_after": [2312, 2312],
+    "filtered_adc_after": [2312, 2313],
+    "vdd_mv_after": [3209, 3213]
+  },
+  "interpretation": "No confirmed feedback displacement. Bridge tick counters are software-side counters and do not prove pad waveform, motor current, or mechanical motion.",
+  "readback": {
+    "flash_bytes": 20480,
+    "flash_sha256": "a00499685119837ead1c0b72a7bc347424e09fd2d1fbe9017bb990bad4fc1400",
+    "application_bytes": 18868,
+    "application_matches_bin": true,
+    "application_sha256": "d2e01ad167cec79cc201e1c6bc86c4e16f000fb9bcedd923fe533f7b20754a01",
+    "preserved_tail_matches_r8": true
+  }
+}
