@@ -10,6 +10,9 @@
 #ifndef SERVO_R01_PRODUCTION_LOOP_TEST
 #define SERVO_R01_PRODUCTION_LOOP_TEST 0
 #endif
+#ifndef SERVO_R01_TEST_STAIRCASE
+#define SERVO_R01_TEST_STAIRCASE 0
+#endif
 #ifndef SERVO_R01_CENTER_RETURN_TEST
 #define SERVO_R01_CENTER_RETURN_TEST 0
 #endif
@@ -1235,6 +1238,24 @@ void Servo_Control_Update1ms(void)
         duty = duty > 0 ? (int16_t)floor : -(int16_t)floor;
     }
   }
+#if SERVO_R01_PRODUCTION_LOOP_TEST && !SERVO_R01_TEST_STAIRCASE && \
+    !SERVO_R01_CENTER_RETURN_TEST
+  /* A direct test can start beyond the fine-friction region, so its initial
+   * kick may expire before the target is near. Re-arm one fine kick on first
+   * stable entry into that region. s_breakaway_fine also prevents repeats. */
+  if (g_r01_production_test_active != 0U && input_valid &&
+      !s_breakaway_available && !s_breakaway_fine &&
+      abs_error >= (uint32_t)deadband_count + 4U && abs_error <= 24U &&
+      velocity_valid && abs_i16((int16_t)velocity_q4) <= 8U)
+  {
+    s_breakaway_available = true;
+    s_breakaway_fine = true;
+    s_breakaway_origin_adc = feedback;
+    s_breakaway_start_ms = now_ms;
+    s_breakaway_direction = 0;
+    s_breakaway_motion_samples = 0U;
+  }
+#endif
 #if !SERVO_R01_PRODUCTION_LOOP_TEST
   (void)fine_boost_requested;
 #endif
