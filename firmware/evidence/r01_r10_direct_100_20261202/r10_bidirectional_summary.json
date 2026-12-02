@@ -1,0 +1,52 @@
+{
+  "candidate": "V10.6_R01_DIRECT_100US_GUARD160_D150_R10_20261202",
+  "limits": {
+    "direct_command_step_us": 100,
+    "max_duty_permille": 150,
+    "filtered_position_guard_adc": 160,
+    "direct_hold_ms": 1800,
+    "test_timeout_ms": 5000
+  },
+  "positive": {
+    "input_us": 1600,
+    "anchor_raw_adc": 2315,
+    "target_adc_near_stop": 2475,
+    "raw_peak_adc": 2512,
+    "raw_peak_displacement_adc": 197,
+    "filtered_guard_displacement_adc": 160,
+    "stop_reason": "position_guard_reason_1",
+    "post_settle_raw_adc": [2469, 2471],
+    "post_settle_filtered_adc": [2469, 2470],
+    "post_settle_target_error_adc_approx": 5,
+    "max_duty_permille": 150,
+    "active_after": 0,
+    "duty_after": 0
+  },
+  "negative": {
+    "input_us": 1400,
+    "anchor_raw_adc": 2470,
+    "target_adc": 2313,
+    "signed_filtered_displacement_adc": -157,
+    "max_filtered_displacement_adc": 158,
+    "raw_peak_displacement_adc": 171,
+    "post_settle_raw_adc": [2311, 2313],
+    "post_settle_filtered_adc": [2313, 2313],
+    "position_lock": 0,
+    "max_duty_permille": 150,
+    "active_after": 0,
+    "duty_after": 0
+  },
+  "interpretation": "Both direct directions produced large, correctly signed ADC changes and returned to coast. The positive pass reached its filtered travel guard and had a larger raw overshoot; this verifies gross H-bridge-to-feedback motion but not the R01 cumulative-vs-direct equivalence requirement.",
+  "firmware_readback": {
+    "flash_bytes": 20480,
+    "flash_sha256": "c39b6b98ddcc9a64261aaad972430e7b37a3e58669baef490fd3925ee4623362",
+    "application_bytes": 19108,
+    "application_matches_bin": true,
+    "application_sha256": "8cf609c1134f707073e4ccd596d6786469f7e340ef13df012dfdf0863d7edf6b",
+    "tail_384_bytes_preserved": true
+  },
+  "trace_files": [
+    "plus100_fast_watch.jsonl",
+    "minus100_fast_watch.jsonl"
+  ]
+}

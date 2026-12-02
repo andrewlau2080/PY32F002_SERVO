@@ -13,9 +13,94 @@ import time
 from unittest.mock import patch
 
 
+def decode_servo_status(data, expected_input=None, actual_duty=None):
+    """Decode ServoStatus using plausibility checks for both ARM enum widths."""
+    layouts = {
+        "enum32": (0, 4, 6, 8, 10, 12, 14),
+        "enum8": (0, 2, 4, 6, 8, 10, 12),
+    }
+    candidates = []
+    for name, offsets in layouts.items():
+        state, inp, target, feedback, error, duty, valid = offsets
+        if len(data) < valid + 1:
+            continue
+        row = {
+            "state": int.from_bytes(data[state:state + (4 if name == "enum32" else 1)], "little"),
+            "input_us": int.from_bytes(data[inp:inp + 2], "little"),
+            "target_adc": int.from_bytes(data[target:target + 2], "little"),
+            "feedback_adc": int.from_bytes(data[feedback:feedback + 2], "little"),
+            "error_adc": int.from_bytes(data[error:error + 2], "little", signed=True),
+            "motor_duty": int.from_bytes(data[duty:duty + 2], "little", signed=True),
+            "input_valid": data[valid],
+            "layout": name,
+        }
+        if not (row["state"] <= 4 and 300 <= row["input_us"] <= 3000 and
+                row["target_adc"] <= 4095 and row["feedback_adc"] <= 4095 and
+                abs(row["error_adc"]) <= 4095 and abs(row["motor_duty"]) <= 1000 and
+                row["input_valid"] in (0, 1)):
+            continue
+        score = abs(row["target_adc"] - row["feedback_adc"] - row["error_adc"])
+        if expected_input is not None:
+            score += 4 * abs(row["input_us"] - expected_input)
+        if actual_duty is not None:
+            score += 4 * abs(row["motor_duty"] - actual_duty)
+        candidates.append((score, row))
+    if not candidates:
+        return {"decode_error": "no plausible ServoStatus layout", "raw_hex": bytes(data).hex()}
+    candidates.sort(key=lambda item: item[0])
+    result = candidates[0][1]
+    result["decode_score"] = candidates[0][0]
+    return result
+
+
 REMOTE_READ = r'''import base64, json, os, runpy, sys, time
 from unittest.mock import patch
 cfg = json.loads(base64.b64decode(sys.argv[1]))
+
+def decode_servo_status(data, expected_input=None, actual_duty=None):
+    """Decode ServoStatus while checking both common ARM enum layouts.
+
+    The enum width changes the offsets of every following field. Select a
+    layout by checking the input command, target-feedback-error arithmetic,
+    duty range, and valid flag instead of assuming a fixed enum width.
+    """
+    layouts = {
+        "enum32": (0, 4, 6, 8, 10, 12, 14),
+        "enum8":  (0, 2, 4, 6, 8, 10, 12),
+    }
+    candidates = []
+    for name, offsets in layouts.items():
+        state, inp, target, feedback, error, duty, valid = offsets
+        if len(data) < valid + 1:
+            continue
+        row = {
+            "state": int.from_bytes(data[state:state + (4 if name == "enum32" else 1)], "little"),
+            "input_us": int.from_bytes(data[inp:inp + 2], "little"),
+            "target_adc": int.from_bytes(data[target:target + 2], "little"),
+            "feedback_adc": int.from_bytes(data[feedback:feedback + 2], "little"),
+            "error_adc": int.from_bytes(data[error:error + 2], "little", signed=True),
+            "motor_duty": int.from_bytes(data[duty:duty + 2], "little", signed=True),
+            "input_valid": data[valid],
+            "layout": name,
+        }
+        if not (row["state"] <= 4 and 300 <= row["input_us"] <= 3000 and
+                row["target_adc"] <= 4095 and row["feedback_adc"] <= 4095 and
+                abs(row["error_adc"]) <= 4095 and abs(row["motor_duty"]) <= 1000 and
+                row["input_valid"] in (0, 1)):
+            continue
+        score = abs(row["target_adc"] - row["feedback_adc"] - row["error_adc"])
+        if expected_input is not None:
+            score += 4 * abs(row["input_us"] - expected_input)
+        if actual_duty is not None:
+            score += 4 * abs(row["motor_duty"] - actual_duty)
+        candidates.append((score, row))
+    if not candidates:
+        return {"decode_error": "no plausible ServoStatus layout", "raw_hex": data.hex()}
+    candidates.sort(key=lambda item: item[0])
+    result = candidates[0][1]
+    result["decode_score"] = candidates[0][0]
+    return result
+
 os.environ["PYOCD_USB_BACKEND"] = "hidapiusb"
 with patch("runpy.run_module"):
     runpy.run_path(cfg["compat"])
@@ -97,15 +182,13 @@ try:
                 command_us = target.read16(pulse_addr)
                 sweep_stage = target.read8(sweep_stage_addr)
                 sweep_result = target.read8(sweep_result_addr)
+                status_row = decode_servo_status(status, command_us, read_symbol("s_duty"))
                 print(json.dumps({
                     "event": "R01_FAST_WATCH", "monotonic_s": time.monotonic(),
                     "uwTick": read_symbol("uwTick"),
                     "duty": read_symbol("s_duty"),
                     "raw": read_symbol("s_last_raw"),
-                    "target_adc": int.from_bytes(status[6:8], "little"),
-                    "status_feedback": int.from_bytes(status[8:10], "little"),
-                    "status_error": int.from_bytes(status[10:12], "little", signed=True),
-                    "status_duty": int.from_bytes(status[12:14], "little", signed=True),
+                    "servo_status": status_row,
                     "filtered": read_symbol("s_filtered"),
                     "input_us": command_us,
                     "sweep_stage": sweep_stage,
@@ -258,9 +341,7 @@ try:
             try:
                 data = bytes(target.read_memory_block8(address, size))
                 if name == "s_status":
-                    fields = ("state", "input_us", "target_adc", "feedback_adc", "error_adc", "motor_duty", "input_valid")
-                    offsets = (0, 2, 4, 6, 8, 10, 12)
-                    out["symbols"][name] = dict(zip(fields, [int.from_bytes(data[o:o + (1 if o == 12 else 2)], "little", signed=o in (8, 10)) for o in offsets]))
+                    out["symbols"][name] = decode_servo_status(data)
                 elif name == "g_r01_prod_ramp_target_adc":
                     out["symbols"][name] = [
                         int.from_bytes(data[i:i + 2], "little") for i in range(0, 6, 2)]
@@ -798,12 +879,7 @@ def main():
             try:
                 data = bytes(target.read_memory_block8(address, size))
                 if name == "s_status":
-                    fields = ("state", "input_us", "target_adc", "feedback_adc",
-                              "error_adc", "motor_duty", "input_valid")
-                    offsets = (0, 2, 4, 6, 8, 10, 12)
-                    values = [int.from_bytes(data[o:o + (1 if o == 12 else 2)],
-                                             "little", signed=o in (8, 10)) for o in offsets]
-                    print(name, dict(zip(fields, values)))
+                    print(name, decode_servo_status(data))
                 else:
                     print(name, int.from_bytes(data, "little", signed=signed))
             except Exception as exc:
