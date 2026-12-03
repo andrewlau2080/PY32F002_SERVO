@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-02/03",
+  "candidate": "V10.6_R01_DIRECT_REPOSITION_GUARD220_D150_R23_20261202",
+  "target": "PY32F002AX5 TSSOP20",
+  "probe_uid": "070000011a5a5cc500000000000c00b6a5a5a5a597969908",
+  "image_bytes": 18952,
+  "image_sha256": "127c7fafc6b09fa00cd68075fba03ee23379639ee25411527a74abc2f3be0fc",
+  "flash_readback_bytes": 20480,
+  "flash_readback_sha256": "5b2c8c8a62ea54c9d28d75d01a62b8230324e152672e077af412b4b3b7b789a7",
+  "application_matches_image": true,
+  "reserved_tail_384_unchanged": true,
+  "motion_limits": {
+    "max_duty_permille": 150,
+    "position_guard_adc": 220,
+    "total_timeout_ms": 7000,
+    "direct_hold_ms": 5000
+  },
+  "trials": [
+    {
+      "step_us": -32,
+      "target_adc": 2362,
+      "max_abs_duty_permille": 150,
+      "raw_range": [2405, 2410],
+      "filtered_range": [2404, 2409],
+      "active_ended": 0,
+      "duty_ended": 0,
+      "confirmed_feedback_motion": false
+    },
+    {
+      "step_us": -50,
+      "target_adc": 2336,
+      "max_abs_duty_permille": 150,
+      "raw_range": [2405, 2410],
+      "filtered_range": [2404, 2411],
+      "active_ended": 0,
+      "duty_ended": 0,
+      "confirmed_feedback_motion": false
+    },
+    {
+      "step_us": -100,
+      "target_adc": 2263,
+      "max_abs_duty_permille": 150,
+      "raw_range": [2405, 2410],
+      "filtered_range": [2404, 2413],
+      "active_ended": 0,
+      "duty_ended": 0,
+      "confirmed_feedback_motion": false
+    }
+  ],
+  "post_pause_readonly": {
+    "daplink_recovered": true,
+    "core": "Running",
+    "active": 0,
+    "duty": 0,
+    "raw_range": [2403, 2404],
+    "filtered": 2404,
+    "vdd_mv_range": [3195, 3207]
+  },
+  "conclusion": "No confirmed ADC displacement in these three reverse trials. R01 remains unpassed. R10 movement at a different position/candidate does not establish R23 failure cause; controller initialization/history is a hypothesis for offline source comparison.",
+  "raw_watch_logs": "build/releases/V10.6_R01_DIRECT_REPOSITION_GUARD220_D150_R23_20261202/watch*.jsonl"
+}

@@ -124,6 +124,18 @@
 #ifndef SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT
 #define SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT 0
 #endif
+#ifndef SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION
+#define SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION 0
+#endif
+#ifndef SERVO_R01_TEST_MOTION_CONFIRM_ADC
+#define SERVO_R01_TEST_MOTION_CONFIRM_ADC 1U
+#endif
+#ifndef SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+#define SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY 0
+#endif
+#ifndef SERVO_R01_TEST_ENDPOINT_TOLERANCE_ADC
+#define SERVO_R01_TEST_ENDPOINT_TOLERANCE_ADC 8U
+#endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 extern volatile uint8_t g_r01_prod_motion_locked;
 extern volatile uint16_t g_r01_prod_max_displacement_adc;
@@ -138,9 +150,21 @@ extern volatile uint16_t g_r01_prod_anchor_adc;
     (SERVO_R01_TEST_STEP_US < 1 || SERVO_R01_TEST_STEP_US > 50)
 #error The R01 staircase step must be 1..50 us.
 #endif
+#if SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION && \
+    (!SERVO_R01_TEST_STAIRCASE || !SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT)
+#error Stop-on-motion requires an endpoint-hold R01 staircase.
+#endif
+#if SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION && \
+    ((SERVO_R01_TEST_MOTION_CONFIRM_ADC < 1U) || \
+     (SERVO_R01_TEST_MOTION_CONFIRM_ADC > 16U))
+#error R01 staircase motion-confirm ADC threshold must be 1..16 counts.
+#endif
 #if SERVO_R01_EXPLICIT_ARM && !SERVO_R01_TEST_STAIRCASE && \
-    (SERVO_R01_TEST_STEP_US < 10 || SERVO_R01_TEST_STEP_US > 100)
-#error The R01 direct diagnostic step must be 10..100 us.
+    ((SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
+      (SERVO_R01_TEST_STEP_US < 1 || SERVO_R01_TEST_STEP_US > 8)) || \
+     (!SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
+      (SERVO_R01_TEST_STEP_US < 10 || SERVO_R01_TEST_STEP_US > 100)))
+#error The R01 direct diagnostic step must match its selected 1..8 or 10..100 us mode.
 #endif
 #if SERVO_R01_EXPLICIT_ARM
 #define LCDM_SERVO_INTERNAL_TEST_CENTER_US 1500U
@@ -170,13 +194,15 @@ __attribute__((used)) const char g_servo_firmware_version[] = "P50 V10.6R13LCD";
 volatile uint8_t g_r01_production_test_active;
 volatile uint16_t g_r01_production_test_pulse_us = 1500U;
 volatile uint8_t g_r01_test_sweep_stage;
-volatile uint8_t g_r01_test_sweep_result; /* 0 idle, 1 ramp, 2 return, 3 centered, 4 no feedback by cap, 5 timeout */
+volatile uint8_t g_r01_test_sweep_result; /* 0 idle, 1 ramp, 2 return, 3 centered, 4 legacy, 5 timeout, 6 endpoint reached, 7 endpoint miss, 8 motion onset */
 volatile uint16_t g_r01_test_sweep_baseline_adc;
 volatile int16_t g_r01_test_sweep_delta_adc;
 volatile int16_t g_r01_test_sweep_filtered_delta_adc;
 volatile uint16_t g_r01_test_sweep_peak_delta_adc;
 volatile uint8_t g_r01_test_sweep_confirm_count;
 static uint8_t s_r01_test_sweep_return_confirm;
+static uint32_t s_r01_test_sweep_last_feedback_ms;
+static uint8_t s_r01_test_sweep_drive_seen;
 static uint32_t s_r01_production_test_start_ms;
 #if !SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
 __attribute__((used)) volatile int16_t g_r01_prod_requested_step_us;
@@ -5622,7 +5648,7 @@ int entry(void)
       }
       else
       {
-        s_r01_production_step_us = (SERVO_R01_TEST_ANCHOR_PULSE_US == 1550U) ?
+        s_r01_production_step_us = (SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ?
             -(int16_t)SERVO_R01_TEST_STEP_US : (int16_t)SERVO_R01_TEST_STEP_US;
       }
       Servo_Control_Init();
@@ -5642,6 +5668,8 @@ int entry(void)
       g_r01_test_sweep_peak_delta_adc = 0U;
       g_r01_test_sweep_confirm_count = 0U;
       s_r01_test_sweep_return_confirm = 0U;
+      s_r01_test_sweep_last_feedback_ms = ADC_Feedback_GetRawSampleMs();
+      s_r01_test_sweep_drive_seen = 0U;
 #endif
 #if SERVO_R01_CENTER_RETURN_TEST
       }
@@ -5669,21 +5697,26 @@ int entry(void)
         g_r01_test_sweep_stage = (uint8_t)stage;
         if (g_r01_test_sweep_result == 2U)
         {
-          test_pulse_us = 1500U;
+          test_pulse_us = SERVO_R01_TEST_ANCHOR_PULSE_US;
         }
         else if (stage == 0U)
         {
-          test_pulse_us = 1500U;
+          test_pulse_us = SERVO_R01_TEST_ANCHOR_PULSE_US;
         }
         else
         {
-          test_pulse_us = (uint16_t)(1500U + (stage * SERVO_R01_TEST_STEP_US));
+          int32_t direction = (SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ? -1 : 1;
+          int32_t pulse = (int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
+                          (direction * (int32_t)stage * SERVO_R01_TEST_STEP_US);
+          test_pulse_us = (uint16_t)pulse;
         }
         if ((g_r01_test_sweep_result == 1U) &&
             (elapsed_ms >= ramp_ms) &&
             (elapsed_ms < ramp_ms + SERVO_R01_TEST_STAIRCASE_HOLD_MS))
         {
-          test_pulse_us = (uint16_t)(1500U + SERVO_R01_TEST_STAIRCASE_RANGE_US);
+          int32_t direction = (SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ? -1 : 1;
+          test_pulse_us = (uint16_t)((int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
+              (direction * (int32_t)SERVO_R01_TEST_STAIRCASE_RANGE_US));
         }
         else if ((g_r01_test_sweep_result == 1U) &&
                  (elapsed_ms >= ramp_ms + SERVO_R01_TEST_STAIRCASE_HOLD_MS))
@@ -5705,7 +5738,7 @@ int entry(void)
           }
           else
           {
-            g_r01_test_sweep_result = 4U;
+            g_r01_test_sweep_result = 7U;
             g_r01_production_test_active = 0U;
             g_r01_active_test_arm_request = 2U;
             HBridge_Coast();
@@ -5823,6 +5856,8 @@ int entry(void)
           int32_t filtered_displacement = (int32_t)sweep_status.feedback_adc -
                                           (int32_t)g_r01_prod_anchor_adc;
           int32_t abs_filtered_displacement = filtered_displacement;
+          int32_t endpoint_error_adc = sweep_status.error_adc;
+          if (endpoint_error_adc < 0) endpoint_error_adc = -endpoint_error_adc;
           if (displacement < 0) displacement = -displacement;
           if (abs_filtered_displacement < 0) abs_filtered_displacement = -abs_filtered_displacement;
           g_r01_test_sweep_delta_adc = (int16_t)signed_displacement;
@@ -5830,14 +5865,59 @@ int entry(void)
           if (displacement > g_r01_test_sweep_peak_delta_adc)
             g_r01_test_sweep_peak_delta_adc = (uint16_t)displacement;
           if ((g_r01_test_sweep_result == 1U) &&
-              (g_r01_test_sweep_stage >= 1U) && (displacement >= 8))
+              (g_r01_test_sweep_stage >= 1U) &&
+              (SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION != 0U))
           {
-            if (g_r01_test_sweep_confirm_count < 3U)
-              g_r01_test_sweep_confirm_count++;
+            uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
+            int32_t endpoint_pulse = (int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
+                ((SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ?
+                 -(int32_t)SERVO_R01_TEST_STAIRCASE_RANGE_US :
+                  (int32_t)SERVO_R01_TEST_STAIRCASE_RANGE_US);
+            int32_t expected_direction =
+                (Servo_Control_MapPulseToAdc((uint16_t)endpoint_pulse) >
+                 Servo_Control_MapPulseToAdc(SERVO_R01_TEST_ANCHOR_PULSE_US)) ? 1 : -1;
+            if (HBridge_GetDuty() != 0)
+              s_r01_test_sweep_drive_seen = 1U;
+            if (raw_sample_ms != s_r01_test_sweep_last_feedback_ms)
+            {
+              s_r01_test_sweep_last_feedback_ms = raw_sample_ms;
+              if ((s_r01_test_sweep_drive_seen != 0U) &&
+                  ((filtered_displacement * expected_direction) >=
+                   (int32_t)SERVO_R01_TEST_MOTION_CONFIRM_ADC) &&
+                  ((signed_displacement * expected_direction) >= 0))
+              {
+                if (g_r01_test_sweep_confirm_count < 3U)
+                  g_r01_test_sweep_confirm_count++;
+              }
+              else
+              {
+                g_r01_test_sweep_confirm_count = 0U;
+              }
+            }
+            if (g_r01_test_sweep_confirm_count >= 3U)
+            {
+              g_r01_test_sweep_result = 8U;
+              g_r01_production_test_active = 0U;
+              g_r01_active_test_arm_request = 2U;
+              HBridge_Coast();
+            }
+          }
+          else if ((g_r01_test_sweep_result == 1U) &&
+              (g_r01_test_sweep_stage >= 1U) &&
+              (endpoint_error_adc <= SERVO_R01_TEST_ENDPOINT_TOLERANCE_ADC))
+          {
+            uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
+            if (raw_sample_ms != s_r01_test_sweep_last_feedback_ms)
+            {
+              s_r01_test_sweep_last_feedback_ms = raw_sample_ms;
+              if (g_r01_test_sweep_confirm_count < 3U)
+                g_r01_test_sweep_confirm_count++;
+            }
           }
           else if (g_r01_test_sweep_result == 1U)
           {
             g_r01_test_sweep_confirm_count = 0U;
+            s_r01_test_sweep_last_feedback_ms = ADC_Feedback_GetRawSampleMs();
           }
           int32_t return_threshold =
               (SERVO_R01_TEST_POSITION_LIMIT_ADC > 16U) ?

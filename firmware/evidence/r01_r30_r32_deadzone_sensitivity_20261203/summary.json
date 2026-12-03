@@ -1,0 +1,964 @@
+{
+  "date": "2026-12-03",
+  "interpretation": {
+    "backlash": "Direction-reversal take-up is logged independently and excluded from sensitivity. Start sensitivity only after continuous same-direction feedback confirms movement. R44-R46 had no reversals; R46 cumulative-3-us result was repeated twice after same-direction motion onset.",
+    "isolated_raw_spikes": "Not counted as motion without direction-consistent filtered confirmation.",
+    "status": "R01 not passed.",
+    "r01_cumulative_vs_direct_3us": "Same-direction onset was established by R51 cumulative12. R52 direct -3 us repeated twice afterward and the second reached -3 filtered counts with motion-qualified pre-brake. R53 cumulative -1x3 then timed out at45ms with no motion; R54 repeated at a verified60ms micro window, had more PWM samples but still no motion. This indicates the cumulative input path is not equivalent to the direct microstep path yet. R01 remains incomplete; investigate stage timing/qualification and then test cumulative3 again, followed by 100-us endpoint equivalence."
+  },
+  "r30_same_direction_rearm": {
+    "firmware": "R30, no reflash; explicit rearm of the same descending 3x1us staircase",
+    "core": "running",
+    "active_end": 0,
+    "duty_end": 0,
+    "baseline_raw": 2468,
+    "raw_net_delta": -2,
+    "filtered_net_delta": -1,
+    "raw_peak_delta": 4,
+    "reverse_pwm_ticks_before_after": [
+      43,
+      78
+    ],
+    "motion_confirm_samples": 3,
+    "vdd_mv": 3188,
+    "interpretation": "Same-direction response candidate, near the filtered-noise boundary; not a sensitivity pass."
+  },
+  "r31_image": {
+    "path": "build/releases/V10.6_R01_SINGLE_3US_AFTER_BACKLASH_G220_D150_R31_20261203_RXOFF/",
+    "bin_bytes": 19104,
+    "bin_sha256": "7f3e7487ea276c9c4d67026df4b5b255a2334eccdafbf0e16f9aa493e2005247",
+    "flash_readback_bytes": 20480,
+    "flash_readback_sha256": "028055f4b3660c26be184d9dfe016de29425331a160d238948fc90618a17f848",
+    "application_matches_bin": true,
+    "tail_384_bytes_match_r30_backup": true,
+    "configuration": {
+      "anchor_us": 1587,
+      "step_us": -3,
+      "direct_hold_ms": 100,
+      "duty_cap_permille": 150,
+      "position_guard_adc": 220,
+      "explicit_arm": true,
+      "touch_rx": false,
+      "lcd_tx": true
+    },
+    "repeat_trials": [
+      {
+        "trial": 1,
+        "nonzero_duty_samples": 22,
+        "signed_duty_peak": -150,
+        "feedback_filtered_range_adc": [
+          2467,
+          2469
+        ],
+        "maximum_filtered_anchor_displacement_adc": 2,
+        "maximum_raw_anchor_displacement_adc": 5,
+        "micro_phase_exit": 2,
+        "active_end": 0,
+        "duty_end": 0,
+        "interpretation": "No sustained direction-consistent filtered motion confirmed."
+      },
+      {
+        "trial": 2,
+        "nonzero_duty_samples": 22,
+        "signed_duty_peak": -150,
+        "feedback_filtered_range_adc": [
+          2467,
+          2468
+        ],
+        "maximum_filtered_anchor_displacement_adc": 1,
+        "maximum_raw_anchor_displacement_adc": 6,
+        "micro_phase_exit": 2,
+        "active_end": 0,
+        "duty_end": 0,
+        "interpretation": "Repeat of trial 1: PWM was requested but no sustained direction-consistent filtered movement was confirmed."
+      }
+    ]
+  },
+  "r32_build": {
+    "path": "build/releases/V10.6_R01_SINGLE_3US_BREAKAWAY60MS_G220_D150_R32_20261203/",
+    "bin_bytes": 19104,
+    "bin_sha256": "c5009afdc8b59e034a517b2c21ad7b0db56e301534e7e707e9404987c1eb4ada",
+    "build": "Ubuntu toolchain build passed",
+    "delta_from_r31": "R01 explicit 1..3us direct sensitivity diagnostic breakaway window 45ms to 60ms; direct command window 100ms to 150ms; duty cap and position guard unchanged.",
+    "touch_rx": false,
+    "lcd_tx": true,
+    "board_state": "Now flashed and verified; see r32_trial."
+  },
+  "r32_trial": {
+    "flash_readback_sha256": "4ac71c9fd2bc21d05c6ce2b7417d4a19a1e5e0c9534dffac86a5163320397d4e",
+    "application_matches_bin": true,
+    "tail_384_bytes_match_r31_backup": true,
+    "step_us": -3,
+    "breakaway_window_ms": 60,
+    "direct_command_window_ms": 150,
+    "nonzero_duty_samples": 30,
+    "signed_duty_peak": -150,
+    "feedback_filtered_range_adc": [
+      2467,
+      2468
+    ],
+    "maximum_filtered_anchor_displacement_adc": 1,
+    "maximum_raw_anchor_displacement_adc": 5,
+    "micro_phase_exit": 2,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv": 3188,
+    "interpretation": "The added 15 ms did not establish sustained direction-consistent filtered movement. No reversal occurred, so backlash is not the explanation for this same-direction trial."
+  },
+  "r33_build": {
+    "path": "build/releases/V10.6_R01_SINGLE_5US_BREAKAWAY60MS_G220_D150_R33_20261203_RETRY/",
+    "bin_bytes": 19104,
+    "bin_sha256": "885cef887eb66ce54ded65d7b4d4043791746271d8f762d000110635017679ea",
+    "configuration": {
+      "anchor_us": 1587,
+      "step_us": -5,
+      "breakaway_window_ms": 60,
+      "direct_command_window_ms": 150,
+      "duty_cap_permille": 150,
+      "position_guard_adc": 220,
+      "explicit_arm": true
+    },
+    "board_state": "Now flashed and verified; see r33_trial."
+  },
+  "r33_trial": {
+    "flash_readback_sha256": "8a92bca2922c818d8344ad6abb0283bc3e1f44b6109b0a82a2086e7586f9f3b4",
+    "application_matches_bin": true,
+    "tail_384_bytes_match_r32_backup": true,
+    "step_us": -5,
+    "breakaway_window_ms": 60,
+    "direct_command_window_ms": 150,
+    "duty_cap_permille": 150,
+    "nonzero_duty_samples": 30,
+    "signed_duty_peak": -150,
+    "feedback_filtered_range_adc": [
+      2467,
+      2469
+    ],
+    "maximum_filtered_anchor_displacement_adc": 1,
+    "maximum_raw_anchor_displacement_adc": 5,
+    "micro_phase_exit": 2,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv": 3180,
+    "interpretation": "Increasing the direct command from 3 to 5 us did not create confirmed filtered motion."
+  },
+  "r34_candidate_not_flashed": {
+    "path": "build/releases/V10.6_R01_SINGLE_5US_BREAKAWAY60MS_G220_D160_R34_20261203/",
+    "bin_bytes": 19104,
+    "bin_sha256": "0f8d45ac1267e0b6ba8f7491dd9354b9757ab304cf7002bbec4d2ceceed37207",
+    "configuration": {
+      "anchor_us": 1587,
+      "step_us": -5,
+      "breakaway_window_ms": 60,
+      "direct_command_window_ms": 150,
+      "duty_cap_permille": 160,
+      "position_guard_adc": 220,
+      "explicit_arm": true
+    },
+    "board_state": "R33, core running, active=0, duty=0"
+  },
+  "r34_trial": {
+    "flash_readback_sha256": "bd4016c7be5a5cde712f127d9986f749efc8a3d0501bc674ba67596659b07aeb",
+    "application_matches_bin": true,
+    "tail_384_bytes_match_r33_backup": true,
+    "step_us": -5,
+    "breakaway_window_ms": 60,
+    "direct_command_window_ms": 150,
+    "duty_cap_permille": 160,
+    "nonzero_duty_samples": 30,
+    "signed_duty_peak": -160,
+    "feedback_filtered_range_adc": [
+      2467,
+      2468
+    ],
+    "maximum_filtered_anchor_displacement_adc": 1,
+    "maximum_raw_anchor_displacement_adc": 5,
+    "micro_phase_exit": 2,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv": 3182,
+    "interpretation": "A 10 permille increase did not establish filtered motion."
+  },
+  "r35_candidate_not_flashed": {
+    "path": "build/releases/V10.6_R01_SINGLE_5US_BREAKAWAY60MS_G220_D180_R35_20261203/",
+    "bin_bytes": 19104,
+    "bin_sha256": "3bf6ddcd0f921378ca2ecef27f147496c42d4503d9c49c6a43f60a3cb1725eea",
+    "configuration": {
+      "anchor_us": 1587,
+      "step_us": -5,
+      "breakaway_window_ms": 60,
+      "direct_command_window_ms": 150,
+      "duty_cap_permille": 180,
+      "position_guard_adc": 220,
+      "explicit_arm": true
+    },
+    "board_state": "R34, core running, active=0, duty=0"
+  },
+  "r35_trial": {
+    "flash_readback_sha256": "c19b598be8bb527bbea8edd5971b95780e1584058dda2f6814c9eda35b147a77",
+    "application_matches_bin": true,
+    "tail_384_bytes_match_r34_backup": true,
+    "step_us": -5,
+    "breakaway_window_ms": 60,
+    "direct_command_window_ms": 150,
+    "duty_cap_permille": 180,
+    "nonzero_duty_samples": 30,
+    "signed_duty_peak": -180,
+    "bridge_reverse_ticks": 303,
+    "bridge_tick_us": 20,
+    "estimated_reverse_on_time_ms": 6.06,
+    "feedback_filtered_range_adc": [
+      2468,
+      2469
+    ],
+    "maximum_filtered_anchor_displacement_adc": 1,
+    "maximum_raw_anchor_displacement_adc": 3,
+    "micro_phase_exit": 2,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv": 3182,
+    "interpretation": "No filtered movement confirmation. The 60ms breakaway timeout produced about 6.06ms total bridge on-time; the code's 330 permille startup request was capped at 180 permille."
+  },
+  "r36_candidate_not_flashed": {
+    "path": "build/releases/V10.6_R01_SINGLE_5US_BREAKAWAY60MS_G220_D220_R36_20261203/",
+    "bin_bytes": 19104,
+    "bin_sha256": "17299643d38dc074d56cff8e7492760e92cbbbad9b4227b2d8fcfb8d64ddc9aa",
+    "configuration": {
+      "anchor_us": 1587,
+      "step_us": -5,
+      "breakaway_window_ms": 60,
+      "direct_command_window_ms": 150,
+      "duty_cap_permille": 220,
+      "position_guard_adc": 220,
+      "explicit_arm": true
+    },
+    "board_state": "R35, core running, active=0, duty=0"
+  },
+  "failed_build_note": "The first R31 build with LCD touch RX enabled exceeded the application Flash region by 36 bytes and produced no BIN/ELF; nothing was downloaded. Rebuild with touch RX disabled fit and passed.",
+  "r36_trial": {
+    "board_before_sha256": "c19b598be8bb527bbea8edd5971b95780e1584058dda2f6814c9eda35b147a77",
+    "flash_readback_sha256": "c0ba20a4f7f5a038fa8e6a9860262ca3386a116932b36011fa3eae1978277a5f",
+    "bin_sha256": "17299643d38dc074d56cff8e7492760e92cbbbad9b4227b2d8fcfb8d64ddc9aa",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -5,
+    "duty_cap_permille": 220,
+    "breakaway_window_ms": 60,
+    "direct_window_ms": 150,
+    "position_guard_adc": 220,
+    "nonzero_control_samples": 30,
+    "reverse_bridge_ticks": 382,
+    "bridge_tick_us": 20,
+    "estimated_bridge_on_time_ms": 7.64,
+    "pa1_high_ticks": 382,
+    "pa2_high_ticks": 382,
+    "pad_mismatch_ticks": 0,
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "maximum_raw_anchor_displacement_adc": 4,
+    "micro_phase_exit": 2,
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "MCU-side reverse PWM gate counts agree, but no direction-consistent feedback motion was confirmed; does not prove external pad voltage or mechanical movement."
+  },
+  "r37_trial": {
+    "bin_sha256": "0729f0097a52fca91a2b4272b79d1908e09d1fa97c018789b60d56d971087eaa",
+    "flash_readback_sha256": "cca7017f809dc0f036bf5d6b77b732747a93c1a127aa4b983b1d24eec543e98b",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -8,
+    "duty_cap_permille": 220,
+    "position_guard_adc": 220,
+    "anchor_us": 1587,
+    "input_command_seen_us": 1579,
+    "target_adc_seen": 2457,
+    "error_adc_seen": -10,
+    "signed_duty_peak_permille": -68,
+    "filtered_feedback_range_adc": [
+      2467,
+      2468
+    ],
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "maximum_raw_anchor_displacement_adc": 5,
+    "active_end": 0,
+    "duty_end": 0,
+    "core": "running",
+    "interpretation": "Exactly 8 us exits the <8 us microstep qualification branch into the normal loop. The normal loop briefly requested negative duty but did not produce sustained direction-consistent filtered motion. Same direction throughout; no new backlash take-up."
+  },
+  "r38_candidate": {
+    "path": "build/releases/V10.6_R01_SINGLE_10US_NORMAL_D150_G220_R38_20261203/",
+    "bin_bytes": 19104,
+    "bin_sha256": "825a2e0c6fbae77873ae0dfaed4b00b32c67215f237f1b95f3920bd9c0dcb821",
+    "step_us": -10,
+    "mode": "normal closed loop; direct micro sensitivity disabled",
+    "duty_cap_permille": 150,
+    "position_guard_adc": 220,
+    "anchor_us": 1587,
+    "direct_window_ms": 150,
+    "explicit_arm": true,
+    "board_state": "R37 coasted; candidate not yet downloaded"
+  },
+  "r38_trial": {
+    "bin_sha256": "825a2e0c6fbae77873ae0dfaed4b00b32c67215f237f1b95f3920bd9c0dcb821",
+    "flash_readback_sha256": "7a88530418dc4ab26bf916c1eac51bc51e418c996a577b36fcf825e0204d7aa4",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -10,
+    "duty_cap_permille": 150,
+    "maximum_abs_duty_permille": 150,
+    "position_guard_adc": 220,
+    "anchor_us": 1587,
+    "command_us_seen": 1577,
+    "target_adc_range_seen": [
+      2454,
+      2460
+    ],
+    "error_adc_range_seen": [
+      -13,
+      -8
+    ],
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "filtered_feedback_range_adc": [
+      2467,
+      2468
+    ],
+    "raw_feedback_range_adc": [
+      2466,
+      2469
+    ],
+    "maximum_raw_anchor_displacement_adc": 4,
+    "reverse_bridge_ticks_total": 818,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3182,
+      3188
+    ],
+    "interpretation": "Ordinary loop reached the configured 150 permille cap, but no direction-consistent filtered movement was confirmed. Same direction, no new reversal."
+  },
+  "r39_trial": {
+    "bin_sha256": "b163cb2e552774ec10af2d71c035772d219c76ffaaa45d17296fb54aa306eb48",
+    "flash_readback_sha256": "2c43cd20baabacc00a197df912bd4b34414fae9d0c1b86cbca7711769e3a02a0",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -20,
+    "duty_cap_permille": 150,
+    "maximum_abs_duty_permille": 150,
+    "position_guard_adc": 220,
+    "anchor_us": 1587,
+    "command_us_seen": 1567,
+    "target_adc_seen": 2438,
+    "error_adc_seen": -28,
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "filtered_feedback_range_adc": [
+      2466,
+      2467
+    ],
+    "maximum_raw_anchor_displacement_adc": 9,
+    "raw_feedback_range_adc": [
+      2465,
+      2467
+    ],
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3184,
+      3188
+    ],
+    "interpretation": "No sustained direction-consistent filtered motion. Same-direction command with no reversal; do not classify this as new backlash take-up."
+  },
+  "r40_trial": {
+    "bin_sha256": "56e1e549640ba5ce0a00603e9dd51871f165c5bf6cb6f22dd96e8e9e567c5cb1",
+    "flash_readback_sha256": "26a43c985d689c31c01ba19ec842678a9214889238bda65fd2f3c6af2a1a5cd9",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -50,
+    "duty_cap_permille": 150,
+    "maximum_abs_duty_permille": 150,
+    "position_guard_adc": 220,
+    "anchor_us": 1587,
+    "command_us_seen": 1537,
+    "target_adc_seen": 2396,
+    "error_adc_seen": -71,
+    "reverse_bridge_on_ticks": 1182,
+    "bridge_tick_us": 20,
+    "reverse_pa1_idr_high_ticks": 1182,
+    "reverse_pa2_idr_high_ticks": 1182,
+    "reverse_pad_mismatch_ticks": 0,
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "filtered_feedback_range_adc": [
+      2466,
+      2468
+    ],
+    "maximum_raw_anchor_displacement_adc": 9,
+    "raw_feedback_range_adc": [
+      2465,
+      2469
+    ],
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3182,
+      3195
+    ],
+    "interpretation": "MCU-side reverse PWM duty and both GPIO IDR high-counts were recorded, but no mechanical position movement was confirmed. No reversal during this test."
+  },
+  "r41_candidate": {
+    "planned_step_us": -65,
+    "planned_command_us": 1522,
+    "anchor_us": 1587,
+    "mode": "ordinary closed loop",
+    "duty_cap_permille": 150,
+    "position_guard_adc": 220,
+    "direct_window_ms": 150,
+    "explicit_arm": true,
+    "status": "not yet built or flashed"
+  },
+  "builder_explicit_duty_limit_change": {
+    "file": "tools/build_v10_ubuntu.py",
+    "change": "Allow up to 220 permille only for explicitly armed direct characterization or explicitly armed staircase with endpoint hold and stop-on-motion; other test modes remain at 150 permille.",
+    "purpose": "Permit a bounded, motion-confirmed onset characterization; production defaults unchanged.",
+    "py_compile": "passed"
+  },
+  "r41_trial": {
+    "bin_sha256": "6b5ebf93d39b89f83c4746036a9413544470146f5dc3819dce54cf95f9bcf9b7",
+    "flash_readback_sha256": "8bf6e1782a5d30708ac52a6bcf08f88bf42fadb9b73703a090870f7244565d1b",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -65,
+    "anchor_us": 1587,
+    "command_us": 1522,
+    "duty_cap_permille": 150,
+    "position_guard_adc": 220,
+    "max_abs_duty_permille": 150,
+    "reverse_bridge_ticks": 1178,
+    "pa1_idr_high_ticks": 1178,
+    "pa2_idr_high_ticks": 1178,
+    "pad_mismatch_ticks": 0,
+    "filtered_range_adc": [
+      2466,
+      2467
+    ],
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "maximum_raw_anchor_displacement_adc": 5,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3182,
+      3190
+    ],
+    "interpretation": "No direction-consistent movement confirmed. Same negative direction; no reversal."
+  },
+  "r42_trial": {
+    "bin_sha256": "2499b7f486ce4b30658b4b4b451e0e0cf13a8690b0e66bb7faa30d40f3264d6a",
+    "flash_readback_sha256": "375515fe188aac1e721ffb8801667aa1e19b229fef46cb5edb1663f9e22f164d",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -80,
+    "anchor_us": 1587,
+    "command_us": 1507,
+    "duty_cap_permille": 150,
+    "position_guard_adc": 220,
+    "max_abs_duty_permille": 150,
+    "reverse_bridge_ticks": 1184,
+    "pa1_idr_high_ticks": 1184,
+    "pa2_idr_high_ticks": 1184,
+    "pad_mismatch_ticks": 0,
+    "filtered_range_adc": [
+      2466,
+      2468
+    ],
+    "maximum_filtered_anchor_displacement_adc": 1,
+    "maximum_raw_anchor_displacement_adc": 6,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3178,
+      3188
+    ],
+    "interpretation": "No direction-consistent movement confirmed. Same negative direction; no reversal."
+  },
+  "r43_trial": {
+    "bin_sha256": "8c46b86cbb9dec7310e29bd2f010f503466c26326c778cd6543bd9b37e6cbf6e",
+    "flash_readback_sha256": "e180105bc7fd115545dc76836a3dfffb1785738a0dc1d76e9f04c253df86b47b",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -80,
+    "anchor_us": 1587,
+    "command_us": 1507,
+    "duty_cap_permille": 180,
+    "maximum_abs_duty_permille": 180,
+    "position_guard_adc": 220,
+    "filtered_feedback_range_adc": [
+      2466,
+      2468
+    ],
+    "raw_feedback_range_adc": [
+      2465,
+      2467
+    ],
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "Increasing the cap from 150 to 180 permille at the same -80 us command did not establish movement."
+  },
+  "r44_trial": {
+    "bin_sha256": "60cf709f6e037323095e45721bd620e5e3a3b9a148ea76cbb798ee1ed71dfabe",
+    "flash_readback_sha256": "39612e7f8f91a0c498b65e369853934b454bf9a739de3858707c837318416197",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "step_us": -80,
+    "anchor_us": 1587,
+    "command_us": 1507,
+    "target_adc_seen": 2352,
+    "duty_cap_permille": 220,
+    "maximum_abs_duty_permille": 220,
+    "position_guard_adc": 220,
+    "active_phase_max_filtered_displacement_adc": 57,
+    "active_end_reported_signed_displacement_adc": -54,
+    "post_coast_raw_range_adc": [
+      2338,
+      2341
+    ],
+    "post_coast_filtered_range_adc": [
+      2339,
+      2340
+    ],
+    "baseline_raw_filtered_adc_approx": 2467,
+    "final_filtered_displacement_approx": -127,
+    "post_coast_overshoot_beyond_target_adc_approx": [
+      12,
+      14
+    ],
+    "reverse_bridge_ticks": 1616,
+    "pa1_idr_high_ticks": 1616,
+    "pa2_idr_high_ticks": 1616,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3176,
+      3190
+    ],
+    "interpretation": "Confirmed same-direction movement. The mechanism continued coasting substantially after the bounded direct window ended; no reversal occurred. Do not repeat this large step."
+  },
+  "r45_trial": {
+    "bin_sha256": "69dffec79da9e05f56506d5bea66d12832ced0a151128788fea986ca41a4b4ff",
+    "flash_readback_sha256": "a0c768ddc8db4d55e332b3f27018678158e1e9929a49dfc775c02ddd1a0ab326",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "start_raw_filtered_adc_approx": [
+      2338,
+      2340
+    ],
+    "step_us": -3,
+    "duty_cap_permille": 220,
+    "reverse_bridge_ticks": 379,
+    "pa1_idr_high_ticks": 379,
+    "pa2_idr_high_ticks": 379,
+    "pad_mismatch_ticks": 0,
+    "filtered_displacement_range_adc": [
+      -1,
+      1
+    ],
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "maximum_raw_anchor_displacement_adc": 7,
+    "fine_exit": 2,
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "No strict microstep motion confirmation; final filtered change was about -1 count. This was same direction after R44, without reversal."
+  },
+  "r46_trial_1": {
+    "bin_sha256": "817f373841d5d8e7e2f4fb72632a2e32bc21b4452c1ec51860b7692285fd059d",
+    "flash_readback_sha256": "8081be2cca5c1a406b59431cc0b3aa289ee795fd7c2f3d0860073ebe75fa4fcb",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "path": "same R46 image rearmed; cumulative -1 us x3 at 20 ms intervals",
+    "baseline_raw_adc": 2338,
+    "sweep_stage": 3,
+    "sweep_result": 8,
+    "motion_confirm_samples": 3,
+    "filtered_net_delta_adc": -1,
+    "raw_net_delta_adc": -1,
+    "raw_peak_abs_delta_adc": 15,
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "maximum_raw_anchor_displacement_adc": 16,
+    "duty_cap_permille": 220,
+    "reverse_bridge_ticks": 229,
+    "pa1_idr_high_ticks": 229,
+    "pa2_idr_high_ticks": 229,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3178,
+      3182
+    ],
+    "interpretation": "Three fresh direction-consistent filtered samples triggered immediate coast. The 15-count isolated raw peak is not counted as travel."
+  },
+  "r46_trial_2_same_image_repeat": {
+    "path": "same R46 image rearmed without reflash or direction reversal; cumulative -1 us x3 at 20 ms intervals",
+    "baseline_raw_adc": 2341,
+    "sweep_stage": 3,
+    "sweep_result": 8,
+    "motion_confirm_samples": 3,
+    "filtered_net_delta_adc": -1,
+    "raw_net_delta_adc": -1,
+    "raw_peak_abs_delta_adc": 3,
+    "maximum_filtered_anchor_displacement_adc": 2,
+    "maximum_raw_anchor_displacement_adc": 16,
+    "duty_cap_permille": 220,
+    "reverse_bridge_ticks": 350,
+    "pa1_idr_high_ticks": 350,
+    "pa2_idr_high_ticks": 350,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3174,
+      3190
+    ],
+    "interpretation": "Repeat confirmed the same minimum -1-count filtered movement with no significant raw spike. Supports a repeatable cumulative-3-us movement at this same-direction anchor; does not complete R01."
+  },
+  "r48_trial": {
+    "bin_sha256": "f6f39e8baa40efa7eb808ae2046cb01bd79e085d1929ea545255b42268ea19f2",
+    "flash_readback_sha256": "61e29de325789ba51e587d0273b3c1a574cd53e0922a593be9929ba11a3233f8",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "path": "same direction direct -3 us from the coasted R46 anchor region; 250 ms anchor then 100 ms direct hold",
+    "start_raw_filtered_adc_approx": [
+      2341,
+      2339
+    ],
+    "command_target_adc": 2336,
+    "step_us": -3,
+    "duty_cap_permille": 220,
+    "position_guard_adc": 220,
+    "nonzero_duty_samples": 23,
+    "reverse_bridge_ticks_total": 202,
+    "pa1_idr_high_ticks_total": 202,
+    "pa2_idr_high_ticks_total": 202,
+    "pad_mismatch_ticks": 0,
+    "raw_adc_snapshot_range": [
+      2339,
+      2341
+    ],
+    "filtered_adc_snapshot_range": [
+      2340,
+      2341
+    ],
+    "maximum_filtered_anchor_displacement_adc": 5,
+    "maximum_raw_anchor_displacement_adc": 40,
+    "vdd_mv_range": [
+      3180,
+      3182
+    ],
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "The controller accepted 1584 us and requested reverse PWM. No direction-consistent filtered movement was confirmed; snapshots stayed around 2340-2341. This is same-direction and does not add reversal dead-zone travel. The 40-count raw maximum is transient and not treated as travel."
+  },
+  "r46_trial_3_same_direction": {
+    "flash_sha256": "8081be2cca5c1a406b59431cc0b3aa289ee795fd7c2f3d0860073ebe75fa4fcb",
+    "path": "same R46 image; cumulative -1 us x3, same mechanical direction",
+    "baseline_raw_adc": 2341,
+    "sweep_stage": 3,
+    "sweep_result": 7,
+    "motion_confirm_samples": 0,
+    "raw_delta_after_coast": -1,
+    "filtered_delta_after_coast": 0,
+    "raw_range_after_coast": [
+      2337,
+      2344
+    ],
+    "filtered_range_after_coast": [
+      2339,
+      2341
+    ],
+    "max_filtered_anchor_displacement_adc": 1,
+    "duty_cap_permille": 220,
+    "reverse_bridge_ticks": 281,
+    "pa1_idr_high_ticks": 281,
+    "pa2_idr_high_ticks": 281,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3166,
+      3195
+    ],
+    "interpretation": "Third cumulative-3-us trial did not meet the one-count threshold; post-coast filtered readings varied by 2 counts. This makes the earlier one-count triggers inconclusive as physical motion."
+  },
+  "r49_actual_threshold_1_trial": {
+    "candidate_manifest_requested_threshold_adc": 3,
+    "compiler_log_threshold_macro_present": false,
+    "actual_compiled_threshold_adc": 1,
+    "flash_readback_sha256": "98106284f55065ddd6c05ab38748e36a7dadd36e0723e0daef731fe7b4a260d4",
+    "application_matches_candidate_bin": true,
+    "tail_384_bytes_preserved": true,
+    "sweep_range_us": 8,
+    "sweep_stage": 3,
+    "sweep_result": 8,
+    "motion_confirm_samples": 3,
+    "baseline_raw_adc": 2342,
+    "raw_delta_min_max": [
+      -2,
+      -2
+    ],
+    "filtered_delta_min_max": [
+      -1,
+      -1
+    ],
+    "post_coast_filtered_range": [
+      2340,
+      2341
+    ],
+    "reverse_bridge_ticks": 50,
+    "pa1_idr_high_ticks": 50,
+    "pa2_idr_high_ticks": 50,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "The Makefile did not forward the requested threshold macro, so this was actually the default 1-count detector. It is not evidence for threshold 3; the omission was corrected before R50."
+  },
+  "r50_actual_threshold_3_trial": {
+    "bin_sha256": "ec26f852370c5fa5113dce03168fd0bbc5dce3cb956a3fb1a8289ecbd2a7a59b",
+    "flash_readback_sha256": "48820ef71b4d51e7bf6285c57026fc2d542f66afb9d7f445e2f9baf36262a485",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "compiler_log_contains_threshold_macro": true,
+    "motion_confirm_threshold_adc": 3,
+    "sweep_range_us": 8,
+    "step_us": 1,
+    "baseline_raw_adc": 2338,
+    "sweep_stage": 8,
+    "sweep_result": 7,
+    "motion_confirm_samples": 0,
+    "raw_delta_min_max_after_coast": [
+      1,
+      1
+    ],
+    "filtered_delta_min_max_after_coast": [
+      -1,
+      -1
+    ],
+    "raw_peak_displacement_adc": 6,
+    "filtered_feedback_range_after_coast": [
+      2339,
+      2341
+    ],
+    "duty_cap_permille": 220,
+    "nonzero_duty_samples": 142,
+    "forward_bridge_ticks": 181,
+    "reverse_bridge_ticks": 773,
+    "pa1_idr_high_ticks": 773,
+    "pa2_idr_high_ticks": 773,
+    "pa6_idr_high_ticks": 181,
+    "pb0_idr_high_ticks": 181,
+    "forward_pad_mismatch_ticks": 0,
+    "reverse_pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3154,
+      3186
+    ],
+    "interpretation": "With the verified 3-count threshold, cumulative command reached -8 us but produced no confirmed direction-consistent filtered displacement. The controller coasted at the endpoint; no reversal test was performed."
+  },
+  "r51_same_direction_onset_12us": {
+    "bin_sha256": "1f6c97215f849bb67aba977cebf1336e470d7304898bac128e1639988fadba34",
+    "flash_readback_sha256": "497e7892c9fc742ed15ba73630167faacf870f11cab3b0f73e0a11aca889766d",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "compiler_log_contains_threshold_macro": true,
+    "motion_confirm_threshold_adc": 3,
+    "path": "same direction cumulative -1 us x12 at 20 ms; no reversal",
+    "baseline_raw_adc": 2339,
+    "stage": 12,
+    "command_endpoint_us": 1575,
+    "sweep_result": 8,
+    "motion_confirm_samples": 3,
+    "signed_filtered_delta_after_coast_adc": -4,
+    "signed_raw_delta_after_coast_adc": -7,
+    "filtered_feedback_range_after_coast": [
+      2327,
+      2329
+    ],
+    "raw_feedback_range_after_coast": [
+      2326,
+      2330
+    ],
+    "maximum_filtered_anchor_displacement_adc": 4,
+    "maximum_raw_anchor_displacement_adc": 10,
+    "duty_cap_permille": 220,
+    "nonzero_duty_samples": 147,
+    "forward_bridge_ticks": 83,
+    "reverse_bridge_ticks": 1166,
+    "pa6_idr_high_ticks": 83,
+    "pb0_idr_high_ticks": 83,
+    "pa1_idr_high_ticks": 1166,
+    "pa2_idr_high_ticks": 1166,
+    "forward_pad_mismatch_ticks": 0,
+    "reverse_pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3166,
+      3184
+    ],
+    "interpretation": "Three fresh direction-consistent filtered samples exceeded 3 ADC and coasted. After about 20 seconds, filtered feedback remained 4 counts in the commanded direction from the test anchor. This is same-direction breakaway onset, not a reversal dead zone."
+  },
+  "r52_direct_3us_after_onset_repeat": {
+    "bin_sha256": "f6f39e8baa40efa7eb808ae2046cb01bd79e085d1929ea545255b42268ea19f2",
+    "flash_readback_sha256": "61e29de325789ba51e587d0273b3c1a574cd53e0922a593be9929ba11a3233f8",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "path": "direct -3 us repeated twice after R51 same-direction onset; no reversal between trials",
+    "trial2_start_raw_filtered_adc": [
+      2325,
+      2327
+    ],
+    "input_endpoint_us": 1584,
+    "target_adc": 2323,
+    "confirmed_feedback_anchor_adc": 2327,
+    "signed_filtered_displacement_adc": -3,
+    "signed_raw_displacement_adc": -2,
+    "maximum_filtered_anchor_displacement_adc": 3,
+    "raw_samples_after_coast_range": [
+      2316,
+      2327
+    ],
+    "filtered_samples_after_coast_range": [
+      2318,
+      2325
+    ],
+    "fine_exit": 5,
+    "micro_first_pwm_us": 1584,
+    "micro_pwm_samples": 37,
+    "micro_pwm_longest_ms": 7,
+    "duty_cap_permille": 220,
+    "nonzero_duty_samples": 37,
+    "maximum_abs_duty_permille": 220,
+    "forward_bridge_ticks_total_after_two_trials": 120,
+    "reverse_bridge_ticks_total_after_two_trials": 739,
+    "pa1_idr_high_ticks_total": 739,
+    "pa2_idr_high_ticks_total": 739,
+    "pa6_idr_high_ticks_total": 120,
+    "pb0_idr_high_ticks_total": 120,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "The repeated direct -3-us action produced -3 filtered ADC counts from its newly captured anchor in the commanded direction; fine_exit=5 indicates the motion-qualified pre-brake branch. The first direct trial showed a smaller same-direction shift. Both followed confirmed same-direction movement and include no gear backlash interval."
+  },
+  "r53_cumulative_3us_after_onset_45ms": {
+    "bin_sha256": "ae930f6a3b31026ea30ece7d3503d8f67223f60258eb888276228f44e781bb88",
+    "flash_readback_sha256": "96afa4eacd0dea76272038118d87c1d2d3e6c382ce302e142cdb69f7d0e98e0a",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "motion_confirm_threshold_adc": 3,
+    "staircase_micro_window_ms": 45,
+    "path": "same direction cumulative -1 us x3 after direct -3-us movement; no reversal",
+    "baseline_raw_adc": 2325,
+    "sweep_stage": 3,
+    "sweep_result": 7,
+    "confirm_samples": 0,
+    "filtered_delta_after_coast_adc": 0,
+    "raw_delta_after_coast_adc": -1,
+    "filtered_feedback_range_after_coast": [
+      2319,
+      2325
+    ],
+    "max_filtered_anchor_displacement_adc": 1,
+    "micro_first_pwm_us": 1584,
+    "fine_exit": 2,
+    "micro_pwm_samples": 22,
+    "micro_pwm_longest_ms": 5,
+    "duty_cap_permille": 220,
+    "reverse_bridge_ticks": 275,
+    "pa1_idr_high_ticks": 275,
+    "pa2_idr_high_ticks": 275,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3166,
+      3180
+    ],
+    "interpretation": "The cumulative 3-us command reached the microstep PWM path but timed out without motion confirmation."
+  },
+  "r54_cumulative_3us_after_onset_60ms": {
+    "bin_sha256": "aa310ad675f72cdc2ea341fe2e665d8e178ed096690339a39d69354b146ee942",
+    "flash_readback_sha256": "236aecae0530542ecb2e907266d8ec95f1254aefd7acfe0d5746d7b0effac089",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "compiler_log_has_threshold3": true,
+    "compiler_log_has_staircase_micro60": true,
+    "motion_confirm_threshold_adc": 3,
+    "staircase_micro_window_ms": 60,
+    "path": "same direction cumulative -1 us x3 after onset; no reversal",
+    "baseline_raw_adc": 2325,
+    "sweep_stage": 3,
+    "sweep_result": 7,
+    "confirm_samples": 0,
+    "filtered_delta_after_coast_adc": 0,
+    "raw_delta_after_coast_adc": 1,
+    "filtered_feedback_range_after_coast": [
+      2321,
+      2323
+    ],
+    "max_filtered_anchor_displacement_adc": 1,
+    "micro_first_pwm_us": 1584,
+    "fine_exit": 2,
+    "micro_pwm_samples": 30,
+    "micro_pwm_longest_ms": 5,
+    "duty_cap_permille": 220,
+    "reverse_bridge_ticks": 391,
+    "pa1_idr_high_ticks": 391,
+    "pa2_idr_high_ticks": 391,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3166,
+      3180
+    ],
+    "interpretation": "Correctly compiled 60-ms staircase micro window increased PWM sample count but still timed out without directional motion confirmation."
+  },
+  "r55_cumulative_3us_after_onset_dwell100_micro60": {
+    "bin_sha256": "5e23c459bdece363cbac2eba5e6514d13a2ef9f0be09d3e62d8757af5f1a16e8",
+    "flash_readback_sha256": "0f8ecd32bda61136598dadca088629ff9c5c1775c3b2a05023c3d2e079a506b2",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "build_log_has_threshold3": true,
+    "build_log_has_staircase_micro60": true,
+    "build_log_has_dwell100": true,
+    "motion_confirm_threshold_adc": 3,
+    "staircase_micro_window_ms": 60,
+    "dwell_ms_per_stage": 100,
+    "path": "same-direction cumulative -1 us x3 after onset; no external command reversal",
+    "sweep_stage": 3,
+    "sweep_result": 7,
+    "confirm_samples": 0,
+    "filtered_delta_after_test_adc": 1,
+    "raw_delta_after_test_adc": 0,
+    "filtered_feedback_range_after_readonly_snapshot": [
+      2322,
+      2324
+    ],
+    "max_filtered_anchor_displacement_adc": 1,
+    "max_raw_anchor_displacement_adc": 6,
+    "micro_pwm_samples": 30,
+    "micro_pwm_longest_ms": 5,
+    "duty_cap_permille": 220,
+    "reverse_bridge_ticks": 390,
+    "pa1_idr_high_ticks": 390,
+    "pa2_idr_high_ticks": 390,
+    "pad_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "vdd_mv_range": [
+      3166,
+      3180
+    ],
+    "full_readback_bytes": 20480,
+    "core_running": true,
+    "interpretation": "100 ms per staircase stage and the 60 ms micro window did not produce a 3-count motion confirmation. This is same-direction sensitivity characterization, not a mechanical reversal dead-zone measurement. Bridge counter-drive ticks do not establish mechanical backlash."
+  }
+}

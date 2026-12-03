@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-03",
+  "candidate": "V10.6_R01_DIRECT_REPOSITION_GUARD220_D150_R24_INIT50_20261203",
+  "target": "PY32F002AX5 TSSOP20",
+  "probe_uid": "070000011a5a5cc500000000000c00b6a5a5a5a597969908",
+  "image_bytes": 19120,
+  "image_sha256": "d7a386f3a91818193e9447f42b70d8470326c278ffb79f6c5dacc6ce4abf0317",
+  "flash_readback_bytes": 20480,
+  "flash_readback_sha256": "bb981ceaaa67c913d87fe84565ba1bab25dda477b922060445670c75d44e0aca",
+  "application_matches_image": true,
+  "reserved_tail_384_unchanged": true,
+  "motion_limits": {
+    "max_duty_permille": 150,
+    "position_guard_adc": 220,
+    "total_timeout_ms": 7000,
+    "direct_hold_ms": 5000
+  },
+  "trials": [
+    {
+      "step_us": -50,
+      "start_filtered_adc": [2402, 2403],
+      "target_adc": 2331,
+      "raw_range": [2400, 2408],
+      "filtered_range": [2401, 2404],
+      "confirmed_directional_motion": false,
+      "active_ended": 0,
+      "duty_ended": 0
+    },
+    {
+      "step_us": 50,
+      "start_raw_adc": 2402,
+      "target_adc": 2475,
+      "raw_peak_adc": 2474,
+      "filtered_peak_adc": 2472,
+      "settled_feedback_adc": [2469, 2470],
+      "settled_error_adc": 5,
+      "confirmed_directional_motion": true,
+      "active_ended": 0,
+      "duty_ended": 0
+    },
+    {
+      "step_us": -50,
+      "start_filtered_adc": [2468, 2470],
+      "target_adc": 2397,
+      "raw_range": [2466, 2471],
+      "filtered_range": [2467, 2470],
+      "confirmed_directional_motion": false,
+      "classification": "reverse take-up/dead-zone not confirmed complete; exclude from sensitivity scoring",
+      "active_ended": 0,
+      "duty_ended": 0
+    }
+  ],
+  "final_readonly_state": {
+    "core": "Running",
+    "active": 0,
+    "duty": 0,
+    "raw_range": [2469, 2471],
+    "filtered_range": [2468, 2469],
+    "vdd_mv_range": [3186, 3199]
+  },
+  "interpretation": "Only this positive trial showed confirmed feedback movement. Reverse trial after direction change is not a sensitivity failure; backlash/dead-zone take-up remains unmeasured. R01 remains unpassed.",
+  "raw_watch_logs": "build/releases/V10.6_R01_DIRECT_REPOSITION_GUARD220_D150_R24_INIT50_20261203/watch*.jsonl"
+}

@@ -13,6 +13,9 @@
 #ifndef SERVO_R01_TEST_STAIRCASE
 #define SERVO_R01_TEST_STAIRCASE 0
 #endif
+#ifndef SERVO_R01_TEST_STAIRCASE_MICRO_60MS
+#define SERVO_R01_TEST_STAIRCASE_MICRO_60MS 0
+#endif
 #ifndef SERVO_R01_CENTER_RETURN_TEST
 #define SERVO_R01_CENTER_RETURN_TEST 0
 #endif
@@ -31,8 +34,8 @@
 #if SERVO_R01_TEST_REVERSE_PAUSE_MS > 8U
 #error R01 diagnostic reversal pause must be in 0..8 ms
 #endif
-#if SERVO_R01_TEST_ANCHOR_PULSE_US != 1500U && SERVO_R01_TEST_ANCHOR_PULSE_US != 1550U
-#error R01 diagnostic anchor pulse must be 1500 or 1550 us
+#if SERVO_R01_TEST_ANCHOR_PULSE_US < 1500U || SERVO_R01_TEST_ANCHOR_PULSE_US > 1600U
+#error R01 diagnostic anchor pulse must be 1500..1600 us
 #endif
 #if SERVO_R01_TEST_POSITION_LIMIT_ADC == 0U || SERVO_R01_TEST_POSITION_LIMIT_ADC > 300U
 #error R01 test displacement limit must be 1..300 ADC counts
@@ -918,7 +921,15 @@ void Servo_Control_Update1ms(void)
       }
     }
     bool arrival = (s_r01_micro_arrival_samples >= 2U);
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY || \
+    SERVO_R01_TEST_STAIRCASE_MICRO_60MS
+    /* The separately armed 1..3 us sensitivity characterization gets a
+     * slightly longer breakaway window. Product and staircase paths retain
+     * the existing 45 ms limit. */
+    bool expired = drive_elapsed_ms >= 60U;
+#else
     bool expired = drive_elapsed_ms >= 45U;
+#endif
     if (arrival || prebrake)
     {
       g_r01_prod_fine_exit = arrival ? 1U : 5U;
