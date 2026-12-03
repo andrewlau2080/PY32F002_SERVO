@@ -115,6 +115,9 @@
 #ifndef SERVO_R01_TEST_STAIRCASE_RANGE_US
 #define SERVO_R01_TEST_STAIRCASE_RANGE_US 50U
 #endif
+#ifndef SERVO_R01_TEST_STAIRCASE_DIRECTION
+#define SERVO_R01_TEST_STAIRCASE_DIRECTION 0
+#endif
 #ifndef SERVO_R01_TEST_STAIRCASE_HOLD_MS
 #define SERVO_R01_TEST_STAIRCASE_HOLD_MS 0U
 #endif
@@ -153,6 +156,13 @@ extern volatile uint16_t g_r01_prod_anchor_adc;
 #if SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION && \
     (!SERVO_R01_TEST_STAIRCASE || !SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT)
 #error Stop-on-motion requires an endpoint-hold R01 staircase.
+#endif
+#if SERVO_R01_TEST_STAIRCASE_DIRECTION != 0 && \
+    (!SERVO_R01_EXPLICIT_ARM || !SERVO_R01_TEST_STAIRCASE || \
+     !SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT || \
+     (SERVO_R01_TEST_STAIRCASE_DIRECTION != 1 && \
+      SERVO_R01_TEST_STAIRCASE_DIRECTION != -1))
+#error Explicit staircase direction is only valid for armed endpoint-hold diagnostics.
 #endif
 #if SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION && \
     ((SERVO_R01_TEST_MOTION_CONFIRM_ADC < 1U) || \
@@ -5705,7 +5715,9 @@ int entry(void)
         }
         else
         {
-          int32_t direction = (SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ? -1 : 1;
+          int32_t direction = (SERVO_R01_TEST_STAIRCASE_DIRECTION != 0) ?
+              SERVO_R01_TEST_STAIRCASE_DIRECTION :
+              ((SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ? -1 : 1);
           int32_t pulse = (int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
                           (direction * (int32_t)stage * SERVO_R01_TEST_STEP_US);
           test_pulse_us = (uint16_t)pulse;
@@ -5714,7 +5726,9 @@ int entry(void)
             (elapsed_ms >= ramp_ms) &&
             (elapsed_ms < ramp_ms + SERVO_R01_TEST_STAIRCASE_HOLD_MS))
         {
-          int32_t direction = (SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ? -1 : 1;
+          int32_t direction = (SERVO_R01_TEST_STAIRCASE_DIRECTION != 0) ?
+              SERVO_R01_TEST_STAIRCASE_DIRECTION :
+              ((SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ? -1 : 1);
           test_pulse_us = (uint16_t)((int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
               (direction * (int32_t)SERVO_R01_TEST_STAIRCASE_RANGE_US));
         }
@@ -5869,10 +5883,11 @@ int entry(void)
               (SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION != 0U))
           {
             uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
+            int32_t endpoint_direction = (SERVO_R01_TEST_STAIRCASE_DIRECTION != 0) ?
+                SERVO_R01_TEST_STAIRCASE_DIRECTION :
+                ((SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ? -1 : 1);
             int32_t endpoint_pulse = (int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
-                ((SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ?
-                 -(int32_t)SERVO_R01_TEST_STAIRCASE_RANGE_US :
-                  (int32_t)SERVO_R01_TEST_STAIRCASE_RANGE_US);
+                endpoint_direction * (int32_t)SERVO_R01_TEST_STAIRCASE_RANGE_US;
             int32_t expected_direction =
                 (Servo_Control_MapPulseToAdc((uint16_t)endpoint_pulse) >
                  Servo_Control_MapPulseToAdc(SERVO_R01_TEST_ANCHOR_PULSE_US)) ? 1 : -1;

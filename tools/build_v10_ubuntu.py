@@ -81,7 +81,7 @@ def main():
     parser.add_argument('--r01-test-dwell-ms', type=int, default=1000,
                         help='time to hold each internal R01 pulse width before switching')
     parser.add_argument('--r01-staircase-range-us', type=int, default=50,
-                        help='total excursion of the cumulative staircase (normally 10..200 us; 1..200 for stop-on-motion characterization)')
+                        help='total excursion of the cumulative staircase (10..200 us normally; 1..200 for endpoint-hold or stop-on-motion characterization)')
     parser.add_argument('--r01-staircase-hold-ms', type=int, default=0,
                         help='hold at the staircase endpoint before returning (0..5000 ms)')
     parser.add_argument('--r01-direct-hold-ms', type=int, default=300,
@@ -96,6 +96,8 @@ def main():
                         help='armed cumulative positive staircase followed by return to 1500 after feedback confirmation')
     parser.add_argument('--r01-staircase-hold-endpoint', action='store_true',
                         help='coast at the cumulative endpoint after its hold instead of returning to 1500 us')
+    parser.add_argument('--r01-staircase-direction', choices=['toward-center', 'increasing', 'decreasing'],
+                        default='toward-center', help='armed endpoint-hold direction; default preserves legacy toward-1500 behavior')
     parser.add_argument('--r01-staircase-stop-on-motion', action='store_true',
                         help='for a descending backlash scan, coast after three fresh filtered samples confirm motion in the commanded ADC direction')
     parser.add_argument('--r01-motion-confirm-adc', type=int, default=1,
@@ -147,7 +149,7 @@ def main():
         parser.error('--r01-test-max-duty exceeds the selected R01 diagnostic range')
     if not 20 <= args.r01_test_dwell_ms <= 10000:
         parser.error('--r01-test-dwell-ms must be in 20..10000')
-    min_staircase_range_us = 1 if args.r01_staircase_stop_on_motion else 10
+    min_staircase_range_us = 1 if args.r01_staircase_hold_endpoint else 10
     if not min_staircase_range_us <= args.r01_staircase_range_us <= 200:
         parser.error(f'--r01-staircase-range-us must be in {min_staircase_range_us}..200 us')
     if not 0 <= args.r01_staircase_hold_ms <= 5000:
@@ -162,6 +164,9 @@ def main():
         parser.error('--r01-test-staircase requires --production-loop-r01-test and excludes --r01-center-return-test')
     if args.r01_staircase_hold_endpoint and not args.r01_test_staircase:
         parser.error('--r01-staircase-hold-endpoint requires --r01-test-staircase')
+    if args.r01_staircase_direction != 'toward-center' and not (
+            args.r01_test_staircase and args.r01_staircase_hold_endpoint and args.r01_explicit_arm):
+        parser.error('explicit staircase direction requires an explicitly armed endpoint-hold staircase')
     if args.r01_staircase_stop_on_motion and not (
             args.r01_test_staircase and args.r01_staircase_hold_endpoint):
         parser.error('--r01-staircase-stop-on-motion requires --r01-test-staircase and --r01-staircase-hold-endpoint')
@@ -175,7 +180,7 @@ def main():
         parser.error('--r01-micro-counterdrive-ms must be 0..8')
     if args.r01_micro_counterdrive_ms and not (
             args.production_loop_r01_test and
-            (args.r01_direct_micro_sensitivity or args.r01_staircase_stop_on_motion)):
+            (args.r01_direct_micro_sensitivity or args.r01_staircase_hold_endpoint)):
         parser.error('--r01-micro-counterdrive-ms requires an explicitly armed micro-step R01 diagnostic')
     if args.r01_lcd_only_test and not args.production_loop_r01_test:
         parser.error('--r01-lcd-only-test requires --production-loop-r01-test')
@@ -195,6 +200,11 @@ def main():
                                not args.r01_test_staircase and
                                not args.r01_direct_micro_sensitivity and
                                10 <= args.r01_test_step_us <= 100)
+    explicit_endpoint_micro_staircase = (args.r01_explicit_arm and
+                                          args.production_loop_r01_test and
+                                          args.r01_test_staircase and
+                                          args.r01_staircase_hold_endpoint and
+                                          1 <= args.r01_staircase_range_us <= 3)
     explicit_stop_on_motion_staircase = (args.r01_explicit_arm and
                                          args.production_loop_r01_test and
                                          args.r01_test_staircase and
@@ -202,7 +212,8 @@ def main():
                                          args.r01_staircase_stop_on_motion)
     explicit_diagnostic_duty_limit = 220 if (args.r01_direct_micro_sensitivity or
                                              explicit_bounded_direct or
-                                             explicit_stop_on_motion_staircase) else 150
+                                             explicit_stop_on_motion_staircase or
+                                             explicit_endpoint_micro_staircase) else 150
     if args.r01_explicit_arm and (not (args.internal_step_test or args.production_loop_r01_test) or (args.force_coast and not args.r01_lcd_only_test) or
                                   args.direction_probe or args.r04_ui_redraw_stress or
                                   args.adc_subsample_diagnostic or
@@ -215,7 +226,8 @@ def main():
         parser.error('--r01-direct-micro-sensitivity requires an explicitly armed production-loop direct test with a 1..8 us step')
     production_loop_duty_limit = 220 if (args.r01_direct_micro_sensitivity or
                                           explicit_bounded_direct or
-                                          explicit_stop_on_motion_staircase) else 150
+                                          explicit_stop_on_motion_staircase or
+                                          explicit_endpoint_micro_staircase) else 150
     if args.production_loop_r01_test and (args.r01_test_max_duty > production_loop_duty_limit or
             (args.r01_test_staircase and not 1 <= args.r01_test_step_us <= 50) or
             (not args.r01_test_staircase and not args.r01_direct_micro_sensitivity and not 10 <= args.r01_test_step_us <= 100) or
@@ -305,6 +317,10 @@ def main():
             flags.append('SERVO_R01_TEST_STAIRCASE=1')
         if args.r01_staircase_hold_endpoint:
             flags.append('SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT=1')
+        staircase_direction = {'toward-center': 0, 'increasing': 1, 'decreasing': -1}[
+            args.r01_staircase_direction]
+        if args.r01_test_staircase:
+            flags.append(f'SERVO_R01_TEST_STAIRCASE_DIRECTION={staircase_direction}')
         if args.r01_staircase_stop_on_motion:
             flags += ['SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION=1',
                       f'SERVO_R01_TEST_MOTION_CONFIRM_ADC={args.r01_motion_confirm_adc}U']
@@ -434,6 +450,8 @@ def main():
         raise SystemExit('Requested R01 direct-command limit is absent from the compiler command; candidate rejected')
     if args.r01_staircase_hold_endpoint and '-DSERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT=1' not in build_log:
         raise SystemExit('Requested R01 staircase endpoint hold is absent from the compiler command; candidate rejected')
+    if args.r01_test_staircase and f'-DSERVO_R01_TEST_STAIRCASE_DIRECTION={staircase_direction}' not in build_log:
+        raise SystemExit('Requested R01 staircase direction is absent from the compiler command; candidate rejected')
     if args.r01_staircase_stop_on_motion and '-DSERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION=1' not in build_log:
         raise SystemExit('Requested R01 staircase stop-on-motion is absent from the compiler command; candidate rejected')
     if args.r01_staircase_stop_on_motion and f'-DSERVO_R01_TEST_MOTION_CONFIRM_ADC={args.r01_motion_confirm_adc}U' not in build_log:
@@ -494,6 +512,7 @@ def main():
                   remote_build_cleaned=remote_build_cleaned,
                   built=True, flashed=False, hardware_stability_verified=False,
                   provenance='Reconstructed V9.6 behavior; not a byte-exact recovery of the original C source')
+    report['r01_staircase_direction'] = args.r01_staircase_direction
     (out / 'manifest.json').write_text(json.dumps(report, indent=2) + '\n')
     print((out / 'build.log').read_text()[-650:])
     print('Release saved:', out)

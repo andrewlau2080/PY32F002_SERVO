@@ -3,8 +3,8 @@
   "interpretation": {
     "backlash": "Direction-reversal take-up is logged independently and excluded from sensitivity. Start sensitivity only after continuous same-direction feedback confirms movement. R44-R46 had no reversals; R46 cumulative-3-us result was repeated twice after same-direction motion onset.",
     "isolated_raw_spikes": "Not counted as motion without direction-consistent filtered confirmation.",
-    "status": "R01 not passed.",
-    "r01_cumulative_vs_direct_3us": "Same-direction onset was established by R51 cumulative12. R52 direct -3 us repeated twice afterward and the second reached -3 filtered counts with motion-qualified pre-brake. R53 cumulative -1x3 then timed out at45ms with no motion; R54 repeated at a verified60ms micro window, had more PWM samples but still no motion. This indicates the cumulative input path is not equivalent to the direct microstep path yet. R01 remains incomplete; investigate stage timing/qualification and then test cumulative3 again, followed by 100-us endpoint equivalence."
+    "status": "R01 not passed. R66 cumulative +1us x3 and R67 direct +3us each produced same-direction movement, approximately +6..10 and +2..4 settled ADC counts respectively; adjacent starting anchors differ. R65 wrong-way test excluded. R01 still requires matched same-start cumulative/direct endpoint comparison, 100us equivalence, and remaining safety/feedback checks.",
+    "r01_cumulative_vs_direct_3us": "After fixing the diagnostic direction, R66 cumulative 1509->1512us settled +6..10 ADC and R67 direct 1509->1512us settled +2..4 ADC. Both were on the same confirmed direction and one adjacent interval apart, but did not start from the same feedback anchor; do not call this equivalence accepted. R65 original anchor1506 test went toward center and was excluded. The direction override and threshold/stop modes are diagnostic only."
   },
   "r30_same_direction_rearm": {
     "firmware": "R30, no reflash; explicit rearm of the same descending 3x1us staircase",
@@ -1163,5 +1163,316 @@
       3174
     ],
     "interpretation": "Cumulative +1 us x3 left a stable positive displacement after the 1-ms diagnostic counter-drive."
+  },
+  "r62_direct3_counterdrive2ms_trial1": {
+    "board_before_sha256": "8ce0ab873b70c99375dd84dc31353cc86a64100c87ab347489c09d42327d66d5",
+    "bin_bytes": 19060,
+    "bin_sha256": "b8b036fa5f4a47fb36d31ac736d0f33b52ba58ec2c992bad8cebffa074ceeb2e",
+    "flash_readback_sha256": "43e5ae8eb1c68f07b6cbed2acd070ac45301cd2391a41f6ac47fb09038a7483f",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "configuration": {
+      "direction": "same as post-reversal confirmed direction",
+      "step_us": 3,
+      "micro_counterdrive_ms": 2,
+      "duty_cap_permille": 220,
+      "position_guard_adc": 220,
+      "timeout_ms": 1000
+    },
+    "preflight": {
+      "core": "running",
+      "active": 0,
+      "duty": 0,
+      "filtered_feedback_range_adc": [
+        2359,
+        2360
+      ],
+      "vdd_mv_range": [
+        3160,
+        3166
+      ]
+    },
+    "nonzero_duty_samples": 24,
+    "peak_duty_permille": 220,
+    "forward_ticks": 233,
+    "reverse_brake_ticks": 74,
+    "pa6_pb0_mismatch_ticks": 0,
+    "pa1_pa2_mismatch_ticks": 0,
+    "post_action_immediate_raw_delta_adc": 6,
+    "post_action_immediate_filtered_delta_adc": 2,
+    "settled_samples": 12,
+    "settled_filtered_range_adc": [
+      2360,
+      2362
+    ],
+    "settled_net_delta_adc_range": [
+      0,
+      2
+    ],
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "Not a 3-count settled-motion pass."
+  },
+  "r62_direct3_counterdrive2ms_trial2": {
+    "same_firmware_repeat": true,
+    "step_us": 3,
+    "micro_counterdrive_ms": 2,
+    "nonzero_duty_samples": 16,
+    "peak_duty_permille": 220,
+    "forward_ticks": 363,
+    "reverse_brake_ticks": 147,
+    "pa6_pb0_mismatch_ticks": 0,
+    "pa1_pa2_mismatch_ticks": 0,
+    "post_action_immediate_raw_delta_adc": -1,
+    "post_action_max_raw_delta_adc": 5,
+    "post_action_max_filtered_displacement_adc": 1,
+    "settled_samples": 12,
+    "settled_raw_range_adc": [
+      2361,
+      2364
+    ],
+    "settled_filtered_range_adc": [
+      2361,
+      2363
+    ],
+    "settled_net_delta_adc_range": [
+      0,
+      1
+    ],
+    "vdd_mv_range": [
+      3156,
+      3166
+    ],
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "Repeat did not leave confirmed 3-count settled displacement."
+  },
+  "r01_counterdrive_comparison_r60_r62": "R60 at 1ms showed three settled single +3us increments of approximately +5..6, +1..4, +7..9 ADC; R61 cumulative +1us x3 settled +6..8. R62 at 2ms yielded +0..2 and +0..1 in two same-image direct +3us trials. This suggests braking duration affects small-step endpoint, but starting points and filtered thresholds require a controlled matched comparison before causal attribution.",
+  "r63_cumulative3_counterdrive2ms_trial1": {
+    "board_before_sha256": "43e5ae8eb1c68f07b6cbed2acd070ac45301cd2391a41f6ac47fb09038a7483f",
+    "bin_bytes": 19080,
+    "bin_sha256": "8429aa61c66c8c5ad5476e8a1b297fec593112214a563cb016fc0ab9c5343d0a",
+    "flash_readback_sha256": "65ea134265d5b9bea6ae29541ea0f4e25fa80626d886066a8b4a0fca91eb086c",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "configuration": {
+      "path": "cumulative staircase",
+      "anchor_us": 1500,
+      "step_us": 1,
+      "range_us": 3,
+      "counterdrive_override_ms": 2,
+      "stop_on_motion": true,
+      "duty_cap_permille": 220,
+      "position_guard_adc": 220,
+      "timeout_ms": 1000
+    },
+    "preflight_filtered_adc_range": [
+      2363,
+      2364
+    ],
+    "stage": 3,
+    "sweep_result": 8,
+    "motion_confirm_samples": 3,
+    "max_raw_displacement_adc": 15,
+    "max_filtered_displacement_adc": 4,
+    "forward_bridge_ticks": 279,
+    "reverse_bridge_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "settled_raw_adc_range": [
+      2369,
+      2376
+    ],
+    "settled_filtered_adc_range": [
+      2369,
+      2371
+    ],
+    "settled_filtered_net_displacement_adc_range": [
+      6,
+      8
+    ],
+    "interpretation": "This one cumulative +1us x3 trajectory left measurable same-direction settled displacement; not a repeatability or matched equivalence pass."
+  },
+  "r63_rearm_same_absolute_endpoint_not_independent_repeat": {
+    "same_image": true,
+    "compiled_endpoint_us": 1503,
+    "pretrial_filtered_adc": 2370,
+    "stage": 3,
+    "sweep_result": 7,
+    "motion_confirm_samples": 0,
+    "settled_filtered_adc_range": [
+      2366,
+      2371
+    ],
+    "interpretation": "The first run had already moved near the fixed 1503us absolute endpoint. Rearming repeated that endpoint; it did not request a fresh relative +3us move. Exclude this as an independent sensitivity repeat."
+  },
+  "r64_direct3_from1503_trial": {
+    "board_before_sha256": "65ea134265d5b9bea6ae29541ea0f4e25fa80626d886066a8b4a0fca91eb086c",
+    "bin_bytes": 19068,
+    "bin_sha256": "ff81bdd99cf6379c6bbb93d8659e8e47eea3760e30659956b3b0b98f4e7aca08",
+    "flash_readback_sha256": "a94976ca23fc3730a89910c9006407db54244239ba49d55bbf48744c2d936ee6",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "configuration": {
+      "path": "direct microstep",
+      "anchor_us": 1503,
+      "step_us": 3,
+      "endpoint_us": 1506,
+      "counterdrive_override_ms": 2,
+      "duty_cap_permille": 220,
+      "position_guard_adc": 220,
+      "timeout_ms": 1000
+    },
+    "preflight_filtered_adc_range": [
+      2365,
+      2367
+    ],
+    "nonzero_duty_samples": 24,
+    "peak_duty_permille": 220,
+    "forward_bridge_ticks": 233,
+    "reverse_brake_ticks": 74,
+    "pa6_pb0_mismatch_ticks": 0,
+    "pa1_pa2_mismatch_ticks": 0,
+    "settled_raw_adc_range": [
+      2371,
+      2374
+    ],
+    "settled_filtered_adc_range": [
+      2371,
+      2374
+    ],
+    "settled_net_displacement_adc_range": [
+      4,
+      7
+    ],
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "One direct +3us run left positive settled motion. Magnitude is close to the R63 cumulative trial but the starting anchor was different; not a matched equivalence pass."
+  },
+  "current_board": {
+    "image": "R67 explicit-arm direct microstep diagnostic",
+    "flash_readback_bytes": 20480,
+    "flash_readback_sha256": "50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b",
+    "core": "running",
+    "active": 0,
+    "duty": 0,
+    "filtered_feedback_adc_range_latest": [
+      2378,
+      2378
+    ]
+  },
+  "r65_wrong_direction_candidate_trial": {
+    "board_before_sha256": "a94976ca23fc3730a89910c9006407db54244239ba49d55bbf48744c2d936ee6",
+    "bin_bytes": 18876,
+    "bin_sha256": "68fe9f1dc09aa3e9a3373b55d5d1bad7bcfa8ebafe9aab067b24e997edf3f84d",
+    "configuration": {
+      "anchor_us": 1506,
+      "range_us": 3,
+      "legacy_direction": "toward center"
+    },
+    "actual_direction": "decreasing pulse toward 1503us; reverse bridge output",
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "Invalid for the intended same-direction test; excluded. No confirmed filtered motion."
+  },
+  "r65_dirplus_endpoint_tolerance_trial": {
+    "board_before_sha256": "dcfb6ae073535e19ea7191f57a733452e0011137f012e730bb0f822f51ce8ba2",
+    "bin_bytes": 18948,
+    "bin_sha256": "2939da41a8f2d86150876ceb894ed62a12d09e156c9675e332427c6c2ae8980d",
+    "flash_readback_sha256": "1d4c5a69d7013c7b3520e87b2acf0a8f680d96e8784169c885f4310a941b2cf5",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "configuration": {
+      "anchor_us": 1506,
+      "range_us": 3,
+      "direction": "increasing",
+      "endpoint_hold": true,
+      "stop_on_motion": false,
+      "counterdrive_ms": 2,
+      "duty_cap_permille": 220
+    },
+    "stage": 3,
+    "sweep_result": 6,
+    "motion_confirm_samples": 3,
+    "filtered_net_delta_adc": 1,
+    "raw_peak_delta_adc": 3,
+    "interpretation": "Endpoint reached under the 8-count endpoint tolerance with only 1 filtered ADC count of movement; not a sensitivity pass."
+  },
+  "r66_cumulative3_same_direction_confirmed": {
+    "board_before_sha256": "1d4c5a69d7013c7b3520e87b2acf0a8f680d96e8784169c885f4310a941b2cf5",
+    "bin_bytes": 19092,
+    "bin_sha256": "d6a21732fbf0acba8e581f2d4f37189615cf59e117324a80c909f1ff676b1b3b",
+    "flash_readback_sha256": "5962597e6d956d088db3d3b994af317f91806f7ff3dc5d4dafd25e10c1592eb7",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "configuration": {
+      "anchor_us": 1509,
+      "endpoint_us": 1512,
+      "step_us": 1,
+      "range_us": 3,
+      "direction": "increasing",
+      "stop_on_motion": true,
+      "motion_confirm_adc": 1,
+      "counterdrive_ms": 2,
+      "duty_cap_permille": 220,
+      "position_guard_adc": 220
+    },
+    "stage": 3,
+    "sweep_result": 8,
+    "motion_confirm_samples": 3,
+    "preflight_filtered_adc_range": [
+      2363,
+      2364
+    ],
+    "settled_filtered_adc_range": [
+      2370,
+      2373
+    ],
+    "settled_net_displacement_adc_range": [
+      6,
+      10
+    ],
+    "forward_ticks": 283,
+    "reverse_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "Cumulative +1us x3 produced confirmed same-direction feedback and settled motion. Not a same-start direct-step comparison."
+  },
+  "r67_direct3_same_direction_adjacent_interval": {
+    "board_before_sha256": "5962597e6d956d088db3d3b994af317f91806f7ff3dc5d4dafd25e10c1592eb7",
+    "bin_bytes": 19068,
+    "bin_sha256": "a69a1b8dcb16c7dd9729961af561f96d8ab3f6a226bd5ae186e50b4466297097",
+    "flash_readback_sha256": "50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b",
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "configuration": {
+      "anchor_us": 1509,
+      "endpoint_us": 1512,
+      "step_us": 3,
+      "counterdrive_ms": 2,
+      "duty_cap_permille": 220,
+      "position_guard_adc": 220
+    },
+    "preflight_filtered_adc_range": [
+      2374,
+      2376
+    ],
+    "action_max_filtered_displacement_adc": 6,
+    "action_max_raw_displacement_adc": 15,
+    "settled_filtered_adc_range": [
+      2378,
+      2378
+    ],
+    "settled_net_displacement_adc_range": [
+      2,
+      4
+    ],
+    "forward_ticks": 382,
+    "reverse_brake_ticks": 72,
+    "pa6_pb0_mismatch_ticks": 0,
+    "pa1_pa2_mismatch_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "interpretation": "Direct +3us produced positive same-direction feedback. Endpoint magnitude is close but not identical to adjacent R66 cumulative move; starting feedback anchors differ."
   }
 }

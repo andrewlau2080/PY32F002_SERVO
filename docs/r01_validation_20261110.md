@@ -1,5 +1,31 @@
 # R01 输入范围与灵敏度验证记录
 
+## 2026-12-03 R62同方向+3µs、2ms诊断反刹复测
+
+- **下载前核对与镜像**：下载前整片备份SHA256=`8ce0ab873b70c99375dd84dc31353cc86a64100c87ab347489c09d42327d66d5`，与R60B记录一致。R62为TSSOP20显式arm诊断构建，单次+3µs、反刹限2ms、占空上限220‰、±220 ADC位置保护、动作超时1s；产品默认未改。BIN 19,060B SHA256=`b8b036fa5f4a47fb36d31ac736d0f33b52ba58ec2c992bad8cebffa074ceeb2e`。使用2MHz under-reset下载。写后整片20,480B SHA256=`43e5ae8eb1c68f07b6cbed2acd070ac45301cd2391a41f6ac47fb09038a7483f`，应用逐字节匹配BIN、尾384B与下载前一致、核心Running。
+- **动作前基线**：6帧只读；core Running，active=0、duty=0，filtered约2359–2360，VDD 3160–3166mV。随后同方向单次+3µs；动作自行结束后active=0、duty=0。正桥PA6/PB0计数233且一致，反桥PA1/PA2计数74且一致，峰值duty 220‰。动作后即时raw相对锚点约+6，filtered约+2；随后12帧/约15.5秒停稳filtered=2360–2362、相对起始仅约0–2 count。
+- **同镜像同方向重复**：再触发一次+3µs，驱动期正桥累计363 tick、反刹147 tick，四路成对计数一致；峰值220‰。动作后6帧filtered约2362–2364，raw约2363–2366；12帧/约15.5秒后filtered=2361–2363，最终净变化约0–1 count。两次停稳结果均未达到可确认的3-count反馈位移；VDD范围3152–3170mV。孤立raw偏移未作为通过证据。
+- **结论与后续**：2ms反刹设置没有重复留下稳定+3µs位移；与R60的1ms诊断结果相比，较长反刹可能抵消微小行程，但同一镜像配对、同起点随机化对照仍未完成，不能断言纯因果。反向消隙继续独立记录；R56约+11µs的操作性反向确认仍不纳入灵敏度位移。R01未通过。板当前为R62、core Running、active=0、duty=0；接下来先把R60/R61/R62的桥计数、稳态终点和阈值定义并列核对，设计同一运动起点的受限1ms/2ms配对，再做累计3µs与单次3µs稳定终点比较。之后才推进累计100µs与直接100µs等效性；端点不测。
+- 证据：`build/board_readback/20261203_r60_before_r62/`、`build/board_readback/20261203_r62_postflash/`、候选release `build/releases/V10.6_R01_POST_REVERSAL_DIRECT3_COUNTERDRIVE2MS_R62_20261203/`、汇总 `firmware/evidence/r01_r30_r32_deadzone_sensitivity_20261203/summary.json`。
+
+## 2026-12-03 R63累计+3µs与R64后续单步+3µs
+
+- **R63构建/下载**：在R62基础上改为累计+1µs×3阶梯，动作占空上限220‰、位置保护±220 ADC、总时限1s，显式arm；BIN 19,080B SHA256=`8429aa61c66c8c5ad5476e8a1b297fec593112214a563cb016fc0ab9c5343d0a`。下载前R62整片SHA256=`43e5ae8eb1c68f07b6cbed2acd070ac45301cd2391a41f6ac47fb09038a7483f`；2MHz under-reset后整片SHA256=`65ea134265d5b9bea6ae29541ea0f4e25fa80626d886066a8b4a0fca91eb086c`，应用匹配、尾384B保持、core Running。动作前filtered约2363–2364，active=0/duty=0。
+- **R63首次累计动作**：stage3、结果8（3个连续反馈样本确认运动），峰值raw偏移约+15、滤波约+4；正桥279 tick，反桥0 tick。停稳12帧后raw=2369–2376、filtered=2369–2371，相对起始约+6至+8 ADC。证明这一轮累计路径留下了方向一致的位置变化，但不是重复性通过。
+- **R63再次arm判读更正**：再次arm时固件仍用固定绝对终点1503µs，而反馈已到该终点附近；该次不是“从新锚点再加3µs”。它以stage3、结果7（终点窗口内未达到确认条件）结束，未产生新的稳定行程。此记录不得被当成独立重复试验，也不得据此判累计路径重复性失败。
+- **R64同方向单步动作**：为避开固定绝对终点误读，改以1503µs作新基准，单次+3µs至1506µs；反刹诊断设置2ms、其余限幅与R62/R63相同。R63下载前整片SHA256=`65ea134265d5b9bea6ae29541ea0f4e25fa80626d886066a8b4a0fca91eb086c`；R64 BIN 19,068B SHA256=`ff81bdd99cf6379c6bbb93d8659e8e47eea3760e30659956b3b0b98f4e7aca08`。under-reset写后整片SHA256=`a94976ca23fc3730a89910c9006407db54244239ba49d55bbf48744c2d936ee6`，应用匹配、尾384B保持、core Running。正桥233 tick、反刹74 tick，四个对应MCU脚计数无差异；峰值220‰。停稳12帧反馈raw约2371–2374、filtered约2371–2374；动作前filtered约2365–2367，稳态净变化约+4至+7 ADC。未触及位置保护，active=0、duty=0。
+- **当前判定**：R63累计1µs×3（1500→1503µs）停稳约+6至+8 ADC；R64单次+3µs（1503→1506µs）停稳约+4至+7 ADC，方向与量级一致，支持累计与单步响应没有明显数量级差异。但两次起始反馈不同、命令基准分别为1500和1503µs，也未做同一基准下的累计/直接成对复测，不能据此验收“累计100µs≈直接100µs”或宣告R01通过。
+- **接续动作**：需先用同一绝对目标完成反向回位，并按用户规则把反向死区与实际反馈确认分开；新方向反馈确认后重设锚点，再用同一基准分别执行累计1µs×3及直接+3µs，等待停稳后比较终点。固定目标已经到位时不可把再次arm当成新的一次步进。当前板R64，core Running、active=0、duty=0。证据及读回：`build/board_readback/20261203_r62_before_r63/`、`r63_postflash/`、`r63_before_r64/`、`r64_postflash/`；候选归档对应release目录；汇总在`firmware/evidence/r01_r30_r32_deadzone_sensitivity_20261203/summary.json`。
+
+## 2026-12-03 阶梯方向修正与R66/R67同方向响应
+
+- **R65配置错误及现场状态**：R65原构建把1506µs基准按旧逻辑解释为向1500µs回走；它实际发了反向桥输出，非计划的同方向累计测试。动作后active=0、duty=0，filtered方向位移未确认；不纳入R01灵敏度结果。根因是测试器只支持“高于1500就回中、低于1500就远离中位”的隐含方向规则，不能在已消隙的一侧继续累计。
+- **诊断工具修正**：仅对显式arm的endpoint-hold staircase新增`--r01-staircase-direction increasing|decreasing`，保留默认`toward-center`旧行为；停止动作所用的预期反馈方向也按同一配置计算。endpoint-hold阶梯允许1–3µs小范围，且只对1–3µs显式诊断开放220‰上限；产品默认控制未改。修改`Makefile`、`src/app_entry.c`、`tools/build_v10_ubuntu.py`。
+- **R65方向显式版**：Ubuntu构建通过，明确`increasing`方向、1506→1509µs、累计+1µs×3、endpoint hold、反刹2ms。下载前R65整片SHA=`dcfb6ae073535e19ea7191f57a733452e0011137f012e730bb0f822f51ce8ba2`；under-reset后整片SHA=`1d4c5a69d7013c7b3520e87b2acf0a8f680d96e8784169c885f4310a941b2cf5`，18,948B应用匹配BIN、尾384B保持、core Running。一次端点保持结果6，滤波净变化约+1 ADC、raw约+3；未满足3-count稳定运动，不能通过。
+- **R66累计确认运动**：改为累计+1µs×3、基准1509→1512µs、显式increasing、stop-on-motion每个新鲜滤波样本要求同向≥1 ADC并连续3次确认；占空220‰、位置保护±220 ADC、反刹诊断2ms。R65方向显式版整片=`1d4c5a69d7013c7b3520e87b2acf0a8f680d96e8784169c885f4310a941b2cf5`；R66 under-reset后整片=`5962597e6d956d088db3d3b994af317f91806f7ff3dc5d4dafd25e10c1592eb7`，应用匹配、尾384B保持。基线filtered 2363–2364；触发后stage3/result8，3次方向确认，正桥283 tick、反桥0。停稳12帧filtered=2370–2373，净变化约+6至+10 ADC；active=0、duty=0。
+- **R67直接+3µs**：同方向基准1509→1512µs单次命令，其他保护/2ms诊断反刹相同。R66整片备份=`5962597e6d956d088db3d3b994af317f91806f7ff3dc5d4dafd25e10c1592eb7`；R67 under-reset后整片=`50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b`，19,068B应用匹配、尾384B保持。动作期滤波确认位移+6、raw峰值+15；正桥382 tick、反刹72 tick；停稳12帧反馈约2377–2379，较动作前约+2至+5 ADC，active=0、duty=0。
+- **当前结论和接续**：同方向相邻位置下，R66累计+3µs停稳约+6至+10，R67直接+3µs停稳约+2至+5 ADC；二者均证实该方向有动作，终点差仍明显且起点不是同一反馈值，不能验收累计/单次等效。R65错误方向测试已排除；当前板R67、core Running、active=0、duty=0。下一步先对比动作期确认阈值、raw与filtered停后漂移、R66/R67桥计数和实际目标误差，找出差距来自滤波/制动/终点容差哪一环，再做同一已消隙起点成对测试；R01整体未通过。证据与完整读回位于`build/board_readback/20261203_r65dirplus_before_r66/`、`r66_postflash/`、`r66_before_r67/`、`r67_postflash/`和对应候选release。
+
 日期：2026-11-10  
 对象：已下载的 `P50 V10.5` LCDM 开发板固件及未下载的 `V10.6 candidate07` 源码  
 结论：**R01 未完成。已修正一个过冲 HOLD 重置静态修正计数的软件缺陷；1–2 µs 微步响应、真实端点、角度、方向和失联/恢复仍需实测。**
