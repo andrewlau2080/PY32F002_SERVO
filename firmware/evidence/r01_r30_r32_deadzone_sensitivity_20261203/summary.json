@@ -960,5 +960,208 @@
     "full_readback_bytes": 20480,
     "core_running": true,
     "interpretation": "100 ms per staircase stage and the 60 ms micro window did not produce a 3-count motion confirmation. This is same-direction sensitivity characterization, not a mechanical reversal dead-zone measurement. Bridge counter-drive ticks do not establish mechanical backlash."
+  },
+  "r56_reversal_deadzone_scan": {
+    "bin_sha256": "5186a1549596e87cb41c07d53f951e2cd56d9e0f04df89a64280def64f28502f",
+    "flash_readback_sha256": "c00e0d5bf5c986c7d77057bc9fd5100a8a763a7dc069a08620fb3eee31a4fab5",
+    "flash_bytes": 20480,
+    "application_matches_bin": true,
+    "tail_384_bytes_preserved": true,
+    "build_log_verified": {
+      "anchor_us": 1500,
+      "step_us": 1,
+      "range_us": 20,
+      "dwell_ms": 100,
+      "motion_confirm_adc": 3,
+      "micro_window_ms": 60,
+      "duty_cap_permille": 220,
+      "position_limit_adc": 220,
+      "timeout_ms": 4000,
+      "reverse_pause_ms": 4
+    },
+    "direction": "reversed command from prior confirmed decreasing-ADC motion; positive ADC feedback expected",
+    "anchor_input_us": 1500,
+    "sweep_stage_at_confirm": 11,
+    "command_us_at_confirm": 1511,
+    "cumulative_reversal_command_us": 11,
+    "sweep_result": 8,
+    "confirm_samples": 3,
+    "baseline_raw_adc": 2321,
+    "filtered_delta_at_confirm_adc": 5,
+    "raw_delta_at_confirm_adc": 13,
+    "peak_raw_delta_adc": 13,
+    "duty_abs_max_permille": 220,
+    "nonzero_pwm_control_samples": 584,
+    "forward_bridge_ticks": 2976,
+    "pa6_high_ticks": 2976,
+    "pb0_high_ticks": 2976,
+    "forward_pad_mismatch_ticks": 0,
+    "reverse_bridge_ticks": 0,
+    "active_end": 0,
+    "duty_end": 0,
+    "coast_settled_readonly_frames": 12,
+    "coast_readonly_duration_s": 14.338,
+    "postcoast_raw_feedback_range": [
+      2335,
+      2338
+    ],
+    "postcoast_filtered_feedback_range": [
+      2336,
+      2337
+    ],
+    "postcoast_filtered_delta_from_pre_reversal_anchor": [
+      15,
+      16
+    ],
+    "vdd_mv_range": [
+      3166,
+      3180
+    ],
+    "core_running": true,
+    "interpretation": "R56 confirmed feedback in the opposite direction by cumulative +11 us at stage 11 and coasted. This is an operational upper bound to detectable reversal take-up under this setup, not a pure gear backlash measurement: ADC/filter confirmation and coast drift add latency/displacement. Use settled feedback near 2336 and pulse anchor 1511 us for post-dead-zone sensitivity comparison."
+  },
+  "r57_cumulative3_default_brake": {
+    "bin_sha256": "7a9616064b8d5dbcda2c546b65e446c5f33b560d9ef4cbe877b063f96e8f844f",
+    "readback_sha256": "f0ca6e66abbe283b33702ffedbc2eda6d39f254cd21e00f5fb999c34858dc508",
+    "app_match": true,
+    "tail384_preserved": true,
+    "stage": 3,
+    "result": 8,
+    "confirm_samples": 3,
+    "anchor_adc": 2337,
+    "filtered_delta_at_confirm": 5,
+    "postcoast_filtered_range": [
+      2337,
+      2339
+    ],
+    "postcoast_frames": 12,
+    "postcoast_seconds": 14.4,
+    "interpretation": "The 3-count trigger fired, but settled displacement was only 0..2 counts after the default brake."
+  },
+  "r58_direct3_default_brake": {
+    "bin_sha256": "620de0b452bc9ef91e7a9439024395afe4102cba55a8d6aa1b841f57e4bc7d62",
+    "readback_sha256": "123db5e521825d382ad63d628d413008d73c60431bfd1fba73a403c98104133f",
+    "app_match": true,
+    "tail384_preserved": true,
+    "fine_exit": 5,
+    "filtered_max_anchor_displacement": 2,
+    "raw_max_anchor_displacement": 7,
+    "forward_ticks": 184,
+    "reverse_ticks": 95,
+    "postcoast_filtered_range": [
+      2337,
+      2339
+    ],
+    "interpretation": "Single +3 us did not leave a clear stable displacement with the default counter-drive."
+  },
+  "r59_direct10_default_brake": {
+    "bin_sha256": "5fec959d933ccb1ca5a5f4a4c339babfe3a9aef6b9f25e8e145eb67a6a5b0c9b",
+    "readback_sha256": "6290983abfbd313a9424c6b471fa4736770fd5e62e7fda9518430dfc7daf06f5",
+    "app_match": true,
+    "tail384_preserved": true,
+    "filtered_peak_displacement": 33,
+    "raw_peak_displacement": 105,
+    "forward_ticks": 359,
+    "reverse_ticks": 53,
+    "postcoast_filtered_range": [
+      2339,
+      2340
+    ],
+    "anchor_adc": 2338,
+    "interpretation": "A transient move occurred, but the settled displacement was only 1..2 counts; do not count the peak as final travel."
+  },
+  "r60_direct3_counterdrive1ms_trial1": {
+    "bin_sha256": "382c38aa1fc60e5e3a40cd67c3759f9c4184d075959d38c95978374420fa45bd",
+    "readback_sha256": "8ce0ab873b70c99375dd84dc31353cc86a64100c87ab347489c09d42327d66d5",
+    "app_match": true,
+    "tail384_preserved": true,
+    "counterdrive_override_ms": 1,
+    "anchor_adc": 2340,
+    "postcoast_delta_adc": [
+      5,
+      6
+    ],
+    "forward_ticks": 333,
+    "reverse_ticks": 62,
+    "duty_cap_permille": 220,
+    "position_limit_adc": 220,
+    "interpretation": "One clear settled +3-us movement after reducing diagnostic counter-drive to 1 ms."
+  },
+  "r60_direct3_counterdrive1ms_trial2": {
+    "readback_sha256": "8ce0ab873b70c99375dd84dc31353cc86a64100c87ab347489c09d42327d66d5",
+    "counterdrive_override_ms": 1,
+    "pretrial_filtered_anchor_adc": 2352,
+    "postcoast_filtered_range": [
+      2353,
+      2356
+    ],
+    "postcoast_delta_adc": [
+      1,
+      4
+    ],
+    "forward_ticks": 328,
+    "reverse_ticks": 61,
+    "interpretation": "Small positive settled movement, near the ADC noise/stop tolerance; not a standalone pass."
+  },
+  "r60_direct3_counterdrive1ms_trial3": {
+    "readback_sha256": "8ce0ab873b70c99375dd84dc31353cc86a64100c87ab347489c09d42327d66d5",
+    "counterdrive_override_ms": 1,
+    "anchor_adc": 2355,
+    "active_signed_displacement_adc": 3,
+    "postcoast_filtered_range": [
+      2362,
+      2364
+    ],
+    "postcoast_delta_adc": [
+      7,
+      9
+    ],
+    "forward_ticks": 332,
+    "reverse_ticks": 62,
+    "paired_trace": {
+      "samples": 46,
+      "raw_range": [
+        2351,
+        2357
+      ],
+      "filtered_range": [
+        2354,
+        2355
+      ],
+      "vdd_mv_range": [
+        3160,
+        3176
+      ],
+      "raw_vdd_correlation": -0.062,
+      "filtered_vdd_correlation": -0.449
+    },
+    "interpretation": "Positive settled movement repeated; post-coast travel exceeded active-window displacement. Short paired trace does not prove VDD immunity."
+  },
+  "r61_cumulative3_counterdrive1ms": {
+    "bin_sha256": "d43284d16f52c0eabc9f7b2788502a787b8c8cdb140e4bb72fab47487361a742",
+    "readback_sha256": "e8ea731ca8710b65a243a7e50ecb5c58210dfe4c0bde2dd3f0bfe6696b48e42f",
+    "app_match": true,
+    "tail384_preserved": true,
+    "counterdrive_override_ms": 1,
+    "anchor_adc": 2347,
+    "stage": 3,
+    "result": 8,
+    "confirm_samples": 3,
+    "postcoast_filtered_range": [
+      2353,
+      2355
+    ],
+    "postcoast_delta_adc": [
+      6,
+      8
+    ],
+    "postcoast_frames": 12,
+    "forward_ticks": 184,
+    "reverse_ticks": 41,
+    "vdd_mv_range": [
+      3154,
+      3174
+    ],
+    "interpretation": "Cumulative +1 us x3 left a stable positive displacement after the 1-ms diagnostic counter-drive."
   }
 }

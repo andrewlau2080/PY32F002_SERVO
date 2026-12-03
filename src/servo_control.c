@@ -16,6 +16,9 @@
 #ifndef SERVO_R01_TEST_STAIRCASE_MICRO_60MS
 #define SERVO_R01_TEST_STAIRCASE_MICRO_60MS 0
 #endif
+#ifndef SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS
+#define SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS 0U
+#endif
 #ifndef SERVO_R01_CENTER_RETURN_TEST
 #define SERVO_R01_CENTER_RETURN_TEST 0
 #endif
@@ -39,6 +42,9 @@
 #endif
 #if SERVO_R01_TEST_POSITION_LIMIT_ADC == 0U || SERVO_R01_TEST_POSITION_LIMIT_ADC > 300U
 #error R01 test displacement limit must be 1..300 ADC counts
+#endif
+#if SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS > 8U
+#error R01 diagnostic micro counter-drive override must be 0..8 ms
 #endif
 #include "servo_stability_timer.h"
 #include "py32f0xx_hal.h"
@@ -979,6 +985,9 @@ void Servo_Control_Update1ms(void)
     uint16_t micro_counterdrive_ms =
         R01BreakawayPulse_GetCounterDriveMsForDirection(
             (uint16_t)target_distance, s_r01_micro_direction);
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS > 0U
+    micro_counterdrive_ms = SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS;
+#endif
     uint32_t brake_window_ms = (uint32_t)micro_reverse_pause_ms +
                                micro_counterdrive_ms + 4U;
     if (brake_elapsed_ms >= brake_window_ms)
