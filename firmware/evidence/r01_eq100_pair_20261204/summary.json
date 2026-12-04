@@ -7,9 +7,9 @@
     "probe_detected": true,
     "reported_error": "No available debug probes are connected",
     "flash_performed": true,
-    "board_readback_today": false,
-    "last_verified_board": "R72",
-    "last_verified_full_flash_sha256": "fd8b5c6e60ae39625b2a02afae9c6fba23353a50ecb62ee02f61d7ca2a8bd409",
+    "board_readback_today": true,
+    "last_verified_board": "R73",
+    "last_verified_full_flash_sha256": "adea599b183faa4fc9c49d109b1359b7cf17ef7062004361e3671b5e8fc1c441",
     "last_known_runtime": {
       "core": "running",
       "active": 0,
@@ -33,8 +33,8 @@
       "core": "running",
       "active": 0,
       "duty": 0,
-      "r01_motion_lock": 1,
-      "r01_motion_lock_reason": 2
+      "r01_motion_lock": 0,
+      "r01_motion_lock_reason": 0
     }
   },
   "diagnostic_code_change": {
@@ -84,7 +84,7 @@
     "expected_active_duration_ms": 3220,
     "hard_timeout_ms": 5000
   },
-  "acceptance": "R01 remains not passed. Direct +100us moved +146 filtered ADC with about 1-count endpoint error. R71 reached cumulative +100us but stopped about 20 counts short after a 200ms hold. R72 raw guard latched at +57us (filtered +164, raw +234); 11.7s coast observation stabilized near +51 ADC from anchor, about 113 counts below lock feedback. This supports post-lock rollback/coast but is not independently confirmed. Current board R72 is running, active=0, duty=0, lock reason=2. No more motion test until the lock snapshot/post-lock feedback discrepancy is explained.",
+  "acceptance": "R01 remains not passed. R73 reached cumulative +100us without the R72 early raw lock, but ended result=7 (endpoint miss), with target 2550, stable feedback about 2534-2535 and error about 15 ADC. Its +130 filtered displacement is 16 ADC below the direct R68B +146 result; starting baselines differ (R73 2405 vs R68B 2386), so equivalence is not established. Current R73 board is running, active=0, actual duty=0, and motion lock is clear. Need improve endpoint settling/control and then repeat a same-start comparison; 1-3us sensitivity and 0-1 ADC stable stop remain open.",
   "board_tests": {
     "R68B_first_arm_invalid": {
       "reason": "The arm-only invocation omitted --r01-step-us 100; default zero overrode the compiled step.",
@@ -291,6 +291,53 @@
         "difference_from_lock_filtered_snapshot_adc_approx": 113,
         "interpretation": "Stable raw/filtered agreement after a large transient backshift supports physical feedback rollback/coast as a hypothesis; no independent angle or pin waveform measurement, so cause is not proven."
       }
+    },
+    "R73_raw_guard_filtered_near_limit_cumulative_100us": {
+      "bin_bytes": 20048,
+      "bin_sha256": "7ceb664fb157eaffb5a1c6c6c8428e63a5ee6ccafafdba27ca1ed14d74d74861",
+      "full_flash_sha256": "adea599b183faa4fc9c49d109b1359b7cf17ef7062004361e3671b5e8fc1c441",
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "configuration": {
+        "anchor_us": 1512,
+        "endpoint_us": 1612,
+        "cumulative_steps": 100,
+        "step_us": 1,
+        "prehold_ms": 1000,
+        "endpoint_hold_ms": 1200,
+        "max_duty_permille": 150,
+        "position_guard_adc": 220,
+        "raw_guard_filter_margin_adc": 32
+      },
+      "stage_at_end": 100,
+      "result": 7,
+      "anchor_filtered_adc": 2405,
+      "stable_feedback_adc": 2534,
+      "status_feedback_adc": 2535,
+      "target_adc": 2550,
+      "endpoint_error_adc": 15,
+      "net_filtered_displacement_adc": 130,
+      "raw_displacement_adc": 134,
+      "peak_filtered_displacement_adc": 148,
+      "peak_raw_displacement_adc": 208,
+      "vdd_mv_range": [
+        3188,
+        3218
+      ],
+      "max_abs_duty_permille": 150,
+      "nonzero_duty_control_samples": 2723,
+      "forward_pa6_pb0_ticks": [
+        14477,
+        14477
+      ],
+      "reverse_pa1_pa2_ticks": [
+        537,
+        537
+      ],
+      "final_active": 0,
+      "final_bridge_duty": 0,
+      "core": "running",
+      "judgement": "The raw guard no longer terminates at stage 57; full cumulative 100us ran within the unchanged filtered +/-220 ADC hard limit and auto-coasted. Endpoint miss (15 ADC) means R01 is not passed. No external pin waveform or independent angle measurement."
     }
   },
   "tool_fix": {

@@ -1,5 +1,15 @@
 # R01 输入范围与灵敏度验证记录
 
+## 2026-12-04 R72 raw保护定位与R73候选
+
+- 用户接好仿真器后，Ubuntu识别到同一DAPLink UID。板上全片只读备份SHA256仍为`fd8b5c6e60ae39625b2a02afae9c6fba23353a50ecb62ee02f61d7ca2a8bd409`，与R72记录一致，核心运行；本次只读，没有触发电机。
+- R72锁存时滤波位移+164 ADC、raw位移+234 ADC，测试限值±220；raw两次新采样越限先于滤波硬限触发。随后coast稳定在约+51 ADC，锁存快照与稳态反馈相差约110 ADC。证据指向raw ADC受驱动期间短时偏高并过早截断累计行程的可能性，但尚未排除短时反馈/机械回退。
+- `src/servo_control.c`新增诊断编译阈值`SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC`，默认32 ADC。raw双样本保护只有在滤波位移已到“位置硬限前32 ADC”时才生效；独立滤波硬限仍为±220 ADC，其他产品默认路径不变。该修正针对R72过早raw锁存，不代表已证明根因。
+- R73 Ubuntu候选构建通过：`build/releases/V10.6_R01_RAW_GUARD_FILTER_NEAR_LIMIT_G150_R73_20261204/`；BIN 20,048B，SHA256=`7ceb664fb157eaffb5a1c6c6c8428e63a5ee6ccafafdba27ca1ed14d74d74861`；ELF SHA256=`cc667b098f2dca12c3b34be36f1e23852270d18a940f60d5f782f27e0541e745`。此前该候选已下载并完成实测，不再是未下载状态。
+- R73下载前整片备份为R72，SHA256=`fd8b5c6e60ae39625b2a02afae9c6fba23353a50ecb62ee02f61d7ca2a8bd409`；under-reset下载后读回整片SHA256=`adea599b183faa4fc9c49d109b1359b7cf17ef7062004361e3671b5e8fc1c441`，20,048B应用逐字节匹配BIN，尾384B保持。只读静态检查核心Running、active=0、duty=0，反馈约2405–2406 ADC，VDD约3195–3209mV。
+- R73在相同150‰、±220 ADC硬限、1µs×100、1512→1612µs、基准保持1000ms及端点保持1200ms条件下完整到stage100，没有再发生R72的stage57 raw提前锁存。最终filtered位移+130 ADC，raw位移+134、峰值raw+208、峰值filtered+148；目标2550、停止时反馈约2535、误差约15 ADC，`result=7`（endpoint miss），自动结束后active=0、实际桥占空0。PA6/PB0软件计数各14477、PA1/PA2各537且成对一致；这不是外部引脚波形证据。与R68B单步+100µs的+146 ADC相比差16 ADC，且起点2405 vs 2386不同，不能算同起点等效通过。
+- **当前判定**：R01仍未通过。raw过早保护的具体阻断已通过R73实板复测消除，但±220 ADC硬限内的累计行程未能达到终点容差（约15 ADC误差）；还需改进终点控制/制动与残差补偿，再用同一起点比较累计和单步，并完成1–3µs方向灵敏度及0–1 ADC稳定停点验收。当前板R73核心Running、active=0、实际duty=0；完整数据见`firmware/evidence/r01_eq100_pair_20261204/summary.json`。
+
 ## 2026-12-04 实板100µs直达与累计对照
 
 - **仿真器恢复及当前镜像**：11:13 Ubuntu重新看到DAPLink。先读回全片20,480B，原R67 SHA256=`50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b`。今天各次下载均使用2MHz under-reset；未用attach写入。R68B直接候选读回整片SHA=`004d9ef5633f3d17a2b4c4e429e784acced4c390dc3e086d3c8805203f70ca07`，应用19,124B与BIN匹配、尾384B保持。R69C累计候选整片SHA=`4fbadb0558cb467f2b05839bb51b961b583c0791d47d66819a3c2020761e66ac`，应用19,020B匹配、尾384B保持。R70累计修正版当前板整片SHA=`ade1b522044dd043993275c3be9eb06b62d0320656a7a808c9fd32daf6b2441f`，应用19,020B匹配、尾384B保持，核心Running、active=0、duty=0。三个版本字符串仍显示`P50 V10.6R13LCD`，须以整片/应用哈希识别镜像，不能用字符串当候选名。

@@ -28,6 +28,9 @@
 #ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
 #define SERVO_R01_TEST_POSITION_LIMIT_ADC 16U
 #endif
+#ifndef SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC
+#define SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC 32U
+#endif
 #ifndef SERVO_R01_TEST_ANCHOR_PULSE_US
 #define SERVO_R01_TEST_ANCHOR_PULSE_US 1500U
 #endif
@@ -691,7 +694,15 @@ void Servo_Control_Update1ms(void)
         s_r01_prod_raw_guard_samples = 0U;
       }
     }
-    if (s_r01_prod_raw_guard_samples >= 2U)
+    uint32_t raw_guard_filter_threshold =
+        (SERVO_R01_TEST_POSITION_LIMIT_ADC >
+         SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) ?
+        (SERVO_R01_TEST_POSITION_LIMIT_ADC -
+         SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) :
+        SERVO_R01_TEST_POSITION_LIMIT_ADC;
+    if (s_r01_prod_raw_guard_samples >= 2U &&
+        (uint32_t)(displacement < 0 ? -displacement : displacement) >=
+            raw_guard_filter_threshold)
     {
       /* Ignore one isolated raw ADC spike; filtered displacement remains an
        * immediate independent guard. Require two distinct raw conversions. */
