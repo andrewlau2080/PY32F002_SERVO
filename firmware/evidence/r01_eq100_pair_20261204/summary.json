@@ -8,12 +8,13 @@
     "reported_error": "No available debug probes are connected",
     "flash_performed": true,
     "board_readback_today": true,
-    "last_verified_board": "R75B",
-    "last_verified_full_flash_sha256": "16209186db76a6a5f70112a337b9d52a4835fc47f6633edbfe5bd987e87990ee",
+    "last_verified_board": "R76",
+    "last_verified_full_flash_sha256": "827bd701228984cb70ac0023c633d492c912c4b12dae3daecbea43f8c70e3880",
     "last_known_runtime": {
       "core": "running",
       "active": 0,
-      "duty": 0
+      "duty": 0,
+      "feedback_adc": 2552
     },
     "checks_today": [
       {
@@ -33,6 +34,12 @@
       "core": "running",
       "active": 0,
       "duty": 0,
+      "feedback_adc_range": [
+        2551,
+        2553
+      ],
+      "r01_sweep_stage": 100,
+      "r01_sweep_result": 7,
       "r01_motion_lock": 0,
       "r01_motion_lock_reason": 0
     }
@@ -84,7 +91,7 @@
     "expected_active_duration_ms": 3220,
     "hard_timeout_ms": 5000
   },
-  "acceptance": "R01 remains not passed. R73 reached cumulative +100us without the R72 early raw lock, but ended result=7 (endpoint miss), with target 2550, feedback about 2535 and error about 15 ADC. R74C started from the R73 endpoint near ADC2534 instead of returning to R73's original baseline near ADC2405, then commanded another +100us. Its +13 filtered ADC displacement (peak +19) and final snapshot error 132 ADC are therefore not a valid same-start repeat and may reflect increased mechanical travel/load. Each run's +/-220 guard was relative to its newly seeded anchor and did not cap cross-run accumulated motion. Current R75B board is running, active=0, actual duty=0, and motion lock is clear; its fixed absolute anchor is 2405 ADC with a +/-212 hard limit and SWD arm tolerance +/-8. Arm was refused at feedback2552 before request write. Do not drive until the mechanism is at a confirmed safe baseline.",
+  "acceptance": "R01 remains not passed. R73 reached cumulative +100us without the R72 early raw lock, but ended result=7 (endpoint miss), with target 2550, feedback about 2535 and error about 15 ADC. R74C started from the R73 endpoint near ADC2534 instead of returning to R73's original baseline near ADC2405, then commanded another +100us. Its +13 filtered ADC displacement (peak +19) and final snapshot error 132 ADC are therefore not a valid same-start repeat and may reflect increased mechanical travel/load. Each run's +/-220 guard was relative to its newly seeded anchor and did not cap cross-run accumulated motion. R75B added fixed absolute anchor 2405 +/-212 and arm tolerance +/-8; it refused to arm at feedback2552. R76 attempted a guarded 100-step decreasing return, but ended stage100/result7 with feedback unchanged near2552 (filtered max displacement -1, raw max 9), despite software reverse bridge ticks 24078. Current R76 is core-running, active=0, duty=0. No PA-pin waveform or physical motor motion is verified. R01 remains not passed; check mechanical safety and actual bridge-pin output before any further drive.",
   "board_tests": {
     "R68B_first_arm_invalid": {
       "reason": "The arm-only invocation omitted --r01-step-us 100; default zero overrode the compiled step.",
@@ -432,5 +439,58 @@
       "postcheck_duty": 0
     },
     "judgement": "R75B is installed and its absolute baseline arm guard was verified to refuse the current unsafe starting position before writing the arm request. No motion was triggered. Current feedback remains about 2552 ADC, outside the configured 2405 +/- 8 ADC window; wait for safe mechanical repositioning before a bounded trial."
+  },
+  "R76_absolute_base_return": {
+    "path": "build/releases/V10.6_R01_ABSOLUTE_BASE_RETURN_G150_R76_20261204/",
+    "built": true,
+    "flashed": true,
+    "bin_bytes": 19196,
+    "bin_sha256": "e776e0823ea040a59cbfeac679071732178da8815f691da0f30068a64d7e57a6",
+    "elf_sha256": "efe1f8b6a86cf438ff8cb25a18482a8730591b404baf54362040151fefc3f766",
+    "full_flash_sha256": "827bd701228984cb70ac0023c633d492c912c4b12dae3daecbea43f8c70e3880",
+    "application_matches_bin": true,
+    "tail384_preserved": true,
+    "configuration": {
+      "absolute_anchor_adc": 2405,
+      "absolute_position_limit_adc": 212,
+      "anchor_us": 1512,
+      "endpoint_us": 1412,
+      "steps": 100,
+      "step_us": -1,
+      "dwell_ms": 20,
+      "max_duty_permille": 150,
+      "hard_timeout_ms": 6000,
+      "explicit_arm": true
+    },
+    "pre_motion_static": {
+      "core": "running",
+      "active": 0,
+      "duty": 0,
+      "raw_feedback_adc": 2553,
+      "filtered_feedback_adc_range": [
+        2551,
+        2553
+      ],
+      "vdd_mv_range": [
+        3203,
+        3209
+      ]
+    },
+    "result": {
+      "stage": 100,
+      "sweep_result": 7,
+      "baseline_adc": 2552,
+      "filtered_feedback_adc_range": [
+        2551,
+        2553
+      ],
+      "max_filtered_displacement_adc": 1,
+      "max_raw_displacement_adc": 9,
+      "reverse_bridge_ticks": 24078,
+      "max_duty_permille": 150,
+      "post_active": 0,
+      "post_duty": 0
+    },
+    "judgement": "Return did not produce confirmed position feedback. Firmware completed the bounded staircase and coasted, but filtered position changed by at most 1 ADC; software bridge counters are not proof of PA1/PA2 pad waveform. R01 remains not passed. Do not increase drive until safe mechanical position and bridge-pin output are established."
   }
 }
