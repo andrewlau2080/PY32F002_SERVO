@@ -84,7 +84,7 @@
     "expected_active_duration_ms": 3220,
     "hard_timeout_ms": 5000
   },
-  "acceptance": "R01 remains not passed. Direct +100us moved +146 filtered ADC with about 1-count endpoint error. R71 reached cumulative +100us but stopped about 20 counts short after a 200ms hold. R72 raw guard latched at +57us (filtered +164, raw +234) and later reads fell back substantially. Current board R72 is running, active=0, duty=0, raw-lock latched. No more motion test until the lock snapshot/post-lock feedback discrepancy is explained.",
+  "acceptance": "R01 remains not passed. Direct +100us moved +146 filtered ADC with about 1-count endpoint error. R71 reached cumulative +100us but stopped about 20 counts short after a 200ms hold. R72 raw guard latched at +57us (filtered +164, raw +234); 11.7s coast observation stabilized near +51 ADC from anchor, about 113 counts below lock feedback. This supports post-lock rollback/coast but is not independently confirmed. Current board R72 is running, active=0, duty=0, lock reason=2. No more motion test until the lock snapshot/post-lock feedback discrepancy is explained.",
   "board_tests": {
     "R68B_first_arm_invalid": {
       "reason": "The arm-only invocation omitted --r01-step-us 100; default zero overrode the compiled step.",
@@ -271,7 +271,26 @@
       "final_active": 0,
       "final_duty": 0,
       "core": "running",
-      "judgement": "Safety lock stopped the cumulative test before +100us. Large lock-snapshot to post-lock feedback change is unresolved; do not classify it as a spike or motion without further evidence."
+      "judgement": "Safety lock stopped the cumulative test before +100us. Large lock-snapshot to post-lock feedback change is unresolved; do not classify it as a spike or motion without further evidence.",
+      "post_lock_coast_observation": {
+        "duration_s": 11.745,
+        "raw_adc_range": [
+          2404,
+          2408
+        ],
+        "filtered_adc_range": [
+          2405,
+          2406
+        ],
+        "vdd_mv_range": [
+          3190,
+          3211
+        ],
+        "stable_feedback_adc_approx": 2405,
+        "stable_displacement_from_anchor_adc_approx": 51,
+        "difference_from_lock_filtered_snapshot_adc_approx": 113,
+        "interpretation": "Stable raw/filtered agreement after a large transient backshift supports physical feedback rollback/coast as a hypothesis; no independent angle or pin waveform measurement, so cause is not proven."
+      }
     }
   },
   "tool_fix": {
