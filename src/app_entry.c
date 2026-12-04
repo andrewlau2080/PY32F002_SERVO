@@ -115,6 +115,9 @@
 #ifndef SERVO_R01_TEST_STAIRCASE_RANGE_US
 #define SERVO_R01_TEST_STAIRCASE_RANGE_US 50U
 #endif
+#ifndef SERVO_R01_TEST_STAIRCASE_PREHOLD_MS
+#define SERVO_R01_TEST_STAIRCASE_PREHOLD_MS 250U
+#endif
 #ifndef SERVO_R01_TEST_STAIRCASE_DIRECTION
 #define SERVO_R01_TEST_STAIRCASE_DIRECTION 0
 #endif
@@ -123,6 +126,9 @@
 #endif
 #ifndef SERVO_R01_TEST_DIRECT_HOLD_MS
 #define SERVO_R01_TEST_DIRECT_HOLD_MS 300U
+#endif
+#ifndef SERVO_R01_TEST_DIRECT_PREHOLD_MS
+#define SERVO_R01_TEST_DIRECT_PREHOLD_MS 250U
 #endif
 #ifndef SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT
 #define SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT 0
@@ -5699,10 +5705,14 @@ int entry(void)
 #else
 #if SERVO_R01_TEST_STAIRCASE
       {
-        uint32_t stage = elapsed_ms / SERVO_R01_TEST_DWELL_MS;
+        uint32_t staircase_elapsed_ms =
+            (elapsed_ms > SERVO_R01_TEST_STAIRCASE_PREHOLD_MS) ?
+            (elapsed_ms - SERVO_R01_TEST_STAIRCASE_PREHOLD_MS) : 0U;
+        uint32_t stage = staircase_elapsed_ms / SERVO_R01_TEST_DWELL_MS;
         uint32_t max_stage = SERVO_R01_TEST_STAIRCASE_RANGE_US /
                              SERVO_R01_TEST_STEP_US;
-        uint32_t ramp_ms = (max_stage + 1U) * SERVO_R01_TEST_DWELL_MS;
+        uint32_t ramp_ms = SERVO_R01_TEST_STAIRCASE_PREHOLD_MS +
+                           (max_stage + 1U) * SERVO_R01_TEST_DWELL_MS;
         if (stage > max_stage) stage = max_stage;
         g_r01_test_sweep_stage = (uint8_t)stage;
         if (g_r01_test_sweep_result == 2U)
@@ -5771,7 +5781,7 @@ int entry(void)
 #else
       /* One controlled step only: settle/coast at the selected anchor, then
        * hold the opposite command until the ADC guard or global timeout. */
-      if (elapsed_ms < 250U)
+      if (elapsed_ms < SERVO_R01_TEST_DIRECT_PREHOLD_MS)
       {
         test_pulse_us = SERVO_R01_TEST_ANCHOR_PULSE_US;
       }
@@ -5780,7 +5790,7 @@ int entry(void)
         int16_t step = s_r01_production_step_us;
         if (s_r01_production_ramp)
         {
-          unsigned index = (elapsed_ms - 250U) / 20U + 1U;
+          unsigned index = (elapsed_ms - SERVO_R01_TEST_DIRECT_PREHOLD_MS) / 20U + 1U;
           if (index > 3U) index = 3U;
           step = (step < 0) ? -(int16_t)index : (int16_t)index;
         }
@@ -5788,11 +5798,12 @@ int entry(void)
       }
 #endif
 #if !SERVO_R01_TEST_STAIRCASE
-      if (elapsed_ms >= 250U &&
-          elapsed_ms < 250U + SERVO_R01_TEST_DIRECT_HOLD_MS &&
+      if (elapsed_ms >= SERVO_R01_TEST_DIRECT_PREHOLD_MS &&
+          elapsed_ms < SERVO_R01_TEST_DIRECT_PREHOLD_MS + SERVO_R01_TEST_DIRECT_HOLD_MS &&
           g_r01_prod_motion_locked == 0U)
       {
-        HBridge_SetHardCoastDeadline(s_r01_production_test_start_ms + 250U +
+        HBridge_SetHardCoastDeadline(s_r01_production_test_start_ms +
+                                     SERVO_R01_TEST_DIRECT_PREHOLD_MS +
                                      SERVO_R01_TEST_DIRECT_HOLD_MS);
       }
 #endif
@@ -5800,7 +5811,7 @@ int entry(void)
 #if SERVO_R01_TEST_STAIRCASE
           (elapsed_ms >= SERVO_R01_TEST_TIMEOUT_MS))
 #else
-          (elapsed_ms >= 250U + SERVO_R01_TEST_DIRECT_HOLD_MS))
+          (elapsed_ms >= SERVO_R01_TEST_DIRECT_PREHOLD_MS + SERVO_R01_TEST_DIRECT_HOLD_MS))
 #endif
       {
         g_r01_production_test_active = 0U;
@@ -5842,7 +5853,8 @@ int entry(void)
           }
         }
         uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
-        uint32_t trace_start_ms = s_r01_production_ramp ? 290U : 250U;
+        uint32_t trace_start_ms = SERVO_R01_TEST_DIRECT_PREHOLD_MS +
+                                  (s_r01_production_ramp ? 40U : 0U);
         if (elapsed_ms >= trace_start_ms && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
             g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
         {

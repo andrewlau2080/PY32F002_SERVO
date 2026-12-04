@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-04",
+  "objective": "Prepare a matched-command 100us direct versus cumulative on-board R01 comparison.",
+  "hardware_probe_status": {
+    "ubuntu_ssh": "reachable",
+    "daplink_uid": "070000011a5a5cc500000000000c00b6a5a5a5a597969908",
+    "probe_detected": false,
+    "reported_error": "No available debug probes are connected",
+    "flash_performed": false,
+    "board_readback_today": false,
+    "last_verified_board": "R67",
+    "last_verified_full_flash_sha256": "50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b",
+    "last_known_runtime": {
+      "core": "running",
+      "active": 0,
+      "duty": 0
+    }
+  },
+  "diagnostic_code_change": {
+    "files": [
+      "Makefile",
+      "src/app_entry.c",
+      "tools/build_v10_ubuntu.py"
+    ],
+    "details": "Cumulative staircase now holds its base pulse for a configurable prehold (default 250ms), matching the direct test base hold. Direct test prehold is now configurable too. Product/default controller path is unchanged.",
+    "build_parameter_error": "First cumulative build attempted PREHOLD_MS=250UU and failed compilation. Builder flag was corrected to supply 250; no failed image was flashed."
+  },
+  "direct_candidate": {
+    "path": "build/releases/V10.6_R01_EQ100_DIRECT_FROM1512_PREHOLD1000_G150_R68B_20261204/",
+    "built": true,
+    "flashed": false,
+    "bin_bytes": 19124,
+    "bin_sha256": "f3f4fd5f87406350cea835fe5fa03f51747fcc699d06b34b00a1d8608e6a2276",
+    "configuration": {
+      "anchor_us": 1512,
+      "step_us": 100,
+      "base_prehold_ms": 1000,
+      "step_hold_ms": 1200,
+      "duty_cap_permille": 150,
+      "position_guard_adc": 220,
+      "explicit_arm": true
+    }
+  },
+  "cumulative_candidate": {
+    "path": "build/releases/V10.6_R01_EQ100_CUMULATIVE_FROM1512_PREHOLD1000_G150_R69C_20261204/",
+    "built": true,
+    "flashed": false,
+    "bin_bytes": 19020,
+    "bin_sha256": "d33efe43671890688e1605c7d4401c50736ecd11aefa2f26670f55bd65d44019",
+    "configuration": {
+      "anchor_us": 1512,
+      "endpoint_us": 1612,
+      "step_us": 1,
+      "total_range_us": 100,
+      "base_prehold_ms": 1000,
+      "per_step_hold_ms": 20,
+      "endpoint_hold_ms": 200,
+      "duty_cap_permille": 150,
+      "position_guard_adc": 220,
+      "explicit_arm": true,
+      "direction": "increasing"
+    },
+    "expected_active_duration_ms": 3220,
+    "hard_timeout_ms": 5000
+  },
+  "acceptance": "R01 remains not passed. The pair shares command anchor, direction and base hold configuration, but no same-start feedback/position comparison was possible because Ubuntu currently sees no DAPLink. After reconnect: full-read backup current board, flash/verify each candidate under-reset, confirm the 1512us base feedback is stable before the step, capture final settled feedback and compare against the same base; no endpoints."
+}

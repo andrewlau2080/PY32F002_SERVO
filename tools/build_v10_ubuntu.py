@@ -80,12 +80,16 @@ def main():
                         help='diagnostic-only direct-micro counter-drive duration override (1..8 ms; production default unchanged)')
     parser.add_argument('--r01-test-dwell-ms', type=int, default=1000,
                         help='time to hold each internal R01 pulse width before switching')
+    parser.add_argument('--r01-staircase-prehold-ms', type=int, default=250,
+                        help='hold the cumulative staircase base pulse before the first increment (0..5000 ms)')
     parser.add_argument('--r01-staircase-range-us', type=int, default=50,
                         help='total excursion of the cumulative staircase (10..200 us normally; 1..200 for endpoint-hold or stop-on-motion characterization)')
     parser.add_argument('--r01-staircase-hold-ms', type=int, default=0,
                         help='hold at the staircase endpoint before returning (0..5000 ms)')
     parser.add_argument('--r01-direct-hold-ms', type=int, default=300,
                         help='hold a direct command after its 250 ms anchor (100..5000 ms)')
+    parser.add_argument('--r01-direct-prehold-ms', type=int, default=250,
+                        help='hold the direct-test base pulse before the step (0..5000 ms)')
     parser.add_argument('--r01-test-timeout-ms', type=int, default=1000,
                         help='maximum staircase active time (1000..15000 ms)')
     parser.add_argument('--r01-test-reverse-pause-ms', type=int, default=4,
@@ -149,6 +153,8 @@ def main():
         parser.error('--r01-test-max-duty exceeds the selected R01 diagnostic range')
     if not 20 <= args.r01_test_dwell_ms <= 10000:
         parser.error('--r01-test-dwell-ms must be in 20..10000')
+    if not 0 <= args.r01_staircase_prehold_ms <= 5000:
+        parser.error('--r01-staircase-prehold-ms must be in 0..5000 ms')
     min_staircase_range_us = 1 if args.r01_staircase_hold_endpoint else 10
     if not min_staircase_range_us <= args.r01_staircase_range_us <= 200:
         parser.error(f'--r01-staircase-range-us must be in {min_staircase_range_us}..200 us')
@@ -156,6 +162,8 @@ def main():
         parser.error('--r01-staircase-hold-ms must be in 0..5000 ms')
     if not 100 <= args.r01_direct_hold_ms <= 5000:
         parser.error('--r01-direct-hold-ms must be in 100..5000 ms')
+    if not 0 <= args.r01_direct_prehold_ms <= 5000:
+        parser.error('--r01-direct-prehold-ms must be in 0..5000 ms')
     if not 1000 <= args.r01_test_timeout_ms <= 15000:
         parser.error('--r01-test-timeout-ms must be in 1000..15000 ms')
     if args.r01_center_return_test and not args.production_loop_r01_test:
@@ -298,6 +306,7 @@ def main():
                          f'SERVO_R01_TEST_STAIRCASE_RANGE_US={args.r01_staircase_range_us}',
                          f'SERVO_R01_TEST_STAIRCASE_HOLD_MS={args.r01_staircase_hold_ms}',
                          f'SERVO_R01_TEST_DIRECT_HOLD_MS={args.r01_direct_hold_ms}',
+                         f'SERVO_R01_TEST_DIRECT_PREHOLD_MS={args.r01_direct_prehold_ms}',
                          f'SERVO_R01_TEST_TIMEOUT_MS={args.r01_test_timeout_ms}']
         if args.r01_direct_micro_sensitivity:
             flags.append('SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY=1')
@@ -315,6 +324,7 @@ def main():
                       f'SERVO_R01_TOUCH_JOG_MAX_DRIVE_MS={args.r01_touch_jog_max_drive_ms}']
         if args.r01_test_staircase:
             flags.append('SERVO_R01_TEST_STAIRCASE=1')
+            flags.append(f'SERVO_R01_TEST_STAIRCASE_PREHOLD_MS={args.r01_staircase_prehold_ms}')
         if args.r01_staircase_hold_endpoint:
             flags.append('SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT=1')
         staircase_direction = {'toward-center': 0, 'increasing': 1, 'decreasing': -1}[
@@ -448,10 +458,14 @@ def main():
         raise SystemExit('Requested R01 hard timeout is absent from the compiler command; candidate rejected')
     if args.production_loop_r01_test and f'-DSERVO_R01_TEST_DIRECT_HOLD_MS={args.r01_direct_hold_ms}U' not in build_log:
         raise SystemExit('Requested R01 direct-command limit is absent from the compiler command; candidate rejected')
+    if args.production_loop_r01_test and f'-DSERVO_R01_TEST_DIRECT_PREHOLD_MS={args.r01_direct_prehold_ms}U' not in build_log:
+        raise SystemExit('Requested R01 direct base hold is absent from the compiler command; candidate rejected')
     if args.r01_staircase_hold_endpoint and '-DSERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT=1' not in build_log:
         raise SystemExit('Requested R01 staircase endpoint hold is absent from the compiler command; candidate rejected')
     if args.r01_test_staircase and f'-DSERVO_R01_TEST_STAIRCASE_DIRECTION={staircase_direction}' not in build_log:
         raise SystemExit('Requested R01 staircase direction is absent from the compiler command; candidate rejected')
+    if args.r01_test_staircase and f'-DSERVO_R01_TEST_STAIRCASE_PREHOLD_MS={args.r01_staircase_prehold_ms}U' not in build_log:
+        raise SystemExit('Requested R01 staircase base prehold is absent from the compiler command; candidate rejected')
     if args.r01_staircase_stop_on_motion and '-DSERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION=1' not in build_log:
         raise SystemExit('Requested R01 staircase stop-on-motion is absent from the compiler command; candidate rejected')
     if args.r01_staircase_stop_on_motion and f'-DSERVO_R01_TEST_MOTION_CONFIRM_ADC={args.r01_motion_confirm_adc}U' not in build_log:
@@ -513,6 +527,8 @@ def main():
                   built=True, flashed=False, hardware_stability_verified=False,
                   provenance='Reconstructed V9.6 behavior; not a byte-exact recovery of the original C source')
     report['r01_staircase_direction'] = args.r01_staircase_direction
+    report['r01_staircase_prehold_ms'] = args.r01_staircase_prehold_ms
+    report['r01_direct_prehold_ms'] = args.r01_direct_prehold_ms
     (out / 'manifest.json').write_text(json.dumps(report, indent=2) + '\n')
     print((out / 'build.log').read_text()[-650:])
     print('Release saved:', out)
