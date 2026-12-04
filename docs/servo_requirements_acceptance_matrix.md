@@ -2,7 +2,7 @@
 
 ## 最新R01进度（2026-12-04；板上最后确认仍为R67）
 
-- 今日Ubuntu SSH可达，但DAPLink未出现；11:10探针检查返回`No available debug probes are connected`。因此今日没有读板、下载或写Flash。**最后已知**板况为12月3日R67，不能视为今日重新核验。
+- 今日Ubuntu SSH可达，但DAPLink未出现；11:10与11:12两次探针检查都返回`No available debug probes are connected`。因此今日没有读板、下载或写Flash。**最后已知**板况为12月3日R67，不能视为今日重新核验。
 - R68B直接100µs与R69C累计100µs候选均已在Ubuntu构建，均未下载；两者同基准1512µs、同向至1612µs、基准保持1000ms、占空上限150‰、位置保护±220 ADC。BIN SHA分别为`f3f4fd5f87406350cea835fe5fa03f51747fcc699d06b34b00a1d8608e6a2276`与`d33efe43671890688e1605c7d4401c50736ecd11aefa2f26670f55bd65d44019`。R01仍未通过，等待DAPLink接入后备份并完成板上同起点配对。
 
 ## 最新已核实板况（2026-12-03，R67累计/单步方向确认）

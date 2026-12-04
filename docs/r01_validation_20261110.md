@@ -2,7 +2,7 @@
 
 ## 2026-12-04 同起点100µs对照准备（R68B/R69C未上板）
 
-- **今日目标与当前阻塞**：今天目标是完成R01验收。Ubuntu SSH可达，但11:10再次检查仍显示`No available debug probes are connected`（DAPLink UID `070000011a5a5cc500000000000c00b6a5a5a5a597969908`未出现）。因此今天尚未读取仿真板、未下载、未写Flash；不能把上次板况写成今日实测。最后一次已验证板况仍为12月3日R67：整片SHA256=`50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b`，core Running、active=0、duty=0。
+- **今日目标与当前阻塞**：今天目标是完成R01验收。Ubuntu SSH可达，11:10及11:12两次检查均显示`No available debug probes are connected`（DAPLink UID `070000011a5a5cc500000000000c00b6a5a5a5a597969908`未出现）。因此今天尚未读取仿真板、未下载、未写Flash；不能把上次板况写成今日实测。最后一次已验证板况仍为12月3日R67：整片SHA256=`50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b`，core Running、active=0、duty=0。
 - **为解决此前“起点不一致”而做的源码改动**：`Makefile`、`src/app_entry.c`、`tools/build_v10_ubuntu.py`新增累计阶梯与单步诊断各自可配置的基准保持时间。累计路径在首个+1µs前先保持基准脉宽；本次两路都配置为1512µs、同方向增加至1612µs、基准保持1000ms、占空上限150‰、位置保护±220 ADC、显式arm。产品默认控制路径未改。
 - **R68B直接100µs候选**：Ubuntu构建通过，BIN 19,124B，SHA256=`f3f4fd5f87406350cea835fe5fa03f51747fcc699d06b34b00a1d8608e6a2276`；基准1512µs保持1000ms，再单步至1612µs并保持1200ms。发布目录`build/releases/V10.6_R01_EQ100_DIRECT_FROM1512_PREHOLD1000_G150_R68B_20261204/`。未下载。
 - **R69C累计100µs候选**：Ubuntu构建通过，BIN 19,020B，SHA256=`d33efe43671890688e1605c7d4401c50736ecd11aefa2f26670f55bd65d44019`；1512µs保持1000ms，以+1µs/20ms累计100步至1612µs，端点保持200ms；总活动约3,220ms，硬超时5,000ms。发布目录`build/releases/V10.6_R01_EQ100_CUMULATIVE_FROM1512_PREHOLD1000_G150_R69C_20261204/`。未下载。

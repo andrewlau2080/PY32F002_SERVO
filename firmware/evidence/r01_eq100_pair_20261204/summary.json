@@ -14,7 +14,19 @@
       "core": "running",
       "active": 0,
       "duty": 0
-    }
+    },
+    "checks_today": [
+      {
+        "time_local": "11:10",
+        "detected": false,
+        "error": "No available debug probes are connected"
+      },
+      {
+        "time_local": "11:12",
+        "detected": false,
+        "error": "No available debug probes are connected"
+      }
+    ]
   },
   "diagnostic_code_change": {
     "files": [
