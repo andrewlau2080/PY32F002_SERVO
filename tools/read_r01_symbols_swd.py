@@ -495,7 +495,7 @@ def main():
     if args.motion_phase_arm_from_us is not None and (
             not args.arm_motion_phase_only or not 500 <= args.motion_phase_arm_from_us <= 2500):
         parser.error("--motion-phase-arm-from-us requires arm-only mode and a pulse within 500..2500 us")
-    if args.samples < (0 if args.arm_motion_phase_only else 1) or args.interval_ms < 10:
+    if args.samples < (0 if (args.arm_motion_phase_only or args.arm_r01_motion_only) else 1) or args.interval_ms < 10:
         parser.error("samples must be positive (or zero for arm-only) and interval-ms at least 10")
     nm_output = subprocess.check_output(["arm-none-eabi-nm", "-n", args.elf], text=True)
     addresses = {}

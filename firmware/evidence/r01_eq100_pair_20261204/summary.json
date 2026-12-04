@@ -4,12 +4,12 @@
   "hardware_probe_status": {
     "ubuntu_ssh": "reachable",
     "daplink_uid": "070000011a5a5cc500000000000c00b6a5a5a5a597969908",
-    "probe_detected": false,
+    "probe_detected": true,
     "reported_error": "No available debug probes are connected",
-    "flash_performed": false,
+    "flash_performed": true,
     "board_readback_today": false,
-    "last_verified_board": "R67",
-    "last_verified_full_flash_sha256": "50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b",
+    "last_verified_board": "R72",
+    "last_verified_full_flash_sha256": "fd8b5c6e60ae39625b2a02afae9c6fba23353a50ecb62ee02f61d7ca2a8bd409",
     "last_known_runtime": {
       "core": "running",
       "active": 0,
@@ -26,7 +26,16 @@
         "detected": false,
         "error": "No available debug probes are connected"
       }
-    ]
+    ],
+    "probe_reappeared_time_local": "11:13",
+    "initial_board_full_flash_sha256": "50aa060e474269a5bab3c7de99bddef0e6c98275a70291a20cdb84efa46c0d3b",
+    "current_runtime": {
+      "core": "running",
+      "active": 0,
+      "duty": 0,
+      "r01_motion_lock": 1,
+      "r01_motion_lock_reason": 2
+    }
   },
   "diagnostic_code_change": {
     "files": [
@@ -75,5 +84,202 @@
     "expected_active_duration_ms": 3220,
     "hard_timeout_ms": 5000
   },
-  "acceptance": "R01 remains not passed. The pair shares command anchor, direction and base hold configuration, but no same-start feedback/position comparison was possible because Ubuntu currently sees no DAPLink. After reconnect: full-read backup current board, flash/verify each candidate under-reset, confirm the 1512us base feedback is stable before the step, capture final settled feedback and compare against the same base; no endpoints."
+  "acceptance": "R01 remains not passed. Direct +100us moved +146 filtered ADC with about 1-count endpoint error. R71 reached cumulative +100us but stopped about 20 counts short after a 200ms hold. R72 raw guard latched at +57us (filtered +164, raw +234) and later reads fell back substantially. Current board R72 is running, active=0, duty=0, raw-lock latched. No more motion test until the lock snapshot/post-lock feedback discrepancy is explained.",
+  "board_tests": {
+    "R68B_first_arm_invalid": {
+      "reason": "The arm-only invocation omitted --r01-step-us 100; default zero overrode the compiled step.",
+      "nonzero_duty_samples": 0,
+      "bridge_ticks": 0,
+      "used_for_acceptance": false
+    },
+    "R68B_direct_plus_100us_valid": {
+      "full_flash_sha256": "004d9ef5633f3d17a2b4c4e429e784acced4c390dc3e086d3c8805203f70ca07",
+      "application_bytes": 19124,
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "anchor_us": 1512,
+      "endpoint_us": 1612,
+      "anchor_filtered_adc": 2386,
+      "settled_filtered_adc": 2532,
+      "net_filtered_delta_adc": 146,
+      "endpoint_target_adc": 2531,
+      "settled_error_adc_approx": 1,
+      "peak_filtered_displacement_adc": 149,
+      "peak_raw_displacement_adc": 195,
+      "max_abs_duty_permille": 150,
+      "nonzero_duty_control_samples": 283,
+      "forward_pa6_pb0_ticks": [
+        2231,
+        2231
+      ],
+      "reverse_pa1_pa2_ticks": [
+        0,
+        0
+      ],
+      "after_active": 0,
+      "after_duty": 0,
+      "vdd_mv_range": [
+        3195,
+        3209
+      ],
+      "judgement": "Valid direct 100us feedback movement; no external pin waveform or angle metrology."
+    },
+    "R68B_reverse_return_to_pair_start": {
+      "command_step_us": -100,
+      "anchor_filtered_adc": 2532,
+      "settled_filtered_adc": 2389,
+      "net_filtered_delta_adc": -143,
+      "forward_pa6_pb0_ticks": [
+        2917,
+        2917
+      ],
+      "reverse_pa1_pa2_ticks": [
+        2401,
+        2401
+      ],
+      "after_active": 0,
+      "after_duty": 0,
+      "purpose": "Returned to within about 3 ADC of the direct test starting feedback before cumulative rerun."
+    },
+    "R69C_cumulative_100us_early_return_invalid": {
+      "full_flash_sha256": "4fbadb0558cb467f2b05839bb51b961b583c0791d47d66819a3c2020761e66ac",
+      "application_bytes": 19020,
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "anchor_us": 1512,
+      "nominal_endpoint_us": 1612,
+      "staircase_stage_at_return": 41,
+      "raw_peak_displacement_adc": 248,
+      "filtered_peak_displacement_adc": 128,
+      "forward_pa6_pb0_ticks": [
+        3002,
+        3002
+      ],
+      "reverse_pa1_pa2_ticks": [
+        803,
+        803
+      ],
+      "reason": "A single raw peak triggered the old 204-count staircase return threshold before +100us.",
+      "used_for_equivalence": false
+    },
+    "R70_filtered_guard_cumulative_anomaly": {
+      "bin_bytes": 19020,
+      "bin_sha256": "515b93a1feed6fad2688aa7c0c662eaa60af32b3ad429fa46fda82c48418e3be",
+      "full_flash_sha256": "ade1b522044dd043993275c3be9eb06b62d0320656a7a808c9fd32daf6b2441f",
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "stage": 0,
+      "result": 3,
+      "baseline_adc": 2390,
+      "filtered_peak_displacement_adc": 2,
+      "nonzero_duty_samples": 0,
+      "forward_pa6_pb0_ticks": [
+        0,
+        0
+      ],
+      "reverse_pa1_pa2_ticks": [
+        0,
+        0
+      ],
+      "active": 0,
+      "duty": 0,
+      "judgement": "Telemetry combination is inconsistent with the result state; invalid for R01 acceptance and requires code/observation-flow investigation.",
+      "interpretation_after_R71": "stage=0 early result did not recur after R71 added a guard-enable condition requiring staircase stage >= 1. This supports, but does not conclusively prove, an early-anchor timing issue."
+    },
+    "R71_filtered_guard_cumulative_100us": {
+      "bin_bytes": 19028,
+      "bin_sha256": "808f6e89c72c5c29f00ec98d8efcd3e8907731cc9df797fdfca26efdadca964c",
+      "full_flash_sha256": "dff6d5100b30a1b9a0a4fae6fed7f96ecfed47f2034928c6ead6272f15de2725",
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "anchor_us": 1512,
+      "endpoint_us": 1612,
+      "stage_at_end": 100,
+      "result": 7,
+      "anchor_filtered_adc": 2389,
+      "peak_filtered_displacement_adc": 130,
+      "settled_filtered_adc": 2514,
+      "net_filtered_displacement_adc": 125,
+      "endpoint_target_adc": 2534,
+      "reported_feedback_adc": 2511,
+      "approx_endpoint_error_adc": 20,
+      "endpoint_hold_ms": 200,
+      "max_duty_permille": 150,
+      "forward_pa6_pb0_ticks": [
+        10254,
+        10254
+      ],
+      "reverse_pa1_pa2_ticks": [
+        365,
+        365
+      ],
+      "final_active": 0,
+      "final_duty": 0,
+      "judgement": "The full 100us staircase executed, but endpoint error window was not reached during the 200ms hold. Final displacement was about 21 ADC below the direct test; not a pass."
+    },
+    "R68B_reverse_return_after_R71": {
+      "step_us": -100,
+      "anchor_filtered_adc": 2513,
+      "settled_filtered_adc": 2353,
+      "net_filtered_delta_adc": -160,
+      "max_abs_duty_permille": 150,
+      "forward_pa6_pb0_ticks": [
+        3232,
+        3232
+      ],
+      "reverse_pa1_pa2_ticks": [
+        2051,
+        2051
+      ],
+      "final_active": 0,
+      "final_duty": 0,
+      "judgement": "Returned near the prior base region with a residual about 36 ADC below the original direct-test starting point; demonstrates the limitations of treating this as exact same-start data."
+    },
+    "R72_filtered_guard_1200ms_cumulative_lock": {
+      "bin_bytes": 19036,
+      "bin_sha256": "813bdf70987b24baaa7e37647cd05f3bb1f6907d6e3c7219fc7e11f29d9a8746",
+      "full_flash_sha256": "fd8b5c6e60ae39625b2a02afae9c6fba23353a50ecb62ee02f61d7ca2a8bd409",
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "base_filtered_adc": 2354,
+      "stage_at_lock": 57,
+      "input_us_at_lock": 1569,
+      "filtered_displacement_at_lock_adc": 164,
+      "raw_displacement_at_lock_adc": 234,
+      "lock_reason": 2,
+      "lock_feedback_adc": 2518,
+      "lock_raw_adc": 2586,
+      "lock_error_adc": -82,
+      "post_lock_raw_filtered_range_adc": [
+        2404,
+        2408
+      ],
+      "vdd_mv_range": [
+        3195,
+        3213
+      ],
+      "nonzero_duty_samples": 834,
+      "max_duty_permille": 150,
+      "forward_pa6_pb0_ticks": [
+        4390,
+        4390
+      ],
+      "reverse_pa1_pa2_ticks": [
+        231,
+        231
+      ],
+      "final_active": 0,
+      "final_duty": 0,
+      "core": "running",
+      "judgement": "Safety lock stopped the cumulative test before +100us. Large lock-snapshot to post-lock feedback change is unresolved; do not classify it as a spike or motion without further evidence."
+    }
+  },
+  "tool_fix": {
+    "file": "tools/read_r01_symbols_swd.py",
+    "change": "Allow --samples 0 when --arm-r01-motion-only is selected, so --r01-step-us can be supplied and arm then disconnect immediately.",
+    "validation": [
+      "python3 -m py_compile passed",
+      "git diff --check passed"
+    ]
+  }
 }

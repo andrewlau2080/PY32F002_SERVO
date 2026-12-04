@@ -5950,8 +5950,12 @@ int entry(void)
               (SERVO_R01_TEST_POSITION_LIMIT_ADC > 16U) ?
               (int32_t)(SERVO_R01_TEST_POSITION_LIMIT_ADC - 16U) :
               (int32_t)SERVO_R01_TEST_POSITION_LIMIT_ADC;
+          /* The staircase shares the production controller's filtered
+           * position guard. A single raw ADC spike must not truncate the
+           * commanded range before the two-sample raw fault guard can decide. */
           if ((g_r01_test_sweep_result == 1U) &&
-              (displacement >= return_threshold))
+              (g_r01_test_sweep_stage >= 1U) &&
+              (abs_filtered_displacement >= return_threshold))
           {
             g_r01_test_sweep_result = 2U;
           }
