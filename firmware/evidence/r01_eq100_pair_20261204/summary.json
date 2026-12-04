@@ -8,8 +8,8 @@
     "reported_error": "No available debug probes are connected",
     "flash_performed": true,
     "board_readback_today": true,
-    "last_verified_board": "R74C",
-    "last_verified_full_flash_sha256": "20e56406d1aa1b8e007670a7a8819526d7e1fa649a2fc7b518904b10a4364e58",
+    "last_verified_board": "R75B",
+    "last_verified_full_flash_sha256": "16209186db76a6a5f70112a337b9d52a4835fc47f6633edbfe5bd987e87990ee",
     "last_known_runtime": {
       "core": "running",
       "active": 0,
@@ -84,7 +84,7 @@
     "expected_active_duration_ms": 3220,
     "hard_timeout_ms": 5000
   },
-  "acceptance": "R01 remains not passed. R73 reached cumulative +100us without the R72 early raw lock, but ended result=7 (endpoint miss), with target 2550, feedback about 2535 and error about 15 ADC. R74C started from the R73 endpoint near ADC2534 instead of returning to R73's original baseline near ADC2405, then commanded another +100us. Its +13 filtered ADC displacement (peak +19) and final snapshot error 132 ADC are therefore not a valid same-start repeat and may reflect increased mechanical travel/load. Each run's +/-220 guard was relative to its newly seeded anchor and did not cap cross-run accumulated motion. Current R74C board is running, active=0, actual duty=0, and motion lock is clear. Do not drive again until the mechanical position is confirmed safe and the test harness enforces a persistent absolute travel limit.",
+  "acceptance": "R01 remains not passed. R73 reached cumulative +100us without the R72 early raw lock, but ended result=7 (endpoint miss), with target 2550, feedback about 2535 and error about 15 ADC. R74C started from the R73 endpoint near ADC2534 instead of returning to R73's original baseline near ADC2405, then commanded another +100us. Its +13 filtered ADC displacement (peak +19) and final snapshot error 132 ADC are therefore not a valid same-start repeat and may reflect increased mechanical travel/load. Each run's +/-220 guard was relative to its newly seeded anchor and did not cap cross-run accumulated motion. Current R75B board is running, active=0, actual duty=0, and motion lock is clear; its fixed absolute anchor is 2405 ADC with a +/-212 hard limit and SWD arm tolerance +/-8. Arm was refused at feedback2552 before request write. Do not drive until the mechanism is at a confirmed safe baseline.",
   "board_tests": {
     "R68B_first_arm_invalid": {
       "reason": "The arm-only invocation omitted --r01-step-us 100; default zero overrode the compiled step.",
@@ -401,10 +401,13 @@
   "R75B_absolute_anchor_candidate": {
     "path": "build/releases/V10.6_R01_ABSOLUTE_BASE_GUARD_FINE_TRIM_G150_R75B_20261204/",
     "built": true,
-    "flashed": false,
+    "flashed": true,
     "bin_bytes": 19208,
     "bin_sha256": "0eab77a1a520c6fc29d0f3b1503c2ddedcbd1e94707cbb50d5272630529dc001",
     "elf_sha256": "d877fbec53308d833da8db24159e152605ab06f25b8d055e1138352b95d6db9f",
+    "full_flash_sha256": "16209186db76a6a5f70112a337b9d52a4835fc47f6633edbfe5bd987e87990ee",
+    "application_matches_bin": true,
+    "tail384_preserved": true,
     "configuration": {
       "absolute_anchor_adc": 2405,
       "absolute_position_limit_adc": 212,
@@ -417,6 +420,17 @@
       "max_duty_permille": 150,
       "touch_rx_enabled": false
     },
-    "judgement": "Offline candidate only. It retains the raw-guard near-limit change and endpoint fine-trim attempt, adds a fixed cross-run filtered-position guard, and refuses SWD arm unless feedback is stable at the recorded absolute base. Current R74C board position is about 2548 ADC, so this image must not be armed from its current position."
+    "arm_guard_refusal_test": {
+      "expected_feedback_adc": 2405,
+      "tolerance_adc": 8,
+      "measured_feedback_adc": 2552,
+      "difference_adc": 147,
+      "arm_request_written": false,
+      "motor_action": false,
+      "postcheck_core": "running",
+      "postcheck_active": 0,
+      "postcheck_duty": 0
+    },
+    "judgement": "R75B is installed and its absolute baseline arm guard was verified to refuse the current unsafe starting position before writing the arm request. No motion was triggered. Current feedback remains about 2552 ADC, outside the configured 2405 +/- 8 ADC window; wait for safe mechanical repositioning before a bounded trial."
   }
 }
