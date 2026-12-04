@@ -101,6 +101,13 @@ static bool s_precoast_used;
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 extern volatile uint8_t g_r01_production_test_active;
 extern volatile uint32_t g_r01_active_test_arm_request;
+#if SERVO_R01_TEST_STAIRCASE
+extern volatile uint8_t g_r01_test_sweep_stage;
+extern volatile uint8_t g_r01_test_sweep_result;
+#ifndef SERVO_R01_TEST_STAIRCASE_RANGE_US
+#define SERVO_R01_TEST_STAIRCASE_RANGE_US 50U
+#endif
+#endif
 static int16_t s_r01_prod_center_offset_adc;
 static uint16_t s_r01_prod_anchor_feedback_adc;
 static uint16_t s_r01_prod_anchor_raw_adc;
@@ -1218,6 +1225,18 @@ void Servo_Control_Update1ms(void)
     s_breakaway_direction = 0;
     s_breakaway_motion_samples = 0U;
   }
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_STAIRCASE
+  /* The command cache also acts as a one-shot latch: clear the previous
+   * fine-kick state only once when the final cumulative plateau is reached. */
+  if (g_r01_production_test_active != 0U &&
+      g_r01_test_sweep_result == 1U &&
+      g_r01_test_sweep_stage >= SERVO_R01_TEST_STAIRCASE_RANGE_US &&
+      s_breakaway_command_us != input_us)
+  {
+    s_breakaway_command_us = input_us;
+    s_breakaway_fine = false;
+  }
+#endif
   if (s_breakaway_available && s_breakaway_fine)
   {
     int8_t direction = (error > 0) ? 1 : -1;
@@ -1269,13 +1288,15 @@ void Servo_Control_Update1ms(void)
         duty = duty > 0 ? (int16_t)floor : -(int16_t)floor;
     }
   }
-#if SERVO_R01_PRODUCTION_LOOP_TEST && !SERVO_R01_TEST_STAIRCASE && \
-    !SERVO_R01_CENTER_RETURN_TEST
+#if SERVO_R01_PRODUCTION_LOOP_TEST && !SERVO_R01_CENTER_RETURN_TEST
   /* A direct test can start beyond the fine-friction region, so its initial
    * kick may expire before the target is near. Re-arm one fine kick on first
-   * stable entry into that region. s_breakaway_fine also prevents repeats. */
+   * stable entry into that region. For a cumulative staircase, permit exactly
+   * one such kick only after its final command plateau is reached; this avoids
+   * repeating the endpoint kick on every 1-us staircase increment. */
   if (g_r01_production_test_active != 0U && input_valid &&
-      !s_breakaway_available && !s_breakaway_fine &&
+      !s_breakaway_available &&
+      !s_breakaway_fine &&
       abs_error >= (uint32_t)deadband_count + 4U && abs_error <= 24U &&
       velocity_valid && abs_i16((int16_t)velocity_q4) <= 8U)
   {
