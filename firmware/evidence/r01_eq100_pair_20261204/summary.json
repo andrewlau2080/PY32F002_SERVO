@@ -487,10 +487,13 @@
       "max_filtered_displacement_adc": 1,
       "max_raw_displacement_adc": 9,
       "reverse_bridge_ticks": 24078,
+      "pa1_idr_high_samples": 24078,
+      "pa2_idr_high_samples": 24078,
+      "pa1_pa2_idr_count_mismatch": 0,
       "max_duty_permille": 150,
       "post_active": 0,
       "post_duty": 0
     },
-    "judgement": "Return did not produce confirmed position feedback. Firmware completed the bounded staircase and coasted, but filtered position changed by at most 1 ADC; software bridge counters are not proof of PA1/PA2 pad waveform. R01 remains not passed. Do not increase drive until safe mechanical position and bridge-pin output are established."
+    "judgement": "Return did not produce confirmed position feedback. Firmware completed the bounded staircase and coasted, but filtered position changed by at most 1 ADC. GPIO IDR sampled PA1 and PA2 high on each of 24078 reverse bridge ticks with no count mismatch; this supports MCU-side sampled logic levels but does not establish waveform timing, voltage under load, bridge output, or motor current. R01 remains not passed. Confirm motor supply and external bridge/motor response before any further drive."
   }
 }
