@@ -397,5 +397,26 @@
       "python3 -m py_compile passed",
       "git diff --check passed"
     ]
+  },
+  "R75B_absolute_anchor_candidate": {
+    "path": "build/releases/V10.6_R01_ABSOLUTE_BASE_GUARD_FINE_TRIM_G150_R75B_20261204/",
+    "built": true,
+    "flashed": false,
+    "bin_bytes": 19208,
+    "bin_sha256": "0eab77a1a520c6fc29d0f3b1503c2ddedcbd1e94707cbb50d5272630529dc001",
+    "elf_sha256": "d877fbec53308d833da8db24159e152605ab06f25b8d055e1138352b95d6db9f",
+    "configuration": {
+      "absolute_anchor_adc": 2405,
+      "absolute_position_limit_adc": 212,
+      "arm_feedback_tolerance_adc": 8,
+      "arm_feedback_stability_delta_adc": 2,
+      "anchor_us": 1512,
+      "endpoint_us": 1612,
+      "cumulative_steps": 100,
+      "step_us": 1,
+      "max_duty_permille": 150,
+      "touch_rx_enabled": false
+    },
+    "judgement": "Offline candidate only. It retains the raw-guard near-limit change and endpoint fine-trim attempt, adds a fixed cross-run filtered-position guard, and refuses SWD arm unless feedback is stable at the recorded absolute base. Current R74C board position is about 2548 ADC, so this image must not be armed from its current position."
   }
 }

@@ -28,6 +28,9 @@
 #ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
 #define SERVO_R01_TEST_POSITION_LIMIT_ADC 16U
 #endif
+#ifndef SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC
+#define SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC 0U
+#endif
 #ifndef SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC
 #define SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC 32U
 #endif
@@ -45,6 +48,9 @@
 #endif
 #if SERVO_R01_TEST_POSITION_LIMIT_ADC == 0U || SERVO_R01_TEST_POSITION_LIMIT_ADC > 300U
 #error R01 test displacement limit must be 1..300 ADC counts
+#endif
+#if SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 4095U
+#error R01 absolute anchor must be 0..4095 ADC counts
 #endif
 #if SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS > 8U
 #error R01 diagnostic micro counter-drive override must be 0..8 ms
@@ -673,11 +679,17 @@ void Servo_Control_Update1ms(void)
       g_r01_prod_raw_displacement_adc = 0;
     }
     int32_t displacement = (int32_t)feedback - (int32_t)s_r01_prod_anchor_feedback_adc;
+    int32_t guard_displacement =
+        (SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC != 0U) ?
+        ((int32_t)feedback - (int32_t)SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) :
+        displacement;
     int32_t raw_displacement = (int32_t)ADC_Feedback_GetRaw() -
                                (int32_t)s_r01_prod_anchor_raw_adc;
     g_r01_prod_signed_displacement_adc = (int16_t)displacement;
     g_r01_prod_raw_displacement_adc = (int16_t)raw_displacement;
     if (displacement < 0) displacement = -displacement;
+    int32_t abs_guard_displacement = guard_displacement;
+    if (abs_guard_displacement < 0) abs_guard_displacement = -abs_guard_displacement;
     int32_t raw_abs_displacement = raw_displacement;
     if (raw_abs_displacement < 0) raw_abs_displacement = -raw_abs_displacement;
     if (displacement > g_r01_prod_max_displacement_adc)
@@ -685,7 +697,7 @@ void Servo_Control_Update1ms(void)
     if (raw_abs_displacement > g_r01_prod_max_raw_displacement_adc)
       g_r01_prod_max_raw_displacement_adc = (uint16_t)raw_abs_displacement;
     uint8_t guard_reason = 0U;
-    if ((uint32_t)displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
+    if ((uint32_t)abs_guard_displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
       guard_reason |= 1U;
     uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
     if (raw_sample_ms != s_r01_prod_raw_guard_last_sample_ms)
@@ -708,7 +720,7 @@ void Servo_Control_Update1ms(void)
          SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) :
         SERVO_R01_TEST_POSITION_LIMIT_ADC;
     if (s_r01_prod_raw_guard_samples >= 2U &&
-        (uint32_t)(displacement < 0 ? -displacement : displacement) >=
+        (uint32_t)abs_guard_displacement >=
             raw_guard_filter_threshold)
     {
       /* Ignore one isolated raw ADC spike; filtered displacement remains an

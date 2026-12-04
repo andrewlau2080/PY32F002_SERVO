@@ -141,6 +141,29 @@ try:
         arm_state = target.read32(arm_addr)
         if active_now != 0 or arm_state not in (0, 2):
             raise SystemExit(f"R01 test is already active or armed (active={active_now}, arm={arm_state}); refusing trigger")
+        if cfg["arm_expected_feedback_adc"] is not None:
+            feedback_addr = cfg["symbols"].get("s_filtered", [None])[0]
+            duty_addr = cfg["symbols"].get("s_duty", [None])[0]
+            if feedback_addr is None or duty_addr is None:
+                raise SystemExit("Selected ELF lacks filtered-feedback or H-bridge duty for baseline guard")
+            if "running" not in str(target.get_state()).lower() or target.read16(duty_addr) != 0:
+                raise SystemExit("R01 baseline guard refused unless core is running and bridge duty is zero")
+            feedback_a = target.read16(feedback_addr)
+            time.sleep(0.05)
+            feedback_b = target.read16(feedback_addr)
+            if abs(feedback_b - feedback_a) > 2:
+                raise SystemExit(f"R01 baseline guard refused unstable feedback: {feedback_a}->{feedback_b}")
+            baseline_error = feedback_b - cfg["arm_expected_feedback_adc"]
+            if abs(baseline_error) > cfg["arm_feedback_tolerance_adc"]:
+                raise SystemExit("R01 baseline guard refused motion: " + json.dumps({
+                    "feedback_adc": feedback_b,
+                    "expected_adc": cfg["arm_expected_feedback_adc"],
+                    "difference_adc": baseline_error,
+                    "tolerance_adc": cfg["arm_feedback_tolerance_adc"]}))
+            print(json.dumps({"event": "R01_BASELINE_ACCEPTED",
+                              "feedback_adc": feedback_b,
+                              "expected_adc": cfg["arm_expected_feedback_adc"],
+                              "tolerance_adc": cfg["arm_feedback_tolerance_adc"]}), flush=True)
         if cfg["r01_step_us"] is not None:
             step_addr = cfg["symbols"].get("g_r01_prod_requested_step_us", [None])[0]
             duty_addr = cfg["symbols"].get("s_duty", [None])[0]
@@ -454,6 +477,10 @@ def main():
                         help="reach +/-3 us via three 1 us increases at 20 ms intervals")
     parser.add_argument("--arm-r01-motion-only", action="store_true",
                         help="arm the production-loop one-shot and disconnect before reading telemetry")
+    parser.add_argument("--arm-expected-feedback-adc", type=int,
+                        help="require stable current feedback to match this absolute ADC base before arming")
+    parser.add_argument("--arm-feedback-tolerance-adc", type=int, default=8,
+                        help="maximum absolute-baseline difference allowed by the R01 arm guard (1..32; default 8)")
     parser.add_argument("--watch-r01-ms", type=int, default=0,
                         help="after arming, collect compact live ADC/command/sweep samples for 100..10000 ms")
     parser.add_argument("--pwm-capture", action="store_true",
@@ -479,6 +506,11 @@ def main():
     if args.r01_step_us is not None and (
             not args.arm_r01_motion_only or not 0 <= abs(args.r01_step_us) <= 100):
         parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 0..100 us")
+    if args.arm_expected_feedback_adc is not None and (
+            not args.arm_r01_motion or not 0 <= args.arm_expected_feedback_adc <= 4095):
+        parser.error("--arm-expected-feedback-adc requires R01 arm and a value in 0..4095")
+    if not 1 <= args.arm_feedback_tolerance_adc <= 32:
+        parser.error("--arm-feedback-tolerance-adc must be in 1..32")
     if args.r01_ramp and args.r01_step_us not in (-3, 3):
         parser.error("--r01-ramp requires --r01-step-us 3 or -3")
     if args.watch_r01_ms and (not args.arm_r01_motion_only or
@@ -739,6 +771,8 @@ def main():
             raise SystemExit("Selected ELF lacks R01 stop symbols")
         cfg = {"uid": args.uid, "pack": args.pack, "compat": args.compat,
                "stop": args.stop, "arm_motion": args.arm_r01_motion,
+               "arm_expected_feedback_adc": args.arm_expected_feedback_adc,
+               "arm_feedback_tolerance_adc": args.arm_feedback_tolerance_adc,
                "adc_snapshot": args.adc_snapshot,
                "pause_lcd": args.pause_lcd_for_capture,
                "r01_step_us": args.r01_step_us, "r01_ramp": args.r01_ramp,
