@@ -77,7 +77,7 @@ def main():
     parser.add_argument('--r01-absolute-anchor-adc', type=int, default=0,
                         help='fixed absolute ADC reference for cross-run R01 travel guard (0 disables; 1..4095 enables)')
     parser.add_argument('--r01-anchor-pulse-us', type=int, default=1500,
-                        help='live ADC anchor pulse (1500..1600 us); values above 1500 permit a descending R01 staircase')
+                        help='live ADC anchor pulse in the normal operating range (600..2400 us)')
     parser.add_argument('--r01-explicit-arm', action='store_true',
                         help='disable automatic R01 motion and wait for a live SWD arm request; capped at 150 permille')
     parser.add_argument('--r01-test-step-us', type=int, default=None,
@@ -155,8 +155,8 @@ def main():
     args = parser.parse_args()
     if args.r01_test_step_us is None:
         args.r01_test_step_us = 10 if (args.production_loop_r01_test or args.r01_explicit_arm) else 1
-    if not 1500 <= args.r01_anchor_pulse_us <= 1600:
-        parser.error('--r01-anchor-pulse-us must be in 1500..1600 us')
+    if not 600 <= args.r01_anchor_pulse_us <= 2400:
+        parser.error('--r01-anchor-pulse-us must be in the 600..2400 us normal operating range')
     if not 1 <= args.r01_test_max_duty <= (500 if args.r01_center_return_test else 350):
         parser.error('--r01-test-max-duty exceeds the selected R01 diagnostic range')
     if not 1 <= args.r01_counterdrive_duty <= 220:

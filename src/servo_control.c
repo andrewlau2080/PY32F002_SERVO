@@ -64,8 +64,8 @@
 #if SERVO_R01_TEST_REVERSE_PAUSE_MS > 8U
 #error R01 diagnostic reversal pause must be in 0..8 ms
 #endif
-#if SERVO_R01_TEST_ANCHOR_PULSE_US < 1500U || SERVO_R01_TEST_ANCHOR_PULSE_US > 1600U
-#error R01 diagnostic anchor pulse must be 1500..1600 us
+#if SERVO_R01_TEST_ANCHOR_PULSE_US < 600U || SERVO_R01_TEST_ANCHOR_PULSE_US > 2400U
+#error R01 diagnostic anchor pulse must be in the 600..2400 us normal operating range
 #endif
 #if SERVO_R01_TEST_POSITION_LIMIT_ADC == 0U || SERVO_R01_TEST_POSITION_LIMIT_ADC > 300U
 #error R01 test displacement limit must be 1..300 ADC counts
