@@ -28,6 +28,12 @@
 #ifndef SERVO_R01_TEST_MAX_DUTY
 #define SERVO_R01_TEST_MAX_DUTY 40
 #endif
+#ifndef SERVO_R01_TEST_COUNTERDRIVE_DUTY
+#define SERVO_R01_TEST_COUNTERDRIVE_DUTY 220U
+#endif
+#if SERVO_R01_TEST_COUNTERDRIVE_DUTY > 220U
+#error R01 diagnostic counterdrive duty must not exceed 220 permille
+#endif
 #ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
 #define SERVO_R01_TEST_POSITION_LIMIT_ADC 16U
 #endif
@@ -315,10 +321,10 @@ static int16_t apply_r01_reverse_brake(int8_t direction)
 {
 #if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
     BOARD_TSSOP20_DEBUG_PINS
-  uint16_t brake_cap = SERVO_R01_TEST_MAX_DUTY;
-  if (brake_cap > 220U)
+  uint16_t brake_cap = SERVO_R01_TEST_COUNTERDRIVE_DUTY;
+  if (brake_cap > SERVO_R01_TEST_MAX_DUTY)
   {
-    brake_cap = 220U;
+    brake_cap = SERVO_R01_TEST_MAX_DUTY;
   }
   if ((direction == 0) || (brake_cap == 0U))
   {
