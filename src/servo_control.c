@@ -116,6 +116,9 @@ static bool s_breakaway_available;
 static bool s_breakaway_fine;
 static int8_t s_breakaway_direction;
 static uint8_t s_breakaway_motion_samples;
+static uint32_t s_r01_close_pulse_start_ms;
+static uint16_t s_r01_close_pulse_target_adc;
+static bool s_r01_close_pulse_active;
 static uint16_t s_precoast_target_adc;
 static uint16_t s_precoast_origin_adc;
 static uint16_t s_precoast_velocity_adc;
@@ -498,6 +501,9 @@ void Servo_Control_Init(void)
   s_breakaway_fine = false;
   s_breakaway_direction = 0;
   s_breakaway_motion_samples = 0U;
+  s_r01_close_pulse_start_ms = 0U;
+  s_r01_close_pulse_target_adc = UINT16_MAX;
+  s_r01_close_pulse_active = false;
   s_precoast_target_adc = UINT16_MAX;
   s_precoast_velocity_ms = 0U;
   s_precoast_until_ms = 0U;
@@ -1391,6 +1397,44 @@ void Servo_Control_Update1ms(void)
 #if !SERVO_R01_PRODUCTION_LOOP_TEST
   (void)fine_boost_requested;
 #endif
+#endif
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    BOARD_TSSOP20_DEBUG_PINS && SERVO_R01_TEST_CLOSE_BOOST_DUTY > 0U
+  /* Near-target diagnostic uses the proven bounded kick/coast envelope.
+   * Coast while feedback velocity is already carrying toward target; pulse
+   * only when nearly stopped or moving away. Production control is untouched. */
+  if (g_r01_production_test_active != 0U && input_valid &&
+      abs_error > deadband_count && abs_error <= params->close_error_count)
+  {
+    if (!s_r01_close_pulse_active || s_r01_close_pulse_target_adc != target)
+    {
+      s_r01_close_pulse_active = true;
+      s_r01_close_pulse_target_adc = target;
+      s_r01_close_pulse_start_ms = now_ms;
+    }
+    int32_t velocity_toward_q4 = (error > 0) ? velocity_q4 : -velocity_q4;
+    if (velocity_valid && velocity_toward_q4 > 8)
+    {
+      duty = 0;
+      fine_boost_requested = false;
+    }
+    else
+    {
+      uint16_t pulse = R01BreakawayPulse_GetDuty(
+          now_ms - s_r01_close_pulse_start_ms, false, 0U);
+      if (pulse > SERVO_R01_TEST_CLOSE_BOOST_DUTY)
+        pulse = SERVO_R01_TEST_CLOSE_BOOST_DUTY;
+      if (pulse > SERVO_R01_TEST_MAX_DUTY)
+        pulse = SERVO_R01_TEST_MAX_DUTY;
+      duty = (int16_t)((error > 0) ? pulse : -(int16_t)pulse);
+      fine_boost_requested = (pulse != 0U);
+    }
+  }
+  else
+  {
+    s_r01_close_pulse_active = false;
+    s_r01_close_pulse_target_adc = UINT16_MAX;
+  }
 #endif
 
 #if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
