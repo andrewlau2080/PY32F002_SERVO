@@ -5633,6 +5633,24 @@ int entry(void)
     if ((g_r01_production_test_active == 0U) &&
         (g_r01_active_test_arm_request == 0x52303141UL))
     {
+#if SERVO_R01_EXPLICIT_ARM && SERVO_R01_PRODUCTION_LOOP_TEST && \
+    !SERVO_R01_CENTER_RETURN_TEST && !SERVO_R01_TOUCH_JOG_TEST && \
+    !SERVO_R01_LCD_ONLY_TEST
+      /* Reject a fresh arm on a rail-saturated feedback input. This is a
+       * diagnostic-only interlock: an open PA4 lead previously produced
+       * raw=4095 and must never be treated as a valid motion anchor. */
+      {
+        uint16_t arm_raw_adc = ADC_Feedback_ReadRaw();
+        if ((arm_raw_adc <= 2U) || (arm_raw_adc >= 4093U))
+        {
+          g_r01_active_test_arm_request = 3U;
+          g_r01_production_test_active = 0U;
+          g_r01_test_sweep_result = 9U; /* feedback at ADC rail; arm refused */
+          HBridge_Coast();
+          continue;
+        }
+      }
+#endif
 #if SERVO_R01_CENTER_RETURN_TEST
       if ((g_r01_center_live_adc < 200U) || (g_r01_center_live_adc > 900U))
       {
