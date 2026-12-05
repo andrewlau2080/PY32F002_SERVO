@@ -838,7 +838,8 @@ void Servo_Control_Update1ms(void)
   s_status.target_adc = effective_target;
   s_status.error_adc = error;
   uint16_t abs_error = abs_i16(error);
-#if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS
+#if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS && \
+    !SERVO_R01_TEST_STAIRCASE
   /* Internal bench candidate: the input reference qualifies motion; the
    * position target continues to come from the complete absolute command. */
   if (!input_valid || s_r01_micro_reference_us == 0U)
@@ -1055,6 +1056,9 @@ void Servo_Control_Update1ms(void)
   }
   bool micro_drive = (s_r01_micro_phase != 0U);
 #else
+  bool micro_brake_drive = false;
+  bool micro_brake_coast = false;
+  uint16_t micro_reverse_pause_ms = params->reverse_pause_ms;
   const bool micro_drive = false;
 #endif
 

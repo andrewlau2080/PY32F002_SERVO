@@ -1,5 +1,21 @@
 # R01 输入范围与灵敏度验证记录
 
+## 2026-12-04 R83/R84同起点100µs配对复核（最新）
+
+- **明确排除stall保护**：stall门槛为500‰，stall最小位移4 ADC/300ms；本组限幅最高220‰，因此stall保护不是累计/直达结果差异的原因。
+- **安全回到配对区**：R84在绝对锚点2405±212 ADC保护内，从约2276 ADC执行直接+100µs，停稳filtered 2421–2423（净+145 ADC），active=0、duty=0。以2422 ADC为arm基准写入R83累计候选；under-reset下载后整片SHA256=`00905fb2a00ad53383b6d48db5310fd4d5da7af927b683165aa87a7bc8889338`，18,080B应用与BIN匹配、尾384B保持、core Running。
+- **R83累计−100µs**：arm反馈2421 ADC；每级−1µs、20ms，共100级，220‰限幅、绝对位置保护±212 ADC。达到stage100/result6，确认数3；基准raw 2419，raw变化−143、filtered位移−146 ADC，停后raw约2270–2274、filtered约2272–2273；反向桥计数5305，PA1/PA2 MCU侧计数一致，VDD约3192–3215mV，结束active=0、duty=0。`result6`表示完成累计阶段并确认过运动，不代表0–1 ADC终点精度。
+- **R84直接−100µs同起点复核**：R83结束后under-reset恢复R84；下载后整片SHA256=`22ee0d4fb9c5f977e50638468b16c7c4843e8f737dd174adac40a19f1128e741`，应用匹配、尾384B保持、core Running。先直接+100µs从约2272回到2411 ADC（净+139）；再arm直接−100µs，稳定基准2410、raw与filtered净变化均约−145/−146 ADC，最终raw 2263、filtered 2264。`s_status`显示输入1412µs、目标2265、反馈2265、误差0、duty0、H桥coast；12帧/约12.7秒只读期间位置稳定在raw2263–2264、filtered2264。PA6/PB0正向计数5276、PA1/PA2反向计数4652，各对计数差0；VDD约3195–3215mV。
+- **阶段结论**：本次累计和直达路径的滤波行程变化均约146 ADC，差约0–1 ADC；起点差约9 ADC，终点也相差约8 ADC，故位移等效在本次配对中得到支持。R84直达终点反馈误差0；R83累计终点仍约有7–8 ADC残差，且尚未进行多轮交替配对，因此R01整体仍未通过。下一项只针对累计端点保持时间：保持其余条件相同，将终点保持从1200ms延长到2500ms，检查累计路径能否把终点误差收敛到0–1 ADC；不扩大PWM和行程。
+- **当前板况**：R84直接诊断镜像，core Running、active=0、duty=0/coast，raw约2263–2264、filtered约2264；没有正在进行的动作。完整摘要在`firmware/evidence/r01_eq100_pair_20261204/summary.json`，R84/R83下载读回分别在`build/board_readback/20261204_r84_repeat_postflash/`与`20261204_r83_repeat_postflash/`。
+
+## 2026-12-05 R85累计端点保持候选与PA4满量程复核（最新板况）
+
+- **R85构建/下载**：基于R83仅把累计端点保持从1200ms延长到2500ms；累计100×1µs、20ms/级、预保持1000ms、220‰上限、绝对锚点2405±212 ADC、总超时6000ms不变。Ubuntu构建通过，BIN 18,084B SHA256=`55669e279fdfbb0c4fc906bec26c05c4069ae2a1404250f72b9b54917825d099`。under-reset下载后整片SHA256=`df33fdae218245a2de301e9e96776e71b381a1158b2b00b137a688d3564161dd`，读回verified、核心Running；镜像仅显式arm，未自动驱动。
+- **PA4只读复核**：复位后8帧软件遥测均raw/filtered=4095，控制器反馈结构约2619，与其不一致，arm基线守卫拒绝了动作且未写arm。Ubuntu直接读寄存器的20帧/5秒结果均raw=4095、VDD=3226–3235mV；PA4为模拟模式（GPIOA MODER字段3）、PA4无上下拉、ADC CHSELR=`0x10`（channel 4）、ADC DR空闲读回4095，EOC读前后均保持清除，核心Running。证据CSV SHA256=`6ded9cc9d059cfad815c9c4e704e22b34f4cbb35cea5ac933fb528bbaec0d674`，JSON在`firmware/evidence/r01_eq100_pair_20261204/r85_postreset_adc_registers.json`。这证实满量程来自当前ADC通道数据，不是SWD摘要格式错误；尚不能仅凭这些数据区分外部PA4电压、连线/电位器状态或ADC输入行为。
+- **诊断工具改动**：`tools/capture_r02_adc_registers_swd.py`现在允许镜像没有` s_lcdm_servo_current_duty`遥测符号时采集ADC/ GPIO寄存器，缺失字段记为null。语法检查及`git diff --check`通过。force-coast四子样本长采样候选构建因RAM超过保留栈空间8B失败，未下载；无降低栈余量的绕过。
+- **当前状态/后续**：板上R85，核心Running、active=0、duty=0；反馈持续满量程，尚不能安全使用本轮端点守卫运行马达。R85累计保持延长候选已构建并在板，但累计端点复测未触发。需先恢复/确认PA4反馈为有效范围（当前读数已证明channel 4持续满量程），然后按2420附近基准执行一次累计−100µs并读取停稳误差；无需再重复本轮已完成的100µs直达等效测试。
+
 ## 2026-12-04 R76固定绝对锚点回程结果
 
 - R75B arm因反馈约2552、固定起点2405 ADC偏差147而被拒绝。为在不重置跨轮位置边界的情况下回到旧起点，R76采用绝对锚点2405±212 ADC、1512→1412µs反向累计100步、每步1µs/20ms、150‰占空上限、6秒总超时；仍为显式arm，产品路径未改。

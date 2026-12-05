@@ -224,10 +224,20 @@ def main():
                                          args.r01_test_staircase and
                                          args.r01_staircase_hold_endpoint and
                                          args.r01_staircase_stop_on_motion)
+    explicit_absolute_guarded_staircase = (args.r01_explicit_arm and
+                                           args.production_loop_r01_test and
+                                           args.r01_test_staircase and
+                                           args.r01_staircase_hold_endpoint and
+                                           args.r01_staircase_range_us == 100 and
+                                           args.r01_test_step_us == 1 and
+                                           args.r01_absolute_anchor_adc > 0 and
+                                           args.r01_position_limit_adc <= 212 and
+                                           args.r01_test_timeout_ms <= 6000)
     explicit_diagnostic_duty_limit = 220 if (args.r01_direct_micro_sensitivity or
                                              explicit_bounded_direct or
                                              explicit_stop_on_motion_staircase or
-                                             explicit_endpoint_micro_staircase) else 150
+                                             explicit_endpoint_micro_staircase or
+                                             explicit_absolute_guarded_staircase) else 150
     if args.r01_explicit_arm and (not (args.internal_step_test or args.production_loop_r01_test) or (args.force_coast and not args.r01_lcd_only_test) or
                                   args.direction_probe or args.r04_ui_redraw_stress or
                                   args.adc_subsample_diagnostic or
@@ -241,7 +251,8 @@ def main():
     production_loop_duty_limit = 220 if (args.r01_direct_micro_sensitivity or
                                           explicit_bounded_direct or
                                           explicit_stop_on_motion_staircase or
-                                          explicit_endpoint_micro_staircase) else 150
+                                          explicit_endpoint_micro_staircase or
+                                          explicit_absolute_guarded_staircase) else 150
     if args.production_loop_r01_test and (args.r01_test_max_duty > production_loop_duty_limit or
             (args.r01_test_staircase and not 1 <= args.r01_test_step_us <= 50) or
             (not args.r01_test_staircase and not args.r01_direct_micro_sensitivity and not 10 <= args.r01_test_step_us <= 100) or

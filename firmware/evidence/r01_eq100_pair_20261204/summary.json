@@ -91,7 +91,7 @@
     "expected_active_duration_ms": 3220,
     "hard_timeout_ms": 5000
   },
-  "acceptance": "R01 remains not passed. R73 reached cumulative +100us without the R72 early raw lock, but ended result=7 (endpoint miss), with target 2550, feedback about 2535 and error about 15 ADC. R74C started from the R73 endpoint near ADC2534 instead of returning to R73's original baseline near ADC2405, then commanded another +100us. Its +13 filtered ADC displacement (peak +19) and final snapshot error 132 ADC are therefore not a valid same-start repeat and may reflect increased mechanical travel/load. Each run's +/-220 guard was relative to its newly seeded anchor and did not cap cross-run accumulated motion. R75B added fixed absolute anchor 2405 +/-212 and arm tolerance +/-8; it refused to arm at feedback2552. R76 attempted a guarded 100-step decreasing return, but ended stage100/result7 with feedback unchanged near2552 (filtered max displacement -1, raw max 9), despite software reverse bridge ticks 24078. Current R76 is core-running, active=0, duty=0. No PA-pin waveform or physical motor motion is verified. R01 remains not passed; check mechanical safety and actual bridge-pin output before any further drive.",
+  "acceptance": "R83/R84 matched-direction cumulative and direct -100us motion is supported by one paired repeat: both filtered displacements were about -146 ADC (difference 0-1); start and end offsets were both about 8-9 ADC. R84 direct endpoint had target/error 2265/0, whereas R83 cumulative endpoint remained about 7-8 ADC from target. R85 extends cumulative endpoint hold from 1200 to 2500ms to address that residual, but motion was not tested because its fresh PA4 ADC feedback is currently saturated at 4095. R01 overall remains not passed.",
   "board_tests": {
     "R68B_first_arm_invalid": {
       "reason": "The arm-only invocation omitted --r01-step-us 100; default zero overrode the compiled step.",
@@ -395,6 +395,133 @@
       ],
       "core": "running",
       "judgement": "Not a valid same-start repeat: run began near ADC2534 at the R73 endpoint rather than the prior R73 baseline near ADC2405, then commanded another +100us. Full stage completed but feedback displacement was only +13 ADC and final snapshot error was 132 ADC. Endpoint one-shot trim did not validate; this could reflect increased mechanical travel/load. No external pin waveform captured. Do not drive again until safe position and persistent across-run travel limit are established."
+    },
+    "R83_cumulative_minus100_matched_pair_20261204": {
+      "flash_sha256": "00905fb2a00ad53383b6d48db5310fd4d5da7af927b683165aa87a7bc8889338",
+      "application_bytes": 18080,
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "starting_filtered_adc": 2421,
+      "sweep_baseline_raw_adc": 2419,
+      "staircase_steps": 100,
+      "step_us": -1,
+      "dwell_ms": 20,
+      "max_duty_permille": 220,
+      "absolute_anchor_adc": 2405,
+      "position_guard_adc": 212,
+      "stage": 100,
+      "result": 6,
+      "confirm_count": 3,
+      "raw_delta_adc": -143,
+      "filtered_delta_adc": -146,
+      "settled_filtered_adc_range": [
+        2272,
+        2273
+      ],
+      "reverse_bridge_ticks": 5305,
+      "pa1_pa2_count_mismatch": 0,
+      "vdd_mv_range": [
+        3192,
+        3215
+      ],
+      "after_active": 0,
+      "after_duty": 0,
+      "endpoint_error_estimate_adc": "+7..+8; inferred from target 2265 and filtered endpoint 2272..2273, not direct s_status capture"
+    },
+    "R84_direct_minus100_matched_pair_20261204": {
+      "flash_sha256": "22ee0d4fb9c5f977e50638468b16c7c4843e8f737dd174adac40a19f1128e741",
+      "application_bytes": 19148,
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "preposition_direct_plus100": {
+        "start_filtered_adc": 2272,
+        "end_filtered_adc": 2411,
+        "delta_adc": 139,
+        "after_active": 0,
+        "after_duty": 0
+      },
+      "starting_filtered_adc": 2410,
+      "command_step_us": -100,
+      "target_adc": 2265,
+      "settled_raw_adc": 2263,
+      "settled_filtered_adc": 2264,
+      "filtered_delta_adc": -146,
+      "raw_delta_adc": -145,
+      "status_error_adc": 0,
+      "hold_ms": 2500,
+      "read_only_duration_s": 12.745,
+      "read_only_raw_range": [
+        2263,
+        2264
+      ],
+      "read_only_filtered_range": [
+        2264,
+        2264
+      ],
+      "forward_bridge_ticks": 5276,
+      "reverse_bridge_ticks": 4652,
+      "pa6_pb0_count_mismatch": 0,
+      "pa1_pa2_count_mismatch": 0,
+      "vdd_mv_range": [
+        3195,
+        3215
+      ],
+      "after_active": 0,
+      "after_duty": 0,
+      "core": "running"
+    },
+    "R85_postreset_adc_saturation_20261205": {
+      "flash_sha256": "df33fdae218245a2de301e9e96776e71b381a1158b2b00b137a688d3564161dd",
+      "bin_bytes": 18084,
+      "bin_sha256": "55669e279fdfbb0c4fc906bec26c05c4069ae2a1404250f72b9b54917825d099",
+      "application_matches_bin": true,
+      "tail384_preserved": true,
+      "core": "running",
+      "active": 0,
+      "duty": 0,
+      "automatic_motion": false,
+      "software_adc_samples": {
+        "count": 8,
+        "raw_range": [
+          4095,
+          4095
+        ],
+        "filtered_range": [
+          4095,
+          4095
+        ],
+        "status_feedback_adc": 2619
+      },
+      "register_capture": {
+        "file": "r85_postreset_adc_registers.csv",
+        "json_file": "r85_postreset_adc_registers.json",
+        "samples": 20,
+        "duration_s": 5,
+        "adc_raw_values": [
+          4095,
+          4095
+        ],
+        "adc_data_register_idle_value": 4095,
+        "eoc_clear_before_after": true,
+        "chselr": "0x10 (ADC channel 4)",
+        "pa4_moder": 3,
+        "pa4_pupdr": 0,
+        "gpioa_idr": "16545 (PA4 bit low)",
+        "vdd_mv_range": [
+          3226,
+          3235
+        ],
+        "core": "running",
+        "cpu_halted": false,
+        "csv_sha256": "6ded9cc9d059cfad815c9c4e704e22b34f4cbb35cea5ac933fb528bbaec0d674"
+      },
+      "arm_guard": {
+        "expected_adc": 2264,
+        "measured_adc": 4095,
+        "arm_request_written": false,
+        "motor_action": false
+      },
+      "judgement": "ADC channel 4 and its idle data register consistently report full scale, confirming this is not merely an SWD summary decode artifact. These readings alone do not identify whether the pin voltage, connection/potentiometer, or ADC input behavior caused saturation. No motion is permitted until feedback is valid."
     }
   },
   "tool_fix": {
@@ -495,5 +622,30 @@
       "post_duty": 0
     },
     "judgement": "Return did not produce confirmed position feedback. Firmware completed the bounded staircase and coasted, but filtered position changed by at most 1 ADC. GPIO IDR sampled PA1 and PA2 high on each of 24078 reverse bridge ticks with no count mismatch; this supports MCU-side sampled logic levels but does not establish waveform timing, voltage under load, bridge output, or motor current. R01 remains not passed. Confirm motor supply and external bridge/motor response before any further drive."
+  },
+  "R85_cumulative_endpoint_hold_candidate": {
+    "path": "build/releases/V10.6_R01_STAIRCASE_NORMAL_PID_G220_HOLD2500_R85_20261205/",
+    "built": true,
+    "flashed": true,
+    "configuration": {
+      "range_us": 100,
+      "step_us": 1,
+      "dwell_ms": 20,
+      "prehold_ms": 1000,
+      "endpoint_hold_ms": 2500,
+      "max_duty_permille": 220,
+      "absolute_anchor_adc": 2405,
+      "position_guard_adc": 212,
+      "timeout_ms": 6000,
+      "explicit_arm": true
+    },
+    "motion_tested": false,
+    "reason": "Fresh PA4 ADC saturated at 4095 after reset; arm guard correctly refused the command."
+  },
+  "diagnostic_tool_change": {
+    "file": "tools/capture_r02_adc_registers_swd.py",
+    "change": "Allows missing optional s_lcdm_servo_current_duty telemetry in a release ELF and continues ADC/GPIO register capture.",
+    "validation": "python syntax check and git diff --check passed.",
+    "force_coast_adc_subsample_long_sample_build": "failed linker RAM reserve by 8 bytes; not flashed and no stack-reserve bypass used."
   }
 }

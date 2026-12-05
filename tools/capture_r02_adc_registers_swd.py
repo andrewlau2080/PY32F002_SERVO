@@ -51,7 +51,8 @@ def symbols(elf):
         parts = line.split()
         if len(parts) >= 3 and parts[-1] in SYMBOL_NAMES.values():
             found[parts[-1]] = int(parts[0], 16)
-    missing = sorted(set(SYMBOL_NAMES.values()) - found.keys())
+    optional = {"s_lcdm_servo_current_duty"}
+    missing = sorted(set(SYMBOL_NAMES.values()) - found.keys() - optional)
     if missing:
         raise SystemExit("Selected ELF lacks ADC telemetry symbols: " + ", ".join(missing))
     return found
@@ -113,6 +114,9 @@ def main():
                 begin = time.monotonic()
                 row = {"wall_s": round(begin - started, 6)}
                 for label, symbol in SYMBOL_NAMES.items():
+                    if symbol not in addr:
+                        row[label] = None
+                        continue
                     if label in ("feedback_duty", "adc_raw_last", "vdd_mv"):
                         row[label] = int(target.read16(addr[symbol], now=True))
                     else:
@@ -164,7 +168,8 @@ def main():
             "adc_dr_read": idle_dr is not None, "adc_dr_idle_snapshot": idle_dr,
             "cpu_halted": False,
             "register_addresses": {k: hex(v) for k, v in REGISTERS.items()},
-            "ram_symbol_addresses": {k: hex(addr[v]) for k, v in SYMBOL_NAMES.items()},
+            "ram_symbol_addresses": {k: hex(addr[v]) for k, v in SYMBOL_NAMES.items()
+                                     if v in addr},
             "csv_sha256": hashlib.sha256(a.output.read_bytes()).hexdigest(),
             "note": "Live peripheral snapshots; register values may be sampled during an ADC operation. ADC_DR is read only when disabled, channel 4 is selected, and EOC is clear; the script records whether EOC stayed clear.",
         }
