@@ -16,6 +16,13 @@
 - **当前状态/下一步**：板上仍为R97，core Running、active=0、duty=0、filtered约2253–2255。下一步再次用R89受限+100µs回到约2400，验证读回和稳定反馈后下载R98，做一次显式arm直接−100µs；观察死区降至1 ADC后是否把最终误差压至0–1，及是否出现持续小幅反复驱动。保持180‰上限、±212-count硬保护和6秒截止；任何持续波动均停止，不扩大驱动。
 - R97轨迹JSONL SHA256=`31091a2e63c11c78015414fb0884d274b29e7bc6fe1246f57f490bdcbce9653d`，位于`firmware/evidence/r01_eq100_pair_20261204/r97_after_direct_minus100_20261205.jsonl`；R97候选及板读回见`build/releases/V10.6_R97_DIRECT_TRACE100MS_MAX180_HOLD5000_BRAKE120_20261205/`、`build/board_readback/20261205_r97_postflash/`。
 
+## 2026-12-05 R98死区1-count试验与R99起步补偿候选
+
+- **R98下载与实测**：R98把显式诊断死区设为1 ADC，反刹120‰、总驱动上限180‰、±212-count保护和6秒截止不变；生产默认死区仍为8。BIN 19,184B SHA256=`f91d072c41d5b912cea1963ec688a927c9c2bbcc393a27b5e8a571ba449a35a1`，2MHz under-reset下载后整片SHA256=`9b2429052bedbedb368d4e9c0c4bfe074d93ac9df7be1d69dd692e279801b7f8`，应用匹配、尾384B保持、core Running。动作起点filtered约2391，目标2246；最终feedback2261、误差−15 ADC。轨迹raw/filtered最低约2210/2210（较目标过冲36 ADC），随后约900ms后反馈回到约2260并持续约3.6秒，signed duty持续约−69至−72‰但反馈基本不再移动。最大filtered/raw位移181/183 ADC，未触及212-count保护；VDD约3055–3094mV；动作结束active=0、duty=0、core Running。轨迹JSONL SHA256=`1a434d2e2445c1703320e976ab7cd8da585294addc2e21cc2242295b2b39f1c8`，证据`firmware/evidence/r01_eq100_pair_20261204/r98_after_direct_minus100_20261205.jsonl`。
+- **原因定位**：较窄死区没有自行改善停点。误差约15时，`close_error_count=24`分支按默认`close_boost_duty=60‰`计算请求约70‰；R95已实测150‰持续5秒仍不动，而R96/R97的180‰可以起步。因此闭环卡在目标外时，低于静摩擦脱离门槛的近目标输出无法继续纠偏。R98仍未通过，不把该结果归咎于ADC噪声。
+- **R99候选（已构建、未下载）**：在显式arm诊断下新增close-range boost覆盖，设为180‰并保留1-count窄死区；其余R98条件不变。只用于明确启动近目标有限幅动作，产品默认close boost仍60‰、deadband仍8 ADC。构建器限定必须显式arm、覆盖值不超过220‰并核对编译命令；Ubuntu构建通过，BIN 19,184B SHA256=`b7a0cc86ca6e0aada1753dce9a966b47bb168c76bc5f153a4de069ff4eb81ea7`，归档`build/releases/V10.6_R99_DIRECT_MAX180_DEADBAND1_CLOSEBOOST180_20261205B/`。此前一次构建因Makefile给已带U后缀的值重复加U而失败并被拒绝；修正后R99B通过，失败构建未下载。
+- **下一步及安全状态**：板仍R98，core Running、active=0、duty=0，反馈约2260、目标2246。R99若继续，先用R89受限+100µs回到约2400并复核稳定位置；再下载R99，执行一次直接−100µs，保持180‰总占空上限、120‰反刹、±212-count位置保护、6秒截止。关注近目标输出是否能产生有效纠偏、是否再次越程或持续振荡；越程接近保护即自动coast并结束，不扩范围。
+
 ## 2026-12-05 R90主动反刹剂量对照
 
 - **改动与下载**：仅显式R01诊断版把原有3ms换向制动窗改为沿新纠正方向PWM，最高220‰；其余暂停时间仍coast，产品默认路径不变。R90 BIN 19,124B SHA256=`c96ecbeb1d61c6e7c40f33d702c40b7d617d38940831887d7b278ba81f3eb2c2`。under-reset后整片SHA256=`dc95efb670c67f0349ef919f503c56c2e495e3fd83d2d86e670d0bb4d7928d9c`，应用逐字节匹配、尾384B保持、core Running。

@@ -34,11 +34,17 @@
 #ifndef SERVO_R01_TEST_DEADBAND_COUNT
 #define SERVO_R01_TEST_DEADBAND_COUNT 0U
 #endif
+#ifndef SERVO_R01_TEST_CLOSE_BOOST_DUTY
+#define SERVO_R01_TEST_CLOSE_BOOST_DUTY 0U
+#endif
 #if SERVO_R01_TEST_COUNTERDRIVE_DUTY > 220U
 #error R01 diagnostic counterdrive duty must not exceed 220 permille
 #endif
 #if SERVO_R01_TEST_DEADBAND_COUNT > 8U
 #error R01 diagnostic deadband override must not exceed 8 ADC counts
+#endif
+#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 220U
+#error R01 diagnostic close boost must not exceed 220 permille
 #endif
 #ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
 #define SERVO_R01_TEST_POSITION_LIMIT_ADC 16U
@@ -1253,6 +1259,16 @@ void Servo_Control_Update1ms(void)
     gain_q8 = params->approach_stretcher_q8;
     boost_duty = params->approach_boost_duty;
   }
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    BOARD_TSSOP20_DEBUG_PINS
+  /* A 1-count stop band makes the real close-loop boost visible. If it is
+   * below the measured breakaway range, the actuator stalls outside target. */
+  if (abs_error <= params->close_error_count &&
+      SERVO_R01_TEST_CLOSE_BOOST_DUTY > 0U)
+  {
+    boost_duty = SERVO_R01_TEST_CLOSE_BOOST_DUTY;
+  }
+#endif
 
   /* 近目标、中距离、大误差分段增益，避免到位附近嗞嗞声和反复抖动。 */
   int32_t calc = (((int32_t)abs_error * (int32_t)gain_q8) >> 8);
