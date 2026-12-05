@@ -19,6 +19,26 @@
 - **动作结果**：以滤波ADC 2401为基准，累计−1µs×100、每级20ms；到stage100，结果6、确认3。raw净位移−148、filtered净位移−144 ADC；停稳后12帧filtered=2253–2254。单帧精确状态目标2253、反馈2254、误差−1 ADC，active=0、duty=0、位置锁存=0；VDD估值3082–3090mV。正/反桥计数2296/7165，配对MCU脚计数一致。记录`firmware/evidence/r01_eq100_pair_20261204/r91_after_minus100_20261205.jsonl` SHA256=`fb64029b3b98c6738e5eaaf56b34cbc6aacc7e6b5b0b4bf706d8fb54cb607c21`，摘要`r91_after_minus100_summary_20261205.json`。
 - **结论/下一步**：这是目前累计−100µs端点最接近目标的一次（误差−1 ADC），支持110‰×3ms比无主动反刹或220‰×3ms更合适；尚只有单次结果，不能宣布R01通过。先记录并提交此结果；随后以R89正向累计+100µs恢复至约2400 ADC，再在同一起点、同一110‰×3ms反刹下执行直接−100µs，对比累计/直接两种输入的停点。当前板R91、core Running、active=0、duty=0，反馈约2253–2254。
 
+## 2026-12-05 R92直接−100µs候选及下载链路阻塞
+
+- **构建**：首次完整LCD RX构建因Flash链接区超184B失败，未生成可下载候选。关闭诊断不需要的TJC RX后重建成功：`build/releases/V10.6_R92B_DIRECT_MINUS100_BRAKE110_20261205/`，BIN 19,260B SHA256=`cbf1b50f8e30134e64e47cada21be02e52e1a94d1171ab663003d46440084c14`；manifest为TSSOP20 LCDM、显式arm、步进100µs、110‰主动反刹3ms、总占空上限220‰、位置限幅212 ADC、绝对锚点2405 ADC、预置1000ms、终点保持2500ms、超时6000ms、TJC RX关闭。Ubuntu构建通过，未刷写。
+- **R89回位下载尝试**：下载前整片读回SHA256=`25dabb8f5da5b91b2de78e4430fd2d8e3c71b9a57d0f1a0b822929143f3b15b6`，应用与R91一致，core Running。按2MHz under-reset下载R89时pyOCD陷入等待DAPLink UID；1MHz及500kHz自动降档同样超过2分钟未返回，终止各自无响应的pyOCD进程。没有启动第二个并发写入，也没有arm动作。
+- **写后安全核对**：随后整片只读读回仍为20,480B、SHA256=`25dabb8f5da5b91b2de78e4430fd2d8e3c71b9a57d0f1a0b822929143f3b15b6`，SP=`0x20000c00`、PC=`0x0800476d`、版本字符串`P50 V10.6R13LCD`；证明Flash未改写，R91仍完整运行。读符号也确认反馈2253–2254、active=0、duty=0。Ubuntu SSH与DAPLink USB枚举正常，但pyOCD under-reset写连接仍等待探针；因此未做R89+100动作，R92未下载，直接/累计对照尚未开始。
+- **下一步**：查明Ubuntu侧 under-reset pyOCD连接为何在写入流程中等待探针（与SSH可达、USB枚举及attach只读成功的状态区分），恢复已验证的2MHz under-reset下载和整片读回后，再按R89→R92顺序继续；不得以attach模式写Flash。当前板仍为R91，core Running、active=0、duty=0；R01整体未通过。
+
+## 2026-12-05 R89回位及R92B直接−100µs实板对照
+
+- **下载链路恢复**：R89、R92B首轮写入都在pyOCD探针轮询阶段等待。隔离发现同一UID的under-reset `status`连接可成功，返回核心Halted；恢复核心Running后，官方under-reset下载重试成功。R89 2MHz写后整片SHA256=`dccdb29135911eff7a6544ba181d65f2c68ae2a45788cda3d6bcc4e60dabf907`。R92B以相同步骤2MHz under-reset成功；下载后曾有一次只读枚举短暂失败，重试即读回成功。整片SHA256=`ef48d40e276cc28f94bde328aeac8a778ea04f78d011d807391e08ecb9a4c252`，19,260B应用逐字节匹配R92B BIN，尾384B与R89保留区一致，SP=`0x20000c00`、PC=`0x08004801`、core Running。
+- **R89回位结果**：从R91停点2253 ADC起，R89累计+1µs×100、20ms/级，stage100/result6、确认3；raw/filtered净位移+136/+137 ADC，停稳filtered=2388–2389，active=0、duty=0、位置锁未触发，VDD估值3077–3094mV。为避免第二次反刹配对操作，后续将各轮位移按实测起点归一化。
+- **R92B直接−100µs结果**：arm前反馈稳定2390 ADC；固定基准1512µs、直接命令−100µs至1412µs，110‰×3ms诊断反刹、220‰总占空上限、绝对锚点2405±212 ADC、预置1,000ms、命令保持2,500ms、总超时6,000ms。动作后12帧raw=2262–2265、filtered=2262–2264，单帧控制反馈2263、目标2245、误差−18 ADC；相对起点滤波净位移约−127 ADC。active=0、duty=0、位置锁未触发、核心Running；正/反桥计数分别1438/10331，PA6/PB0、PA1/PA2 MCU计数差均0，VDD估值3063–3090mV。证据`firmware/evidence/r01_eq100_pair_20261204/r92_after_direct_minus100_20261205.jsonl` SHA256=`8ad7d67de708d4ed3cd96658d81bb1e6a355434303ace92649f973c3b9f1e76b`及摘要`r92_after_direct_minus100_summary_20261205.json` SHA256=`5cf854fc51dd1286d5d1b681540f49cd424f6403d0b5e14d12b562c863378ef9`。
+- **对照结论**：R91累计−100µs由2401到2254，位移−147、停点目标误差−1；R92B直接−100µs由2390到2263，位移−127、停点误差−18。两轮起点相差11 ADC，目标相对位移约差3 ADC，但实测终点位移仍差约20 ADC，直接动作明显欠行程；不能说累计与直接等效，也不能判R01通过。R92B轨迹在2.5秒命令保持后仍有18-count误差，下一步只延长诊断保持至5秒（总6秒超时和既有ADC保护不变），验证是否是直接路径动作窗不足；若误差不收敛，再比较该路径的预刹时机/制动剂量。产品默认不改。
+- **最新板况**：R92B，core Running、active=0、duty=0、raw约2262、filtered约2263，目标2245、误差约−18；未触及位置锁。R01整体仍未通过。
+
+## 2026-12-05 R93延长直接动作窗候选
+
+- 根据R92B直接−100µs在2.5秒保持后仍欠目标18 ADC的结果，只延长显式R01诊断的直接命令保持到5,000ms；预置1,000ms、总硬超时6,000ms、主动反刹110‰×3ms、总占空上限220‰、位置锁212 ADC、绝对锚点2405±212 ADC均不变，TJC RX仍关闭以满足Flash空间。Ubuntu构建通过，BIN 19,260B SHA256=`d8154d4950638eb9597f880a9fb8482e81e810c05c9174ee16c3a48db2ea929c`；manifest编译flag核实`SERVO_R01_TEST_DIRECT_HOLD_MS=5000`、`SERVO_R01_TEST_TIMEOUT_MS=6000`。仅构建，尚未下载。
+- **下一步**：当前板R92B、feedback约2263、active=0、duty=0。用under-reset流程切回已验证R89，累计+100µs将机构回到约2400；随后下载R93，arm前确认反馈稳定并匹配当前锚点，再执行一次直接−100µs。目标是验证延长直接动作窗后能否将终点误差从18 ADC缩至0–1 ADC，并与R91累计位移按实际起点归一化比较。R01仍未通过。
+
 ## 2026-12-05 R87累计−100µs终点误差复测
 
 - **下载核对**：R87 2MHz under-reset下载后整片SHA256=`5764c0cf39f274a412f7a0e18cf27bb86c170f8fa9806765efb47b3d5a98552e`；19,028B应用与R87 BIN逐字节匹配，末384B与R89保留区一致；core Running。
