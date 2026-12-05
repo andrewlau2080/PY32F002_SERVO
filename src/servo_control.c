@@ -31,8 +31,14 @@
 #ifndef SERVO_R01_TEST_COUNTERDRIVE_DUTY
 #define SERVO_R01_TEST_COUNTERDRIVE_DUTY 220U
 #endif
+#ifndef SERVO_R01_TEST_DEADBAND_COUNT
+#define SERVO_R01_TEST_DEADBAND_COUNT 0U
+#endif
 #if SERVO_R01_TEST_COUNTERDRIVE_DUTY > 220U
 #error R01 diagnostic counterdrive duty must not exceed 220 permille
+#endif
+#if SERVO_R01_TEST_DEADBAND_COUNT > 8U
+#error R01 diagnostic deadband override must not exceed 8 ADC counts
 #endif
 #ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
 #define SERVO_R01_TEST_POSITION_LIMIT_ADC 16U
@@ -568,6 +574,15 @@ void Servo_Control_Update1ms(void)
       deadband_count = (uint16_t)converted;
     }
   }
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    BOARD_TSSOP20_DEBUG_PINS
+  /* Explicitly armed diagnostics may probe a narrower stop band. Production
+   * defaults remain unchanged; this is needed to test the 0..1 ADC criterion. */
+  if (SERVO_R01_TEST_DEADBAND_COUNT > 0U)
+  {
+    deadband_count = SERVO_R01_TEST_DEADBAND_COUNT;
+  }
+#endif
 
   if (s_target_seeded == 0U)
   {

@@ -7,6 +7,15 @@
 - **结论与下一步**：R96证明180‰档能起步并最终收敛到4-count内，但中途越过目标约33 ADC，未满足稳定0–1 ADC停点；不得把“收敛到附近”记成验收通过。与R91累计−100µs（净位移−147、停点误差−1）按各自实测起点归一后，直接位移−149与累计−147相差2 ADC，强力支持两种路径行程接近；因停点精度和重复配对仍欠缺，R01整体未通过。下一步保持180‰最大驱动及其余保护不变，只把诊断反刹从110提高至120‰×3ms，重复同一直接−100µs轨迹，观察峰值越程能否下降且停点不变差；先受限+100µs回到约2400 ADC，再读回核对后执行。当前板R96，active=0、duty=0、反馈约2265。
 - 当前R96证据文件为新建未提交；板上状态已安全coast。
 
+## 2026-12-05 R97反刹复测与R98窄停点诊断候选
+
+- **R89受限回位**：R96后先读回并确认当前全片SHA=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`及稳定反馈2265–2266；2MHz under-reset加载已验证R89后整片SHA=`dccdb29135911eff7a6544ba181d65f2c68ae2a45788cda3d6bcc4e60dabf907`，核心Running。显式arm前反馈2266；累计+1µs×100后stage100、active=0、duty=0、锁存=0；反馈raw约2400–2402、filtered约2401，净filtered位移+136 ADC，VDD约3065–3084mV。期间raw瞬态最大约241 ADC，但滤波最大偏移约153且最终稳定回到约2401；未触发保护。R97前读回确认基线反馈2401–2404、filtered2402–2403、active=0、duty=0。
+- **R97下载与结果**：R97只把诊断反刹从110‰调到120‰×3ms，驱动上限180‰、直接−100µs、5,000ms保持、6,000ms截止、212-count保护均不变。Ubuntu构建通过，BIN 19,264B SHA256=`2cf875c174500fc2688064851e0f8214b681c4e6da62b927b59a834086363493`；under-reset写后整片SHA256=`7c1bbc5e640876c87d0d687698d064b66c9aca25dc25c824de73e7d22701b90b`，应用匹配BIN、尾384B保持、core Running。arm前反馈2403；动作后target2257、status feedback2254、error+3 ADC；净signed filtered位移−148，最大filtered/raw位移183/184 ADC，未触及±212保护；最高驱动180‰，PA6/PB0与PA1/PA2 MCU侧配对计数差均0，动作后active=0、duty=0、VDD约3055–3090mV。
+- **轨迹结论**：46点/100ms trace最低raw/filter约2228/2221，相对目标2257瞬时越程约36 ADC；随后正向纠正，约700ms后filtered回目标附近并保持约2253–2257。相比R96最低filter约2236/目标2269、越程约33，120‰反刹没有减少越程；终点+3也没有比R96的+4明显改善。故停止继续盲目加反刹。R91累计路径净位移−147，R96/R97单次约−149/−148，当前三次路径行程差约1–2 ADC；但累计与单次起点不是严格相同，且终点仍差3–4 ADC。
+- **根因定位及R98候选**：R97稳定误差+3 ADC时signed duty=0；源码固定`SERVO_ADC_DEADBAND_COUNT=8`，控制循环在诊断模式下误差落在该死区内即coast，这是3-count终点残差的直接软件原因。R98新增只用于显式arm的诊断死区覆盖参数，设置1 ADC；普通产品默认仍为8、不变。其余采用R97的120‰反刹、180‰驱动、5秒保持、6秒总截止和212-count位置保护。`tools/build_v10_ubuntu.py`校验参数必须为显式arm R01，Makefile将值显式传入编译并在build log核对。Ubuntu构建通过，BIN SHA256=`f91d072c41d5b912cea1963ec688a927c9c2bbcc393a27b5e8a571ba449a35a1`，产物`build/releases/V10.6_R98_DIRECT_TRACE100MS_MAX180_DEADBAND1_20261205D/`。首次候选构建因Makefile未接入宏、以及一次无效`1UU`后缀被正确拒绝，没有下载；修正后最终R98D构建通过。R98尚未下载/实测。
+- **当前状态/下一步**：板上仍为R97，core Running、active=0、duty=0、filtered约2253–2255。下一步再次用R89受限+100µs回到约2400，验证读回和稳定反馈后下载R98，做一次显式arm直接−100µs；观察死区降至1 ADC后是否把最终误差压至0–1，及是否出现持续小幅反复驱动。保持180‰上限、±212-count硬保护和6秒截止；任何持续波动均停止，不扩大驱动。
+- R97轨迹JSONL SHA256=`31091a2e63c11c78015414fb0884d274b29e7bc6fe1246f57f490bdcbce9653d`，位于`firmware/evidence/r01_eq100_pair_20261204/r97_after_direct_minus100_20261205.jsonl`；R97候选及板读回见`build/releases/V10.6_R97_DIRECT_TRACE100MS_MAX180_HOLD5000_BRAKE120_20261205/`、`build/board_readback/20261205_r97_postflash/`。
+
 ## 2026-12-05 R90主动反刹剂量对照
 
 - **改动与下载**：仅显式R01诊断版把原有3ms换向制动窗改为沿新纠正方向PWM，最高220‰；其余暂停时间仍coast，产品默认路径不变。R90 BIN 19,124B SHA256=`c96ecbeb1d61c6e7c40f33d702c40b7d617d38940831887d7b278ba81f3eb2c2`。under-reset后整片SHA256=`dc95efb670c67f0349ef919f503c56c2e495e3fd83d2d86e670d0bb4d7928d9c`，应用逐字节匹配、尾384B保持、core Running。
