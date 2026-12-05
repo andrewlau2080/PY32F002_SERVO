@@ -1,5 +1,11 @@
 # R01 输入范围与灵敏度验证记录
 
+## 2026-12-05 R90显式诊断主动反刹候选（未下载）
+
+- **修正依据**：R87实测越过终点18 ADC；源码确认`HBridge_Brake()`等于coast。仅在`SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && BOARD_TSSOP20_DEBUG_PINS`编译条件下，换向暂停期间把已配置的3ms刹车段改为沿新纠正方向输出PWM，限幅`min(SERVO_R01_TEST_MAX_DUTY,220‰)`；后续暂停时间仍coast。未改普通产品路径、默认`HBridge_Brake()`或端点算法。
+- **构建**：R90累计−100µs、220‰、2405±212 ADC、2500ms终点保持及6000ms硬超时。Ubuntu构建通过；BIN 19,124B，SHA256=`c96ecbeb1d61c6e7c40f33d702c40b7d617d38940831887d7b278ba81f3eb2c2`。仅编译，未下载/未实测，尚不能声称改善终点。
+- **当前板况/下一步**：板仍为R87，core Running、active=0、duty=0，feedback约2236。先用已通过的R89累计+100µs安全回到2400附近，再下载R90并做一次累计−100µs；维持现有位置、占空和硬超时保护，对比是否减少18-count终点误差。R01仍未通过。
+
 ## 2026-12-05 R87累计−100µs终点误差复测
 
 - **下载核对**：R87 2MHz under-reset下载后整片SHA256=`5764c0cf39f274a412f7a0e18cf27bb86c170f8fa9806765efb47b3d5a98552e`；19,028B应用与R87 BIN逐字节匹配，末384B与R89保留区一致；core Running。

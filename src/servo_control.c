@@ -10,6 +10,9 @@
 #ifndef SERVO_R01_PRODUCTION_LOOP_TEST
 #define SERVO_R01_PRODUCTION_LOOP_TEST 0
 #endif
+#ifndef SERVO_R01_EXPLICIT_ARM
+#define SERVO_R01_EXPLICIT_ARM 0
+#endif
 #ifndef SERVO_R01_TEST_STAIRCASE
 #define SERVO_R01_TEST_STAIRCASE 0
 #endif
@@ -306,6 +309,30 @@ static void apply_hold_output(const ServoParams *params, uint32_t now_ms)
   {
     HBridge_Coast();
   }
+}
+
+static int16_t apply_r01_reverse_brake(int8_t direction)
+{
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    BOARD_TSSOP20_DEBUG_PINS
+  uint16_t brake_cap = SERVO_R01_TEST_MAX_DUTY;
+  if (brake_cap > 220U)
+  {
+    brake_cap = 220U;
+  }
+  if ((direction == 0) || (brake_cap == 0U))
+  {
+    HBridge_Coast();
+    return 0;
+  }
+  int16_t brake_duty = (int16_t)((int16_t)brake_cap * direction);
+  HBridge_SetSignedDuty(brake_duty);
+  return brake_duty;
+#else
+  (void)direction;
+  HBridge_Brake();
+  return 0;
+#endif
 }
 
 uint16_t Servo_Control_MapPulseToAdc(uint16_t pulse_us)
@@ -1386,14 +1413,14 @@ void Servo_Control_Update1ms(void)
   {
     if (time_before(now_ms, s_reverse_brake_until_ms))
     {
-      HBridge_Brake();
+      s_status.motor_duty = apply_r01_reverse_brake(s_reverse_pending_dir);
     }
     else
     {
       HBridge_Coast();
+      s_status.motor_duty = 0;
     }
     s_status.state = SERVO_STATE_DRIVE;
-    s_status.motor_duty = 0;
     return;
   }
   if ((s_reverse_pending_dir != 0) && (new_dir == s_reverse_pending_dir))
@@ -1412,14 +1439,14 @@ void Servo_Control_Update1ms(void)
     s_reverse_brake_until_ms = now_ms + params->reverse_brake_ms;
     if (params->reverse_brake_ms > 0U)
     {
-      HBridge_Brake();
+      s_status.motor_duty = apply_r01_reverse_brake(new_dir);
     }
     else
     {
       HBridge_Coast();
+      s_status.motor_duty = 0;
     }
     s_status.state = SERVO_STATE_DRIVE;
-    s_status.motor_duty = 0;
     return;
   }
 
