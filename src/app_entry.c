@@ -229,6 +229,7 @@ __attribute__((used)) volatile uint8_t g_r01_prod_ramp_seen;
 __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 #define R01_PROD_MICRO_TRACE_SAMPLES 46U
+#define R01_PROD_MICRO_TRACE_INTERVAL_MS 100U
 #define R01_PROD_MICRO_TRACE_FIELDS 5U
 __attribute__((used)) volatile uint16_t
     g_r01_prod_micro_trace[R01_PROD_MICRO_TRACE_SAMPLES]
@@ -5873,13 +5874,14 @@ int entry(void)
         uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
         uint32_t trace_start_ms = SERVO_R01_TEST_DIRECT_PREHOLD_MS +
                                   (s_r01_production_ramp ? 40U : 0U);
-        if (elapsed_ms >= trace_start_ms && now_ms - s_r01_prod_micro_trace_last_ms >= 1U &&
+        if (elapsed_ms >= trace_start_ms &&
+            now_ms - s_r01_prod_micro_trace_last_ms >= R01_PROD_MICRO_TRACE_INTERVAL_MS &&
             g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
         {
           uint8_t row = g_r01_prod_micro_trace_count;
-          /* Pack the low 8 bits of the fresh-raw sample tick above elapsed_ms.
-           * This distinguishes new ADC batches from repeated reads without
-           * adding trace RAM; the capture window is shorter than one tick wrap. */
+          /* Pack low bytes of the fresh-raw tick and test elapsed time into
+           * the first word. The 100-ms cadence spreads the existing 46 rows
+           * across the direct motion window without adding trace RAM. */
           g_r01_prod_micro_trace[row][0] =
               (uint16_t)(((ADC_Feedback_GetRawSampleMs() & 0xFFU) << 8U) |
                          ((elapsed_ms - trace_start_ms) & 0xFFU));
