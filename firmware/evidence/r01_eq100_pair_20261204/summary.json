@@ -91,7 +91,7 @@
     "expected_active_duration_ms": 3220,
     "hard_timeout_ms": 5000
   },
-  "acceptance": "R83/R84 matched-direction cumulative and direct -100us motion is supported by one paired repeat: both filtered displacements were about -146 ADC (difference 0-1); start and end offsets were both about 8-9 ADC. R84 direct endpoint had target/error 2265/0, whereas R83 cumulative endpoint remained about 7-8 ADC from target. R85 extends cumulative endpoint hold from 1200 to 2500ms to address that residual, but motion was not tested because its fresh PA4 ADC feedback is currently saturated at 4095. R01 overall remains not passed.",
+  "acceptance": "R83/R84 matched-direction cumulative and direct -100us motion is supported by one paired repeat: both filtered displacements were about -146 ADC (difference 0-1); start and end offsets were both about 8-9 ADC. R84 direct endpoint had target/error 2265/0, whereas R83 cumulative endpoint remained about 7-8 ADC from target. R85 extends cumulative endpoint hold from 1200 to 2500ms, but was not motion-tested because PA4 feedback saturated at 4095. R86B force-coast long-sampling diagnostic (239.5 cycles) remained at 4095 for 20 samples, matching R85 normal-sampling (41.5 cycles); insufficient ADC acquisition time is ruled out. Current board is R86B force-coast, Running/active=0/duty=0. R01 overall remains not passed.",
   "board_tests": {
     "R68B_first_arm_invalid": {
       "reason": "The arm-only invocation omitted --r01-step-us 100; default zero overrode the compiled step.",
@@ -643,9 +643,56 @@
     "reason": "Fresh PA4 ADC saturated at 4095 after reset; arm guard correctly refused the command."
   },
   "diagnostic_tool_change": {
-    "file": "tools/capture_r02_adc_registers_swd.py",
-    "change": "Allows missing optional s_lcdm_servo_current_duty telemetry in a release ELF and continues ADC/GPIO register capture.",
-    "validation": "python syntax check and git diff --check passed.",
-    "force_coast_adc_subsample_long_sample_build": "failed linker RAM reserve by 8 bytes; not flashed and no stack-reserve bypass used."
+    "files": [
+      "tools/build_v10_ubuntu.py",
+      "tools/capture_r02_adc_registers_swd.py"
+    ],
+    "changes": [
+      "Allows force-coast LCDM long-sample ADC build without paired-subsample SRAM overhead.",
+      "Allows register capture when optional LCD duty telemetry symbol is absent."
+    ],
+    "validation": "R86B Ubuntu build passed; Python syntax, JSON validation and git diff --check passed; full flash app and tail384 verified.",
+    "abandoned_build": "An earlier paired-subsample force-coast image exceeded reserved RAM/stack by 8 bytes; it was not flashed and its incomplete release directory was removed."
+  },
+  "R86B_force_coast_long_sample": {
+    "path": "build/releases/V10.6_R01_LONG_ADC_FORCE_COAST_R86B_20261205/",
+    "built": true,
+    "flashed": true,
+    "configuration": {
+      "force_coast": true,
+      "adc_sampling_time_cycles": 239.5,
+      "profile": "lcdm",
+      "motor_action_possible": false
+    },
+    "bin_bytes": 16136,
+    "bin_sha256": "2bb2c4377275cab09bc37df6839d52b36b03b2a7c4a8635097fe21f69f36dc2f",
+    "full_flash_sha256": "e24bfd4d40f2a6e2c886128cd765ed571b2f4ab080b9c95afb587349f0a01fcb",
+    "application_matches_bin": true,
+    "tail384_preserved": true,
+    "core": "running",
+    "active": 0,
+    "duty": 0,
+    "capture": {
+      "file": "r86b_long_sample_adc_registers.csv",
+      "json_file": "r86b_long_sample_adc_registers.json",
+      "samples": 20,
+      "duration_s": 5,
+      "raw_adc_range": [
+        4095,
+        4095
+      ],
+      "idle_adc_dr": 4095,
+      "chselr": "0x10 (ADC channel 4)",
+      "pa4_moder": 3,
+      "pa4_pupdr": 0,
+      "vdd_mv_range": [
+        3207,
+        3222
+      ],
+      "cpu_halted": false,
+      "csv_sha256": "2807006efbd1552e1aaac2578db2a278a8e5708a8ca32c03cf54da642066e169"
+    },
+    "comparison": "R85 41.5-cycle sample and R86B 239.5-cycle sample both report full scale; insufficient ADC acquisition time is ruled out.",
+    "next_step": "Compare PA4-to-GND measured voltage to the ADC full-scale reading, then return to R85 and test cumulative endpoint precision."
   }
 }

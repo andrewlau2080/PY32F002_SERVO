@@ -16,6 +16,12 @@
 - **诊断工具改动**：`tools/capture_r02_adc_registers_swd.py`现在允许镜像没有` s_lcdm_servo_current_duty`遥测符号时采集ADC/ GPIO寄存器，缺失字段记为null。语法检查及`git diff --check`通过。force-coast四子样本长采样候选构建因RAM超过保留栈空间8B失败，未下载；无降低栈余量的绕过。
 - **当前状态/后续**：板上R85，核心Running、active=0、duty=0；反馈持续满量程，尚不能安全使用本轮端点守卫运行马达。R85累计保持延长候选已构建并在板，但累计端点复测未触发。需先恢复/确认PA4反馈为有效范围（当前读数已证明channel 4持续满量程），然后按2420附近基准执行一次累计−100µs并读取停稳误差；无需再重复本轮已完成的100µs直达等效测试。
 
+## 2026-12-05 R86B长采样排除与当前板况
+
+- **安全诊断固件**：为把239.5周期ADC长采样用于force-coast LCDM而不增加四子样本RAM，构建器现允许`--force-coast --adc-long-sample-diagnostic`组合。R86B BIN 16,136B SHA256=`2bb2c4377275cab09bc37df6839d52b36b03b2a7c4a8635097fe21f69f36dc2f`。2MHz under-reset下载后整片SHA256=`e24bfd4d40f2a6e2c886128cd765ed571b2f4ab080b9c95afb587349f0a01fcb`，应用匹配、尾384B与R85保持、core Running；force-coast硬件层使能，无马达动作。
+- **长采样结果**：5秒/20帧raw ADC全为4095，idle ADC DR也为4095；ADC channel 4、PA4模拟模式、EOC清除；VDD约3207–3222mV。R85普通41.5周期和R86B长239.5周期结果相同，因此已排除“采样窗口太短导致反馈满量程”这一软件原因。寄存器证据在`firmware/evidence/r01_eq100_pair_20261204/r86b_long_sample_adc_registers.csv[,.json]`。
+- **当前板况/后续**：板上R86B强制coast镜像，core Running、active=0、duty=0。累计端点延长候选R85仍保存在release目录，未运行。需要PA4对板上GND的实测电压，与当前通道满量程结果对照；确认有效反馈后再刷回R85完成累计路径0–1 ADC端点复测。
+
 ## 2026-12-04 R76固定绝对锚点回程结果
 
 - R75B arm因反馈约2552、固定起点2405 ADC偏差147而被拒绝。为在不重置跨轮位置边界的情况下回到旧起点，R76采用绝对锚点2405±212 ADC、1512→1412µs反向累计100步、每步1µs/20ms、150‰占空上限、6秒总超时；仍为显式arm，产品路径未改。

@@ -6,6 +6,11 @@
 - **当前R85板况**：整片SHA256=`df33fdae218245a2de301e9e96776e71b381a1158b2b00b137a688d3564161dd`，18,084B应用与BIN匹配、尾384B保持、核心Running；active=0、duty=0。复位后20次ADC寄存器读取均为4095，PA4设为模拟输入、ADC选CH4、DR=4095，VDD约3.23V；无马达动作。arm守卫因反馈读数异常已拒绝。
 - 下一项需恢复PA4反馈有效读数，再用已构建R85完成累计路径端点精度复测。当前状态和证据见`docs/r01_validation_20261110.md`、`firmware/evidence/r01_eq100_pair_20261204/r85_postreset_adc_registers.json`。R01整体仍未通过。
 
+### R01当前板况更新（2026-12-05，R86B强制coast长采样诊断）
+
+- R86B将ADC采样时间加至239.5周期，force-coast下连续20帧/5秒raw及idle DR仍为4095；PA4 analog、CH4、VDD约3.21–3.22V。与R85普通41.5周期结果相同，采样建立时间不足不是当前满量程原因。
+- 当前R86B，整片SHA256=`e24bfd4d40f2a6e2c886128cd765ed571b2f4ab080b9c95afb587349f0a01fcb`，16,136B应用匹配、尾384B保持，core Running、active=0、duty=0/force-coast。需要取得PA4对GND的实测电压后继续；R01未整体通过。
+
 ## R01最新进度（2026-12-04，累计/直达100µs位移等效初步支持）
 
 - stall保护门槛500‰，本组动作上限220‰；排除stall保护触发造成路径差异。

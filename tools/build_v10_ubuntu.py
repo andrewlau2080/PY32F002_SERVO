@@ -295,9 +295,9 @@ def main():
     if args.adc_vdd_each_batch and not args.adc_subsample_diagnostic:
         parser.error('--adc-vdd-each-batch requires --adc-subsample-diagnostic')
     if args.adc_long_sample_diagnostic and not (
-            args.adc_subsample_diagnostic and
-            (args.force_coast or args.production_loop_r01_test)):
-        parser.error('--adc-long-sample-diagnostic requires paired ADC diagnostics and either force-coast or guarded production-loop R01 test')
+            (args.force_coast and args.profile == 'lcdm') or
+            (args.adc_subsample_diagnostic and args.production_loop_r01_test)):
+        parser.error('--adc-long-sample-diagnostic requires force-coast LCDM or paired ADC diagnostics in guarded production-loop R01 test')
     if args.r04_ui_redraw_stress and not (args.internal_step_test and args.profile == 'lcdm'):
         parser.error('--r04-ui-redraw-stress requires --profile lcdm --internal-step-test')
     source = (ROOT / 'src/app_entry.c').read_text()
