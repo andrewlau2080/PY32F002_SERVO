@@ -47,6 +47,14 @@
 - **判定**：单次+100µs已获得可重复读取的约+124 ADC稳定位移，本次不是“无动作”。R01仍未通过，因为还没有在相同起点比较累计+1µs×100的净位移；此前R167/R168累计+100µs没有响应与本轮单次+100µs形成明显矛盾，下一步应先调查R167/R168的阶梯节拍/控制路径，再在回到相近起点后做累计100对照。当前板R174，active=0、duty=0、core Running。
 - **证据**：`firmware/evidence/r01_eq100_pair_20261204/r174_direct100_20261206.json`；release及读回`build/releases/V10.6_R174_DIRECT100_SAFE_20261206/`、`build/board_readback/20261206_r174_postflash_read/`；写前备份`build/board_readback/20261206_r173b_pre_r174_backup/`。
 
+## 2026-12-06 R175：累计+1µs×100实板响应
+
+- **配置/下载**：以R174停后位置重新锚定（filtered约2223 ADC），累计阶梯每20ms增加1µs，1513→1613µs；端点保持1500ms，最大占空220‰，位置锁±180 ADC，6秒硬超时。BIN 18,600B SHA256=`74d1304937a6d121d6e55446af443b04281427a4676564dc38708d3dcb4eca61`。写前R174整片SHA256=`84ffaed844a43daada3dcf09a0f15f15ad35769ac0b8074db3fb356c6afa8cb2`；under-reset写后整片SHA256=`6722665a0cbaf476b0a11c01c81f9288e915e6b538d6930f361ace765b25a19c`，应用匹配、尾384B保持、core Running。
+- **结果**：累计命令到stage98（约+98µs）时，输入1611µs、目标2365、锁点反馈2374、误差−9 ADC；滤波净位移峰值/停稳+151，raw峰值+217，结束raw+217。正桥5774 tick、反桥113 tick，HBridge coast后锁存；触发`motion_lock_reason=2`（raw保护），active=0、duty=0。停后6帧/约5秒raw/filter稳定在2360–2361，VDD3092–3112mV。未碰机械端点，停止是诊断位置保护触发，并非到达100µs测试终点。
+- **与R174的关系**：R174单次+100µs在2098 ADC起点停稳+124；R175累计约+98µs在2223 ADC起点停稳+151。两次均有位移且处在相近中段，但起点不同、阶梯因raw保护提前2µs停止，不能判定同起点等效。先前R167/R168累计测试的零位移与本轮明显不同，说明R01的主要待解项已收敛为工况/保护触发及同起点重复配对，不是“马达完全没有驱动”。
+- **下一步**：复查R175 raw保护的两样本锁止瞬间及±180绝对边界，再在安全的中间行程复测累计100；只在证据证明保护设定过紧且绝对位置余量足够时，才微调位置窗。当前板R175，active=0、duty=0、core Running。
+- **证据**：`firmware/evidence/r01_eq100_pair_20261204/r175_cumulative100_20261206.json`；release/写前备份/写后读回`build/releases/V10.6_R175_CUMULATIVE100_SAFE_20261206/`、`build/board_readback/20261206_r174_pre_r175_backup/`、`build/board_readback/20261206_r175_postflash_read/`。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。

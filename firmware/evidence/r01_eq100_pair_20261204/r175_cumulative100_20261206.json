@@ -1,0 +1,105 @@
+{
+  "version": "R175",
+  "purpose": "cumulative +1us x100, 20ms dwell; 180 ADC position limit, 220 permille, 1500ms endpoint hold",
+  "baseline": {
+    "core": [
+      "State.RUNNING"
+    ],
+    "filtered_adc_min_max": [
+      2223,
+      2223
+    ],
+    "raw_adc_min_max": [
+      2223,
+      2226
+    ],
+    "vdd_mv_min_max": [
+      3096,
+      3114
+    ]
+  },
+  "action": {
+    "active": 0,
+    "arm_state": 2,
+    "stage": 98,
+    "result": 1,
+    "sweep_baseline_adc": 2223,
+    "raw_delta_last": 217,
+    "filtered_delta_last": 150,
+    "peak_raw_delta": 217,
+    "confirm_count": 0,
+    "motion_locked": 1,
+    "motion_lock_reason": 2,
+    "controller_anchor_adc": 2223,
+    "max_controller_displacement_adc": 151,
+    "signed_controller_displacement_adc": 151,
+    "max_raw_displacement_adc": 217,
+    "max_abs_duty_permille": 220,
+    "nonzero_duty_updates": 1061,
+    "forward_ticks": 5774,
+    "reverse_ticks": 113,
+    "lock_input_us": 1611,
+    "lock_feedback_adc": 2374,
+    "lock_error_adc": -9,
+    "lock_bridge_duty": 0,
+    "status": {
+      "state": 1,
+      "input_us": 1611,
+      "target_adc": 2365,
+      "feedback_adc": 2374,
+      "error_adc": -9,
+      "motor_duty": 0,
+      "input_valid": 1,
+      "layout": "enum8",
+      "decode_score": 0
+    },
+    "live_raw_adc": 2361,
+    "live_filtered_adc": 2360,
+    "live_duty": 0,
+    "vdd_mv": 3112
+  },
+  "postcoast_6_samples": {
+    "duration_s": 4.969,
+    "core": [
+      "State.RUNNING"
+    ],
+    "raw_adc_min_max": [
+      2360,
+      2361
+    ],
+    "filtered_adc_min_max": [
+      2360,
+      2361
+    ],
+    "signed_filtered_displacement_min_max": [
+      151,
+      151
+    ],
+    "signed_raw_displacement_min_max": [
+      217,
+      217
+    ],
+    "max_abs_filtered_displacement_adc": 151,
+    "active": [
+      0
+    ],
+    "position_lock": [
+      1
+    ],
+    "lock_reason": [
+      2
+    ],
+    "vdd_mv_min_max": [
+      3092,
+      3112
+    ],
+    "forward_ticks_start_end": [
+      5774,
+      5774
+    ],
+    "reverse_ticks_start_end": [
+      113,
+      113
+    ]
+  }
+}
