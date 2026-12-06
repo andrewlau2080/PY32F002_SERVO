@@ -145,6 +145,12 @@
 #ifndef SERVO_R01_TEST_STOP_BRAKE_MS
 #define SERVO_R01_TEST_STOP_BRAKE_MS 0U
 #endif
+#ifndef SERVO_R01_TEST_COUNTERDRIVE_DUTY
+#define SERVO_R01_TEST_COUNTERDRIVE_DUTY 120U
+#endif
+#ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
+#define SERVO_R01_TEST_POSITION_LIMIT_ADC 32U
+#endif
 #ifndef SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
 #define SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY 0
 #endif
@@ -155,9 +161,20 @@
 extern volatile uint8_t g_r01_prod_motion_locked;
 extern volatile uint16_t g_r01_prod_max_displacement_adc;
 #endif
+/* Keep the diagnostic stop-brake observer separate from product state. */
 #if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
-static uint32_t s_r01_stop_brake_until_ms;
+#if SERVO_R01_TEST_COUNTERDRIVE_DUTY > SERVO_R01_TEST_MAX_DUTY
+#define R01_TEST_STOP_BRAKE_BASE_DUTY SERVO_R01_TEST_MAX_DUTY
+#else
+#define R01_TEST_STOP_BRAKE_BASE_DUTY SERVO_R01_TEST_COUNTERDRIVE_DUTY
+#endif
 static uint8_t s_r01_stop_brake_active;
+static int8_t s_r01_stop_brake_direction;
+static uint32_t s_r01_stop_brake_start_ms;
+static uint32_t s_r01_stop_brake_update_ms;
+static int32_t s_r01_stop_brake_velocity_q4_per_ms;
+static uint32_t s_r01_stop_velocity_last_sample_ms;
+static uint16_t s_r01_stop_velocity_previous_adc;
 #endif
 #if SERVO_R01_TEST_STAIRCASE
 extern volatile uint16_t g_r01_prod_anchor_adc;
@@ -251,6 +268,47 @@ static uint32_t s_r01_test_sweep_limit_last_sample_ms;
 static uint32_t s_r01_test_sweep_last_feedback_ms;
 static uint8_t s_r01_test_sweep_drive_seen;
 static uint32_t s_r01_production_test_start_ms;
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+static void r01_stop_velocity_seed(uint16_t feedback_adc, uint32_t sample_ms)
+{
+  s_r01_stop_velocity_previous_adc = feedback_adc;
+  s_r01_stop_velocity_last_sample_ms = sample_ms;
+  s_r01_stop_brake_velocity_q4_per_ms = 0;
+}
+
+static void r01_stop_velocity_sample(void)
+{
+  uint32_t sample_ms = ADC_Feedback_GetRawSampleMs();
+  uint32_t dt_ms;
+  if (sample_ms == s_r01_stop_velocity_last_sample_ms)
+  {
+    return;
+  }
+  dt_ms = sample_ms - s_r01_stop_velocity_last_sample_ms;
+  s_r01_stop_velocity_last_sample_ms = sample_ms;
+  {
+    uint16_t feedback_adc = ADC_Feedback_GetFiltered();
+    /* The controller runs on a 1 ms tick. Keep the last estimate if a sample
+     * gap appears; this avoids treating stale data as zero speed. */
+    if (dt_ms == 1U)
+    {
+      int32_t measured = ((int32_t)feedback_adc -
+                          (int32_t)s_r01_stop_velocity_previous_adc) * 16;
+      s_r01_stop_brake_velocity_q4_per_ms = measured;
+    }
+    s_r01_stop_velocity_previous_adc = feedback_adc;
+  }
+}
+
+static void r01_stop_brake_apply(void)
+{
+  uint16_t brake_duty = LcdmCustomerBrake_ScaleDuty(
+      R01_TEST_STOP_BRAKE_BASE_DUTY, s_r01_stop_brake_velocity_q4_per_ms,
+      s_r01_stop_brake_direction, 96U, 2U);
+  HBridge_SetSignedDuty((int16_t)(-
+      s_r01_stop_brake_direction * (int32_t)brake_duty));
+}
+#endif
 #if !SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
 __attribute__((used)) volatile int16_t g_r01_prod_requested_step_us;
 static int16_t s_r01_production_step_us;
@@ -266,6 +324,10 @@ __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 20U
 #else
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 100U
+#endif
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+#undef R01_PROD_MICRO_TRACE_INTERVAL_MS
+#define R01_PROD_MICRO_TRACE_INTERVAL_MS 1U
 #endif
 #define R01_PROD_MICRO_TRACE_FIELDS 5U
 __attribute__((used)) volatile uint16_t
@@ -5738,6 +5800,7 @@ int entry(void)
 #endif
 #if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
       s_r01_stop_brake_active = 0U;
+      s_r01_stop_brake_update_ms = now_ms - 1U;
 #endif
       g_r01_active_test_arm_request = 1U;
       g_r01_production_test_active = 1U;
@@ -5754,6 +5817,10 @@ int entry(void)
 #if SERVO_R01_TEST_STAIRCASE
       g_r01_test_sweep_baseline_adc = ADC_Feedback_ReadRaw();
       s_r01_test_sweep_filtered_baseline_adc = ADC_Feedback_GetFiltered();
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+      r01_stop_velocity_seed(s_r01_test_sweep_filtered_baseline_adc,
+                             ADC_Feedback_GetRawSampleMs());
+#endif
       g_r01_test_sweep_delta_adc = 0U;
       g_r01_test_sweep_filtered_delta_adc = 0;
       g_r01_test_sweep_peak_delta_adc = 0U;
@@ -5994,6 +6061,9 @@ int entry(void)
           g_r01_test_sweep_filtered_delta_adc = (int16_t)filtered_displacement;
           if (displacement > g_r01_test_sweep_peak_delta_adc)
             g_r01_test_sweep_peak_delta_adc = (uint16_t)displacement;
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+          r01_stop_velocity_sample();
+#endif
           if ((g_r01_test_sweep_result == 1U) &&
               (g_r01_test_sweep_stage >= 1U) &&
               (SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION != 0U))
@@ -6033,16 +6103,19 @@ int entry(void)
               g_r01_production_test_active = 0U;
               g_r01_active_test_arm_request = 2U;
 #if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
-              uint16_t stop_brake = SERVO_R01_TEST_COUNTERDRIVE_DUTY;
-              if (stop_brake > SERVO_R01_TEST_MAX_DUTY)
-                stop_brake = SERVO_R01_TEST_MAX_DUTY;
               uint32_t brake_start_ms = HAL_GetTick();
-              s_r01_stop_brake_until_ms = brake_start_ms +
-                                          SERVO_R01_TEST_STOP_BRAKE_MS;
+              uint16_t brake_feedback = sweep_status.feedback_adc;
+              g_r01_prod_micro_trace_count = 0U;
+              s_r01_prod_micro_trace_last_ms = brake_start_ms - 1U;
+              s_r01_stop_brake_start_ms = brake_start_ms;
+              s_r01_stop_brake_direction = (int8_t)expected_direction;
+              HBridge_SetHardCoastDeadline(brake_start_ms +
+                                           SERVO_R01_TEST_STOP_BRAKE_MS);
               s_r01_stop_brake_active = 1U;
-              HBridge_SetHardCoastDeadline(s_r01_stop_brake_until_ms);
-              HBridge_SetSignedDuty((int16_t)(-
-                  expected_direction * (int32_t)stop_brake));
+              s_r01_stop_velocity_previous_adc = brake_feedback;
+              s_r01_stop_velocity_last_sample_ms =
+                  ADC_Feedback_GetRawSampleMs();
+              r01_stop_brake_apply();
 #else
               HBridge_Coast();
 #endif
@@ -6151,13 +6224,37 @@ int entry(void)
 #if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
         if (s_r01_stop_brake_active != 0U)
         {
-          if ((int32_t)(now_ms - s_r01_stop_brake_until_ms) >= 0)
+          if (now_ms != s_r01_stop_brake_update_ms)
           {
-            s_r01_stop_brake_active = 0U;
-            HBridge_Coast();
+            uint16_t brake_feedback = ADC_Feedback_UpdateFiltered();
+            int32_t displacement = (int32_t)brake_feedback -
+                                   (int32_t)s_r01_test_sweep_filtered_baseline_adc;
+            uint32_t brake_elapsed_ms = now_ms - s_r01_stop_brake_start_ms;
+            if (displacement < 0) displacement = -displacement;
+            s_r01_stop_brake_update_ms = now_ms;
+            if ((uint32_t)displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
+            {
+              s_r01_stop_brake_active = 0U;
+              HBridge_Coast();
+            }
+            else
+            {
+              r01_stop_velocity_sample();
+              if ((brake_elapsed_ms >= SERVO_R01_TEST_STOP_BRAKE_MS) ||
+                  ((s_r01_stop_brake_velocity_q4_per_ms *
+                    (int32_t)s_r01_stop_brake_direction) <= 2))
+              {
+                s_r01_stop_brake_active = 0U;
+                HBridge_Coast();
+              }
+              else
+              {
+                r01_stop_brake_apply();
+              }
+            }
           }
-          /* While the bounded reverse-brake window is pending, do not let
-           * the generic inactive/coast branch cancel its hard-deadline pulse. */
+          /* The H-bridge deadline is the hard cutoff; feedback speed scales
+           * the opposing duty and can end the pulse before that deadline. */
         }
         else
         {
@@ -6169,7 +6266,8 @@ int entry(void)
         /* Keep the filtered position live after the one-shot ends, while the
          * bridge remains coasted. Otherwise post-stop telemetry compares a
          * fresh raw ADC value against a filter frozen at the lock instant. */
-        (void)ADC_Feedback_UpdateFiltered();
+        if (s_r01_stop_brake_active == 0U)
+          (void)ADC_Feedback_UpdateFiltered();
 #if SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
         if ((g_r01_test_sweep_result == 8U) &&
             ((uint32_t)(now_ms - s_r01_prod_micro_trace_last_ms) >=
