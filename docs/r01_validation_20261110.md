@@ -31,6 +31,14 @@
 - **当前判定/后续**：R01未通过。+10µs及+3µs有方向响应线索；+3µs最终净位移仅约0–4 ADC且多轮散布明显，仍缺稳定的3µs响应、停点精度和同起点累计100µs/单次100µs等效。1ms轨迹已定位到动作由短驱动段组成，但未把每个H桥方向与机械运动独立对应。当前板R172、core Running、active=0、duty=0，无自动动作。下一步先用已采轨迹与状态机核查“为何微步后滤波停在目标附近而raw回到锚点”，再做单项受限复测；不提高占空、不触碰机械端点。
 - **证据**：R172高频轨迹与摘要`firmware/evidence/r01_eq100_pair_20261204/r172_micro3_trace_1ms_20261206.json`；release及读回`build/releases/V10.6_R172_MICRO3_TRACE1MS_20261206/`、`build/board_readback/20261206_r172_postflash/`。R169–R171对应release/readback目录按版本号归档。
 
+## 2026-12-06 R173B：把+3µs诊断轨迹窗口移至反刹段
+
+- **改动原因**：R172虽为1ms采样，46行缓存从动作起点开始，只覆盖前46ms；直接微步可持续至60ms，因此漏掉反刹。R173B只将诊断轨迹开始时间后移35ms，仍为1ms采样；闭环、占空、刹车参数均与R172相同。
+- **构建与下载**：Ubuntu构建先因默认启用LCD触摸RX而超出Flash 52B/RAM 16B；修正为与R172相同的`--disable-tjc-rx`后构建通过。候选BIN 19,120B，SHA256=`4b8193020efc81ccb2de47f72e225f93092233e1f9ca8190c7ee08752df4dfef`。写前整片备份是R172 SHA256=`e6084a6e485ac4e6ace9d2279e7e28768a838802645b98d910907ecb579a1d27`。2MHz under-reset下载后整片SHA256=`5efa847b44397d367aa9d7e8f276f3ef07cb04e699e4a89d4c3f860d5221e30a`，应用逐字节匹配、尾384B保留，core Running。R173B不自动动作，显式arm才运行一次。
+- **动作结果**：arm基线raw 2088、filtered 2090、VDD 3110mV。单次+3µs后fine-exit=5（预刹触发）；20帧延后轨迹直接看到正驱`+220‰`、coast、反刹`−220‰`、再coast。正桥281 tick、反桥61 tick；PA6/PB0、PA1/PA2各自计数相等，错配0。测试峰值滤波位移+14、raw峰值+35；20个停后样本（约20s）core均Running、active=0，raw 2096–2103、filtered 2096–2100、VDD 3094–3114mV。相对2090基线，停稳保留约+6至+10 filtered ADC，出现稳定正向位移；原始波动仍比净位移大。
+- **判定**：这一轮证明该起点/方向下，累计+1µs×3能触发短正驱及反刹，并在约20s只读样本中留下约+6至+10 ADC净反馈变化；这是R01灵敏度子项的单轮正向证据，不等于重复性通过。R01整体仍未通过：需要反向和同方向重复，且R167/R168累计+100µs与单次+100µs等效未完成。板上R173B当前active=0、duty=0、core Running。
+- **证据**：轨迹和停后统计`firmware/evidence/r01_eq100_pair_20261204/r173b_micro3_brake_window_20261206.json`；候选/构建`build/releases/V10.6_R173B_MICRO3_BRAKE_WINDOW_20261206/`；写前备份及写后读回`build/board_readback/20261206_r172_pre_r173_backup/`、`build/board_readback/20261206_r173b_postflash_read/`。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。

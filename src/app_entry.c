@@ -328,12 +328,15 @@ __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 #define R01_PROD_MICRO_TRACE_SAMPLES 46U
 #if SERVO_R01_TEST_STAIRCASE
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 20U
+#define R01_PROD_MICRO_TRACE_START_OFFSET_MS 0U
 #elif SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
 /* A 3-us direct microstep is shorter than the old 100-ms cadence. Reuse the
- * existing 46-row buffer at 1 ms so its drive, brake and coast are visible. */
+ * existing 46-row buffer at 1 ms; shift the window to include brake/coast. */
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 1U
+#define R01_PROD_MICRO_TRACE_START_OFFSET_MS 35U
 #else
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 100U
+#define R01_PROD_MICRO_TRACE_START_OFFSET_MS 0U
 #endif
 #if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
 #undef R01_PROD_MICRO_TRACE_INTERVAL_MS
@@ -6053,6 +6056,7 @@ int entry(void)
         }
         uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
         uint32_t trace_start_ms = SERVO_R01_TEST_DIRECT_PREHOLD_MS +
+                                  R01_PROD_MICRO_TRACE_START_OFFSET_MS +
                                   (s_r01_production_ramp ? 40U : 0U);
         if (elapsed_ms >= trace_start_ms &&
             now_ms - s_r01_prod_micro_trace_last_ms >= R01_PROD_MICRO_TRACE_INTERVAL_MS &&

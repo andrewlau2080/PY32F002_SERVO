@@ -1,0 +1,217 @@
+{
+  "version": "R173B",
+  "purpose": "+3us direct microstep with shifted 1ms trace window covering late drive and counterdrive",
+  "baseline": {
+    "core": "RUNNING",
+    "active": 0,
+    "duty": 0,
+    "raw_adc": 2088,
+    "filtered_adc": 2090,
+    "vdd_mv": 3110
+  },
+  "action": {
+    "core": "RUNNING",
+    "active": 0,
+    "anchor_adc": 2090,
+    "fine_exit": 5,
+    "max_filtered_displacement_adc": 14,
+    "signed_filtered_displacement_adc": 14,
+    "max_raw_displacement_adc": 35,
+    "final_raw_displacement_adc": 16,
+    "fine_pwm_samples": 27,
+    "fine_pwm_longest_ms": 5,
+    "max_abs_duty_permille": 220,
+    "forward_ticks": 281,
+    "reverse_ticks": 61,
+    "forward_pad_mismatch_ticks": 0,
+    "reverse_pad_mismatch_ticks": 0,
+    "live_raw_adc": 2097,
+    "live_filtered_adc": 2097,
+    "live_duty": 0,
+    "vdd_mv": 3090,
+    "trace_count": 20
+  },
+  "postcoast_20_samples": {
+    "core_states": [
+      "State.RUNNING"
+    ],
+    "feedback_raw_min_max": [
+      2096,
+      2103
+    ],
+    "feedback_filtered_min_max": [
+      2096,
+      2100
+    ],
+    "vdd_mv_min_max": [
+      3094,
+      3114
+    ],
+    "active_values": [
+      0
+    ],
+    "duration_s": 20.015
+  },
+  "trace_rows": [
+    {
+      "elapsed_from_trace_start_ms": 0,
+      "raw_sample_tick_low8": 208,
+      "raw_adc": 2090,
+      "filtered_adc": 2090,
+      "signed_duty": 0,
+      "vdd_mv": 3098
+    },
+    {
+      "elapsed_from_trace_start_ms": 1,
+      "raw_sample_tick_low8": 209,
+      "raw_adc": 2090,
+      "filtered_adc": 2090,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 2,
+      "raw_sample_tick_low8": 210,
+      "raw_adc": 2089,
+      "filtered_adc": 2090,
+      "signed_duty": 220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 3,
+      "raw_sample_tick_low8": 211,
+      "raw_adc": 2089,
+      "filtered_adc": 2090,
+      "signed_duty": 220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 4,
+      "raw_sample_tick_low8": 212,
+      "raw_adc": 2092,
+      "filtered_adc": 2090,
+      "signed_duty": 220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 5,
+      "raw_sample_tick_low8": 213,
+      "raw_adc": 2091,
+      "filtered_adc": 2090,
+      "signed_duty": 220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 6,
+      "raw_sample_tick_low8": 214,
+      "raw_adc": 2091,
+      "filtered_adc": 2090,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 7,
+      "raw_sample_tick_low8": 215,
+      "raw_adc": 2091,
+      "filtered_adc": 2090,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 8,
+      "raw_sample_tick_low8": 216,
+      "raw_adc": 2091,
+      "filtered_adc": 2090,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 9,
+      "raw_sample_tick_low8": 217,
+      "raw_adc": 2093,
+      "filtered_adc": 2091,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 10,
+      "raw_sample_tick_low8": 218,
+      "raw_adc": 2098,
+      "filtered_adc": 2092,
+      "signed_duty": -220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 11,
+      "raw_sample_tick_low8": 219,
+      "raw_adc": 2122,
+      "filtered_adc": 2095,
+      "signed_duty": -220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 12,
+      "raw_sample_tick_low8": 220,
+      "raw_adc": 2095,
+      "filtered_adc": 2095,
+      "signed_duty": -220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 13,
+      "raw_sample_tick_low8": 221,
+      "raw_adc": 2096,
+      "filtered_adc": 2095,
+      "signed_duty": -220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 14,
+      "raw_sample_tick_low8": 222,
+      "raw_adc": 2119,
+      "filtered_adc": 2098,
+      "signed_duty": -220,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 15,
+      "raw_sample_tick_low8": 223,
+      "raw_adc": 2122,
+      "filtered_adc": 2101,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 16,
+      "raw_sample_tick_low8": 224,
+      "raw_adc": 2125,
+      "filtered_adc": 2104,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 17,
+      "raw_sample_tick_low8": 225,
+      "raw_adc": 2095,
+      "filtered_adc": 2103,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 18,
+      "raw_sample_tick_low8": 226,
+      "raw_adc": 2111,
+      "filtered_adc": 2104,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    },
+    {
+      "elapsed_from_trace_start_ms": 19,
+      "raw_sample_tick_low8": 227,
+      "raw_adc": 2106,
+      "filtered_adc": 2104,
+      "signed_duty": 0,
+      "vdd_mv": 3108
+    }
+  ]
+}
