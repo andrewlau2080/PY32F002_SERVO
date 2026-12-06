@@ -39,6 +39,14 @@
 - **判定**：这一轮证明该起点/方向下，累计+1µs×3能触发短正驱及反刹，并在约20s只读样本中留下约+6至+10 ADC净反馈变化；这是R01灵敏度子项的单轮正向证据，不等于重复性通过。R01整体仍未通过：需要反向和同方向重复，且R167/R168累计+100µs与单次+100µs等效未完成。板上R173B当前active=0、duty=0、core Running。
 - **证据**：轨迹和停后统计`firmware/evidence/r01_eq100_pair_20261204/r173b_micro3_brake_window_20261206.json`；候选/构建`build/releases/V10.6_R173B_MICRO3_BRAKE_WINDOW_20261206/`；写前备份及写后读回`build/board_readback/20261206_r172_pre_r173_backup/`、`build/board_readback/20261206_r173b_postflash_read/`。
 
+## 2026-12-06 R174：单次+100µs受限阶跃
+
+- **配置**：基准1513µs，单次跳到1613µs并保持1500ms；最大占空220‰，相对位置保护±212 ADC，写入前核心不动作。运行命令仍处于600–2400µs日常范围。
+- **构建/下载**：BIN 19,248B SHA256=`cb2e4c94dbd1c66069b9a2910656e40848a4fc4a471a4dba9d6088055d1a48f6`。写前R173B整片SHA256=`5efa847b44397d367aa9d7e8f276f3ef07cb04e699e4a89d4c3f860d5221e30a`；under-reset写后整片SHA256=`84ffaed844a43daada3dcf09a0f15f15ad35769ac0b8074db3fb356c6afa8cb2`，应用匹配、尾384B保持、core Running。
+- **结果**：arm基线filtered约2097–2098、raw2097–2099。到1613µs目标ADC2243；动作峰值filtered位移+179、raw峰值+192，均未越±212保护；停后终点raw净+123、filtered净+124，最终误差21 ADC。正桥6270 tick、反桥1122 tick；active=0、duty=0、位置锁未触发。之后8帧/7.38秒稳定在raw2221–2223、filtered2222–2223，VDD3098–3112mV；ADC终点未再漂移。
+- **判定**：单次+100µs已获得可重复读取的约+124 ADC稳定位移，本次不是“无动作”。R01仍未通过，因为还没有在相同起点比较累计+1µs×100的净位移；此前R167/R168累计+100µs没有响应与本轮单次+100µs形成明显矛盾，下一步应先调查R167/R168的阶梯节拍/控制路径，再在回到相近起点后做累计100对照。当前板R174，active=0、duty=0、core Running。
+- **证据**：`firmware/evidence/r01_eq100_pair_20261204/r174_direct100_20261206.json`；release及读回`build/releases/V10.6_R174_DIRECT100_SAFE_20261206/`、`build/board_readback/20261206_r174_postflash_read/`；写前备份`build/board_readback/20261206_r173b_pre_r174_backup/`。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。
