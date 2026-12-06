@@ -18,6 +18,7 @@
 - **R167**：Ubuntu构建通过；BIN 18,600B SHA256=`b2b5bbbbe8e04a5197199495c23f609088c911f4355bae3e988fa66dcc24c3de`。under-reset读回整片SHA256=`64b395c1a4b860c1243ef0b84f69aa9109553107b37aec6dc2377e4a91d0d9e2`，应用匹配、尾384B保持、core Running。arm基线2066±8通过。阶梯stage100、result7（未达到端点误差确认），目标2211、反馈约2067、误差约144 ADC；raw净+4、filtered+1、峰值raw约+8。正桥累计29,560 tick，PA6/PB0计数差0；最大请求180‰；结束active=0、实际duty=0。
 - **R168**：只把最大占空从180‰改为220‰，其余条件相同。BIN 18,600B SHA256=`70e2f6bcfcf594507ea982effe962563d2189d52ec001a2cdd0f19c477a208ca`；under-reset读回整片SHA256=`38c11de979b3db18c8c3eaa7881e43cb9ef207fa173280830a8682571bc15a0b`，应用匹配、尾384B保持、core Running。基线2066±8通过。阶梯同样stage100/result7，目标2210、反馈约2065、误差约145 ADC；raw峰值约+7、终态净变化约+1，滤波约0；正桥累计35,437 tick，PA6/PB0计数差0；active=0、HBridge duty=0。读取到的持久参数页全擦除，使用默认1kHz PWM，220‰即每周期约220µs导通；状态枚举2为DRIVE，结束后实际`s_duty=0`。此结果没有证明电机真实转动，MCU侧GPIO读数不能替代马达端波形/机械反馈。
 - **结论**：不再复测相同100µs/占空条件。两档下内部输入及目标均按阶梯变化，H桥软件调用及MCU侧PA6/PB0读回成立，但ADC基本不动，累计位置控制未通过。默认频率、导通时间与软件状态已核对，当前分界点是电机/齿轮是否肉眼可见转动；需要用户确认R168期间是否转动，区分“电机未转”或“反馈链未跟随”。当前板R168，active=0、HBridge duty=0、core Running，无动作。
+- **与稳定9.5桥驱动对照**：`git diff v9.5-internal-pwm-stable -- src/hbridge.c src/board.c`显示HBridge的正反组合、`HBridge_SetSignedDuty()`占空处理及20µs软件PWM定时逻辑没有功能差异；当前分支增加的相关内容是硬截止和MCU脚诊断计数。由此不能将R168无反馈归因于PWM实现被重写；仍需外部观察区分电机未动与反馈未跟随。
 - 读回目录：`build/board_readback/20261206_r167_postflash_read/`、`build/board_readback/20261206_r168_postflash_read/`；R166小步试验数据见同目录的`r166_micro3_brake1ms_20261206.jsonl`。R167/R168固件均经 under-reset 流程下载。
 
 ## 2026-12-05 R96直接−100µs中间占空档实测
