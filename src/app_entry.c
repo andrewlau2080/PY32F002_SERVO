@@ -328,6 +328,10 @@ __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 #define R01_PROD_MICRO_TRACE_SAMPLES 46U
 #if SERVO_R01_TEST_STAIRCASE
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 20U
+#elif SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+/* A 3-us direct microstep is shorter than the old 100-ms cadence. Reuse the
+ * existing 46-row buffer at 1 ms so its drive, brake and coast are visible. */
+#define R01_PROD_MICRO_TRACE_INTERVAL_MS 1U
 #else
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 100U
 #endif
@@ -6056,8 +6060,8 @@ int entry(void)
         {
           uint8_t row = g_r01_prod_micro_trace_count;
           /* Pack low bytes of the fresh-raw tick and test elapsed time into
-           * the first word. The 100-ms cadence spreads the existing 46 rows
-           * across the direct motion window without adding trace RAM. */
+           * the first word. Direct microstep diagnostics use a 1-ms cadence
+           * so short drive/brake phases remain visible without extra RAM. */
           g_r01_prod_micro_trace[row][0] =
               (uint16_t)(((ADC_Feedback_GetRawSampleMs() & 0xFFU) << 8U) |
                          ((elapsed_ms - trace_start_ms) & 0xFFU));

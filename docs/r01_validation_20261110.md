@@ -21,6 +21,16 @@
 - **与稳定9.5桥驱动对照**：`git diff v9.5-internal-pwm-stable -- src/hbridge.c src/board.c`显示HBridge的正反组合、`HBridge_SetSignedDuty()`占空处理及20µs软件PWM定时逻辑没有功能差异；当前分支增加的相关内容是硬截止和MCU脚诊断计数。由此不能将R168无反馈归因于PWM实现被重写；仍需外部观察区分电机未动与反馈未跟随。
 - 读回目录：`build/board_readback/20261206_r167_postflash_read/`、`build/board_readback/20261206_r168_postflash_read/`；R166小步试验数据见同目录的`r166_micro3_brake1ms_20261206.jsonl`。R167/R168固件均经 under-reset 流程下载。
 
+## 2026-12-06 断电恢复后 R169–R172：+10µs基准与+3µs高频轨迹
+
+- **断电恢复检查**：用户断电后重新连接。只读确认板仍运行R168，整片SHA256=`38c11de979b3db18c8c3eaa7881e43cb9ef207fa173280830a8682571bc15a0b`，core Running、无自动动作。随后所有候选均使用Ubuntu 2MHz under-reset下载，未用attach写入。
+- **R169 +10µs安全基准**：BIN 19,164B，SHA256=`af5218da1a3cafdf829c56fc5043ab7a31b14714eadaac18ba5d8d7ac98d38ae`；下载后整片SHA256=`94bd293ad7a2f87247f1d1e1efaae003be941522571bd6d675f38aa8e8096bb0`，应用匹配、尾384B保持、core Running。首次arm漏传步长参数，遥测确认无占空/无桥tick，因此没有动作；改用显式+10µs后，位置锁触发，目标1507µs，锁点filtered约+9 ADC、raw约+56 ADC峰值、锁误差6 ADC；正桥292 tick、反桥0，随后active=0/duty=0。软件证明了+10µs有方向性反馈响应，但未用独立仪器验证电机端波形；用户目视转动反馈尚未收到。
+- **R170 +3µs复测**：BIN 19,116B，SHA256=`a6bff2061f5f1d61510cb891e70fa0763b9fd7f2ab1cd54384f4d8c54eaf413a`；下载读回匹配、尾384B保持。+1µs×3、基准约2091 ADC；滤波最大位移+5、结束约+4至+5，raw峰值+14；正桥286 tick、反桥62，active=0/duty=0。未达到0–1 ADC停点。
+- **R171同参数重复**：BIN 19,116B，SHA256=`1a3e319ba233b4f22cedfc2825b61b11f23b612b7ffdf864084008783da3b39d`；下载读回匹配、尾384B保持。基准约2094–2095；动作期间滤波最大位移18、记录终值+15，raw峰值+91，结束后新鲜live raw/filter约2093/2092；正桥147 tick、反桥44，峰值220‰。状态记录出现瞬时越位及回摆，说明高频单次快照会掩盖过程，结果不重复稳定。
+- **R172高频诊断遥测**：只改变诊断轨迹采样节拍，不改变闭环/驱动参数；直接微步分支改用1ms填充既有46行RAM缓存。BIN 19,116B SHA256=`0391c0da1ea554ff8d5d334a044275d7cd22b9d93590d344795810d6d753c239`；下载后整片SHA256=`e6084a6e485ac4e6ace9d2279e7e28768a838802645b98d910907ecb579a1d27`，应用匹配、尾384B保持、core Running。单次+3µs运行后active=0、live duty=0；46帧中可见约4–5ms的220‰驱动段与零占空段交替。总计正桥370 tick、反桥45 tick，PA6/PB0和PA1/PA2计数分别相等、错配0。反馈锚点2094；滤波位移峰值+5、结束+4，raw峰值+32但结束raw位移0；停稳live raw/filter约2093/2093，VDD约3110mV。数据证明软件在小命令中交替输出短驱动/停歇并得到小幅反馈变化，但结束位移未稳定越过raw噪声，不能判3µs灵敏度通过；也不能仅凭MCU桥计数断言电机端波形。
+- **当前判定/后续**：R01未通过。+10µs及+3µs有方向响应线索；+3µs最终净位移仅约0–4 ADC且多轮散布明显，仍缺稳定的3µs响应、停点精度和同起点累计100µs/单次100µs等效。1ms轨迹已定位到动作由短驱动段组成，但未把每个H桥方向与机械运动独立对应。当前板R172、core Running、active=0、duty=0，无自动动作。下一步先用已采轨迹与状态机核查“为何微步后滤波停在目标附近而raw回到锚点”，再做单项受限复测；不提高占空、不触碰机械端点。
+- **证据**：R172高频轨迹与摘要`firmware/evidence/r01_eq100_pair_20261204/r172_micro3_trace_1ms_20261206.json`；release及读回`build/releases/V10.6_R172_MICRO3_TRACE1MS_20261206/`、`build/board_readback/20261206_r172_postflash/`。R169–R171对应release/readback目录按版本号归档。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。
