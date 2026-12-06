@@ -55,6 +55,14 @@
 - **下一步**：复查R175 raw保护的两样本锁止瞬间及±180绝对边界，再在安全的中间行程复测累计100；只在证据证明保护设定过紧且绝对位置余量足够时，才微调位置窗。当前板R175，active=0、duty=0、core Running。
 - **证据**：`firmware/evidence/r01_eq100_pair_20261204/r175_cumulative100_20261206.json`；release/写前备份/写后读回`build/releases/V10.6_R175_CUMULATIVE100_SAFE_20261206/`、`build/board_readback/20261206_r174_pre_r175_backup/`、`build/board_readback/20261206_r175_postflash_read/`。
 
+## 2026-12-06 R176：累计+100µs完成100级并停稳
+
+- **配置/下载**：从R175停稳位置(filtered约2360 ADC)重新锚定，累计+1µs×100、20ms/级，端点保持1500ms；占空上限220‰，保护±212 ADC，硬超时6秒。BIN 18,600B SHA256=`9f730d7610f3ec6a4aae3fca90c502853e54010db12a5ad4e47a1794940df40c`。写前R175整片SHA256=`6722665a0cbaf476b0a11c01c81f9288e915e6b538d6930f361ace765b25a19c`；under-reset写后整片SHA256=`aedb79925aa556fb917ea25c8932bc36989fe7e6249daa27a69a71586fbd5a26`，应用匹配、尾384B保持、core Running。
+- **结果**：stage100、result6、终点连续确认3次。基线2360，目标2503，锁存反馈2508，目标误差−5；滤波净位移+150（峰值+154），raw净位移+150（峰值+191）。未触发位置锁；正桥7137 tick、反桥638 tick；停后8帧/6.88秒raw 2504–2509、filtered恒2506、VDD3104–3112mV，active=0、duty=0。
+- **与单次+100比较**：R174单次+100从2098起点停稳+124 ADC；R176累计+100从2360起点停稳+150 ADC。累计两轮（R175在保护前约+151，R176完成100级+150）彼此重复性很好；累计与单次相差26 ADC（约21%），但两次起点不同，不能声称同起点等效通过。R167/R168早先的零位移也未在R175/R176复现。R01主要差项已缩为同起点配对/行程等效容差、+3µs反向与重复性，而非无动作。
+- 当前板R176，active=0、duty=0、core Running。下一步基于已知回读位置做安全回程，建立相近基线后完成一次直接100与累计100配对；方向反转死区先单独走完再计入行程，机械端点不触碰。
+- **证据**：`firmware/evidence/r01_eq100_pair_20261204/r176_cumulative100_20261206.json`；release、写前备份和写后读回`build/releases/V10.6_R176_CUMULATIVE100_LIMIT212_20261206/`、`build/board_readback/20261206_r175_pre_r176_backup/`、`build/board_readback/20261206_r176_postflash_read/`。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。
