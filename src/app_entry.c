@@ -6312,7 +6312,9 @@ int entry(void)
         /* Keep the filtered position live after the one-shot ends, while the
          * bridge remains coasted. Otherwise post-stop telemetry compares a
          * fresh raw ADC value against a filter frozen at the lock instant. */
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
         if (s_r01_stop_brake_active == 0U)
+#endif
           (void)ADC_Feedback_UpdateFiltered();
 #if SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
         if ((g_r01_test_sweep_result == 8U) &&

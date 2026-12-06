@@ -359,11 +359,11 @@ def main():
         parser.error('--r01-touch-jog requires --production-loop-r01-test')
     if not 1 <= args.r01_touch_jog_max_duty <= 300:
         parser.error('--r01-touch-jog-max-duty must be in 1..300 permille')
-    if not 1 <= args.r01_touch_jog_brake_duty <= args.r01_touch_jog_max_duty:
+    if args.r01_touch_jog and not 1 <= args.r01_touch_jog_brake_duty <= args.r01_touch_jog_max_duty:
         parser.error('--r01-touch-jog-brake-duty must be positive and no larger than max duty')
-    if not 1 <= args.r01_touch_jog_max_brake_ms < args.r01_touch_jog_max_ms:
+    if args.r01_touch_jog and not 1 <= args.r01_touch_jog_max_brake_ms < args.r01_touch_jog_max_ms:
         parser.error('--r01-touch-jog-max-brake-ms must be positive and less than the hard timeout')
-    if not 1 <= args.r01_touch_jog_min_brake_duty <= args.r01_touch_jog_brake_duty:
+    if args.r01_touch_jog and not 1 <= args.r01_touch_jog_min_brake_duty <= args.r01_touch_jog_brake_duty:
         parser.error('--r01-touch-jog-min-brake-duty must be positive and no larger than brake duty')
     if not 1 <= args.r01_touch_jog_position_limit_adc <= 32:
         parser.error('--r01-touch-jog-position-limit-adc must be in 1..32 ADC counts')
