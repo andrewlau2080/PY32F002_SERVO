@@ -1,0 +1,20 @@
+{
+  "board": "R137",
+  "anchor_adc": 2286,
+  "command_us_seen": [1432, 1500],
+  "motion_threshold_adc": 1,
+  "fresh_confirm_samples": 3,
+  "sweep_stage": 1,
+  "result": 8,
+  "reverse_ticks": 62,
+  "forward_brake_ticks": 20,
+  "max_duty_permille": 240,
+  "max_filtered_displacement_adc": 1,
+  "max_raw_displacement_adc": 1,
+  "observed_raw_range": [2285, 2292],
+  "observed_filtered_range": [2286, 2289],
+  "observed_vdd_range_mv": [3100, 3114],
+  "final_active": 0,
+  "final_duty": 0,
+  "core": "Running"
+}

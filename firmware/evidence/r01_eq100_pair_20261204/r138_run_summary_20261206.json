@@ -1,0 +1,22 @@
+{
+  "board": "R138",
+  "anchor_adc": 2285,
+  "command_us_seen": [1432, 1430, 1500],
+  "motion_threshold_adc": 3,
+  "fresh_confirm_samples": 3,
+  "sweep_stage": 3,
+  "result": 8,
+  "reverse_ticks": 1829,
+  "forward_brake_ticks": 20,
+  "max_duty_permille": 240,
+  "max_filtered_displacement_adc": 13,
+  "max_raw_displacement_adc": 58,
+  "peak_delta_adc": 59,
+  "final_filtered_displacement_adc": -10,
+  "static_after_stop_raw_range": [2272, 2275],
+  "static_after_stop_filtered_range": [2274, 2275],
+  "static_after_stop_vdd_range_mv": [3100, 3112],
+  "final_active": 0,
+  "final_duty": 0,
+  "core": "Running"
+}

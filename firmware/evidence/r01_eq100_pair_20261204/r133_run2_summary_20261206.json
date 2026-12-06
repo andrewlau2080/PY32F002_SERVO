@@ -1,0 +1,20 @@
+{
+  "run": "R133 same-configuration repeat",
+  "arm_expected_filtered_adc": 2308,
+  "arm_tolerance_adc": 3,
+  "sweep_result": 8,
+  "motion_confirm_samples": 3,
+  "max_filtered_anchor_displacement_adc": 1,
+  "max_raw_anchor_displacement_adc": 5,
+  "raw_peak_anchor_displacement_adc": 25,
+  "final_signed_filtered_displacement_adc": -1,
+  "reverse_bridge_ticks": 498,
+  "forward_brake_ticks": 40,
+  "max_abs_duty_permille": 240,
+  "pa1_pa2_mismatch_ticks": 0,
+  "pa6_pb0_mismatch_ticks": 0,
+  "final_active": 0,
+  "final_duty": 0,
+  "core": "Running",
+  "note": "Final filtered position is similar to run 1, but drive ticks differ substantially and raw excursion is larger; not a repeatability pass."
+}

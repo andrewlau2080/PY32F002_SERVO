@@ -139,6 +139,9 @@
 #ifndef SERVO_R01_TEST_MOTION_CONFIRM_ADC
 #define SERVO_R01_TEST_MOTION_CONFIRM_ADC 1U
 #endif
+#ifndef SERVO_R01_TEST_MOTION_CONFIRM_SAMPLES
+#define SERVO_R01_TEST_MOTION_CONFIRM_SAMPLES 3U
+#endif
 #ifndef SERVO_R01_TEST_STOP_BRAKE_MS
 #define SERVO_R01_TEST_STOP_BRAKE_MS 0U
 #endif
@@ -181,6 +184,11 @@ extern volatile uint16_t g_r01_prod_anchor_adc;
     ((SERVO_R01_TEST_MOTION_CONFIRM_ADC < 1U) || \
      (SERVO_R01_TEST_MOTION_CONFIRM_ADC > 16U))
 #error R01 staircase motion-confirm ADC threshold must be 1..16 counts.
+#endif
+#if SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION && \
+    ((SERVO_R01_TEST_MOTION_CONFIRM_SAMPLES < 1U) || \
+     (SERVO_R01_TEST_MOTION_CONFIRM_SAMPLES > 3U))
+#error R01 staircase motion-confirm sample count must be 1..3.
 #endif
 #if SERVO_R01_TEST_STOP_BRAKE_MS > 8U
 #error R01 stop-on-motion counterdrive must not exceed 8 ms.
@@ -231,7 +239,15 @@ volatile int16_t g_r01_test_sweep_delta_adc;
 volatile int16_t g_r01_test_sweep_filtered_delta_adc;
 volatile uint16_t g_r01_test_sweep_peak_delta_adc;
 volatile uint8_t g_r01_test_sweep_confirm_count;
+__attribute__((used)) volatile int16_t g_r01_test_sweep_limit_trip_filtered_delta_adc;
+__attribute__((used)) volatile int16_t g_r01_test_sweep_limit_trip_raw_delta_adc;
+__attribute__((used)) volatile uint32_t g_r01_test_sweep_limit_trip_sample_ms;
+__attribute__((used)) volatile uint8_t g_r01_test_sweep_limit_trip_valid;
 static uint8_t s_r01_test_sweep_return_confirm;
+static uint8_t s_r01_test_sweep_limit_confirm;
+static uint16_t s_r01_test_sweep_filtered_baseline_adc;
+static uint32_t s_r01_test_sweep_motion_last_sample_ms;
+static uint32_t s_r01_test_sweep_limit_last_sample_ms;
 static uint32_t s_r01_test_sweep_last_feedback_ms;
 static uint8_t s_r01_test_sweep_drive_seen;
 static uint32_t s_r01_production_test_start_ms;
@@ -242,14 +258,22 @@ __attribute__((used)) volatile uint8_t g_r01_prod_requested_ramp;
 static bool s_r01_production_ramp;
 __attribute__((used)) volatile uint8_t g_r01_prod_ramp_seen;
 __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
+#endif
+#if SERVO_R01_PRODUCTION_LOOP_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 #define R01_PROD_MICRO_TRACE_SAMPLES 46U
+#if SERVO_R01_TEST_STAIRCASE
+#define R01_PROD_MICRO_TRACE_INTERVAL_MS 20U
+#else
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 100U
+#endif
 #define R01_PROD_MICRO_TRACE_FIELDS 5U
 __attribute__((used)) volatile uint16_t
     g_r01_prod_micro_trace[R01_PROD_MICRO_TRACE_SAMPLES]
                          [R01_PROD_MICRO_TRACE_FIELDS];
 static uint32_t s_r01_prod_micro_trace_last_ms;
+#endif
+#if !SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
 __attribute__((used)) volatile uint8_t g_r01_adc_pause_lcd_refresh;
 #endif
@@ -5718,6 +5742,10 @@ int entry(void)
       g_r01_active_test_arm_request = 1U;
       g_r01_production_test_active = 1U;
       s_r01_production_test_start_ms = now_ms;
+#if SERVO_R01_PRODUCTION_LOOP_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
+      g_r01_prod_micro_trace_count = 0U;
+      s_r01_prod_micro_trace_last_ms = now_ms;
+#endif
 #if SERVO_R01_TEST_STAIRCASE
       HBridge_SetHardCoastDeadline(now_ms + SERVO_R01_TEST_TIMEOUT_MS);
 #endif
@@ -5725,11 +5753,19 @@ int entry(void)
       g_r01_test_sweep_result = 1U;
 #if SERVO_R01_TEST_STAIRCASE
       g_r01_test_sweep_baseline_adc = ADC_Feedback_ReadRaw();
+      s_r01_test_sweep_filtered_baseline_adc = ADC_Feedback_GetFiltered();
       g_r01_test_sweep_delta_adc = 0U;
       g_r01_test_sweep_filtered_delta_adc = 0;
       g_r01_test_sweep_peak_delta_adc = 0U;
       g_r01_test_sweep_confirm_count = 0U;
+      g_r01_test_sweep_limit_trip_filtered_delta_adc = 0;
+      g_r01_test_sweep_limit_trip_raw_delta_adc = 0;
+      g_r01_test_sweep_limit_trip_sample_ms = 0U;
+      g_r01_test_sweep_limit_trip_valid = 0U;
       s_r01_test_sweep_return_confirm = 0U;
+      s_r01_test_sweep_limit_confirm = 0U;
+      s_r01_test_sweep_motion_last_sample_ms = ADC_Feedback_GetRawSampleMs();
+      s_r01_test_sweep_limit_last_sample_ms = ADC_Feedback_GetRawSampleMs();
       s_r01_test_sweep_last_feedback_ms = ADC_Feedback_GetRawSampleMs();
       s_r01_test_sweep_drive_seen = 0U;
 #endif
@@ -5921,13 +5957,34 @@ int entry(void)
         }
 #endif
 #if SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
+        if ((uint32_t)(now_ms - s_r01_prod_micro_trace_last_ms) >=
+                R01_PROD_MICRO_TRACE_INTERVAL_MS &&
+            g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
+        {
+          uint8_t row = g_r01_prod_micro_trace_count;
+          uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
+          ServoStatus trace_status = Servo_Control_GetStatus();
+          /* Reuse the existing trace buffer. Pack sample tick and elapsed time
+           * into word 0; align raw/filter ADC, signed duty, and VDD thereafter. */
+          g_r01_prod_micro_trace[row][0] =
+              (uint16_t)(((ADC_Feedback_GetRawSampleMs() & 0xFFU) << 8U) |
+                         (elapsed_ms & 0xFFU));
+          g_r01_prod_micro_trace[row][1] = ADC_Feedback_GetRaw();
+          g_r01_prod_micro_trace[row][2] = trace_status.feedback_adc;
+          g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();
+          g_r01_prod_micro_trace[row][4] = ADC_Feedback_GetVddMv();
+          s_r01_prod_micro_trace_last_ms = now_ms;
+          g_r01_prod_micro_trace_count = row + 1U;
+        }
+#endif
+#if SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
         {
           int32_t signed_displacement = (int32_t)ADC_Feedback_GetRaw() -
                                         (int32_t)g_r01_test_sweep_baseline_adc;
           int32_t displacement = signed_displacement;
           ServoStatus sweep_status = Servo_Control_GetStatus();
           int32_t filtered_displacement = (int32_t)sweep_status.feedback_adc -
-                                          (int32_t)g_r01_prod_anchor_adc;
+                                          (int32_t)s_r01_test_sweep_filtered_baseline_adc;
           int32_t abs_filtered_displacement = filtered_displacement;
           int32_t endpoint_error_adc = sweep_status.error_adc;
           if (endpoint_error_adc < 0) endpoint_error_adc = -endpoint_error_adc;
@@ -5952,15 +6009,16 @@ int entry(void)
                  Servo_Control_MapPulseToAdc(SERVO_R01_TEST_ANCHOR_PULSE_US)) ? 1 : -1;
             if (HBridge_GetDuty() != 0)
               s_r01_test_sweep_drive_seen = 1U;
-            if (raw_sample_ms != s_r01_test_sweep_last_feedback_ms)
+            if (raw_sample_ms != s_r01_test_sweep_motion_last_sample_ms)
             {
-              s_r01_test_sweep_last_feedback_ms = raw_sample_ms;
+              s_r01_test_sweep_motion_last_sample_ms = raw_sample_ms;
               if ((s_r01_test_sweep_drive_seen != 0U) &&
                   ((filtered_displacement * expected_direction) >=
                    (int32_t)SERVO_R01_TEST_MOTION_CONFIRM_ADC) &&
                   ((signed_displacement * expected_direction) >= 0))
               {
-                if (g_r01_test_sweep_confirm_count < 3U)
+                if (g_r01_test_sweep_confirm_count <
+                    SERVO_R01_TEST_MOTION_CONFIRM_SAMPLES)
                   g_r01_test_sweep_confirm_count++;
               }
               else
@@ -5968,7 +6026,8 @@ int entry(void)
                 g_r01_test_sweep_confirm_count = 0U;
               }
             }
-            if (g_r01_test_sweep_confirm_count >= 3U)
+            if (g_r01_test_sweep_confirm_count >=
+                SERVO_R01_TEST_MOTION_CONFIRM_SAMPLES)
             {
               g_r01_test_sweep_result = 8U;
               g_r01_production_test_active = 0U;
@@ -6014,10 +6073,34 @@ int entry(void)
            * position guard. A single raw ADC spike must not truncate the
            * commanded range before the two-sample raw fault guard can decide. */
           if ((g_r01_test_sweep_result == 1U) &&
-              (g_r01_test_sweep_stage >= 1U) &&
-              (abs_filtered_displacement >= return_threshold))
+              (g_r01_test_sweep_stage >= 1U))
           {
-            g_r01_test_sweep_result = 2U;
+            uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
+            if (raw_sample_ms != s_r01_test_sweep_limit_last_sample_ms)
+            {
+              s_r01_test_sweep_limit_last_sample_ms = raw_sample_ms;
+              if (abs_filtered_displacement >= return_threshold)
+              {
+                if (s_r01_test_sweep_limit_confirm < 2U)
+                  s_r01_test_sweep_limit_confirm++;
+              }
+              else
+              {
+                s_r01_test_sweep_limit_confirm = 0U;
+              }
+              if (s_r01_test_sweep_limit_confirm >= 2U)
+              {
+                g_r01_test_sweep_limit_trip_filtered_delta_adc =
+                    (int16_t)filtered_displacement;
+                g_r01_test_sweep_limit_trip_raw_delta_adc =
+                    (int16_t)signed_displacement;
+                g_r01_test_sweep_limit_trip_sample_ms = raw_sample_ms;
+                g_r01_test_sweep_limit_trip_valid = 1U;
+                s_r01_test_sweep_limit_confirm = 0U;
+                s_r01_test_sweep_return_confirm = 0U;
+                g_r01_test_sweep_result = 2U;
+              }
+            }
           }
           if (g_r01_test_sweep_result == 2U)
           {
@@ -6087,6 +6170,26 @@ int entry(void)
          * bridge remains coasted. Otherwise post-stop telemetry compares a
          * fresh raw ADC value against a filter frozen at the lock instant. */
         (void)ADC_Feedback_UpdateFiltered();
+#if SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
+        if ((g_r01_test_sweep_result == 8U) &&
+            ((uint32_t)(now_ms - s_r01_prod_micro_trace_last_ms) >=
+             R01_PROD_MICRO_TRACE_INTERVAL_MS) &&
+            (g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES))
+        {
+          uint8_t row = g_r01_prod_micro_trace_count;
+          uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
+          ServoStatus trace_status = Servo_Control_GetStatus();
+          g_r01_prod_micro_trace[row][0] =
+              (uint16_t)(((ADC_Feedback_GetRawSampleMs() & 0xFFU) << 8U) |
+                         (elapsed_ms & 0xFFU));
+          g_r01_prod_micro_trace[row][1] = ADC_Feedback_GetRaw();
+          g_r01_prod_micro_trace[row][2] = ADC_Feedback_GetFiltered();
+          g_r01_prod_micro_trace[row][3] = (uint16_t)HBridge_GetDuty();
+          g_r01_prod_micro_trace[row][4] = ADC_Feedback_GetVddMv();
+          s_r01_prod_micro_trace_last_ms = now_ms;
+          g_r01_prod_micro_trace_count = row + 1U;
+        }
+#endif
       }
 #endif /* SERVO_R01_TOUCH_JOG_TEST */
 #endif /* SERVO_R01_LCD_ONLY_TEST */

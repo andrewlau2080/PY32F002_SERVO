@@ -1,0 +1,52 @@
+{
+  "board": "TSSOP20 R135",
+  "trace_format": {
+    "word0": "high byte = raw ADC sample tick modulo 256; low byte = elapsed ms modulo 256",
+    "word1": "raw ADC",
+    "word2": "ServoStatus filtered feedback ADC",
+    "word3": "signed H-bridge duty permille",
+    "word4": "VDD estimate mV"
+  },
+  "trace_rows_packed": [
+    [58900, 2308, 2308, 0, 3112],
+    [64040, 2308, 2308, 0, 3102],
+    [3644, 2307, 2308, 0, 3102],
+    [8784, 2308, 2307, 0, 3123],
+    [13924, 2308, 2309, 0, 3112],
+    [19064, 2308, 2308, 0, 3100],
+    [24204, 2308, 2308, 0, 3112],
+    [29344, 2307, 2307, 0, 3112],
+    [34484, 2308, 2309, 0, 3100],
+    [39624, 2308, 2308, 0, 3116],
+    [44764, 2307, 2308, -220, 3110],
+    [49904, 2307, 2308, 0, 3102],
+    [54788, 2306, 2308, -240, 3112]
+  ],
+  "run_summary": {
+    "sweep_stage": 1,
+    "sweep_result": 8,
+    "command_seen_us": [1432, 1500],
+    "baseline_raw_adc": 2307,
+    "max_filtered_anchor_displacement_adc": 2,
+    "max_raw_anchor_displacement_adc": 11,
+    "peak_delta_adc": 35,
+    "reverse_bridge_ticks": 492,
+    "forward_brake_ticks": 20,
+    "max_abs_duty_permille": 240,
+    "core": "Running",
+    "active_after_run": 0,
+    "duty_after_run": 0
+  },
+  "postrun_static_30_frames": {
+    "raw_adc_range": [2283, 2287],
+    "filtered_adc_range": [2284, 2287],
+    "control_feedback_adc": 2306,
+    "vdd_mv_range": [3080, 3120],
+    "reverse_bridge_ticks": 492,
+    "forward_brake_ticks": 20,
+    "active": 0,
+    "duty": 0,
+    "core": "Running"
+  },
+  "interpretation": "The stop-on-motion run stopped at the first command step observed (1432us, -1us from anchor), while controller feedback stayed near 2308 during the captured active rows. After coast, raw/filtered ADC settled about 20 counts below the anchor. VDD was not recorded as a synchronized independent reference across the transition; the data does not establish supply compensation."
+}

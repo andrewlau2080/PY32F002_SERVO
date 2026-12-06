@@ -1,0 +1,13 @@
+{
+  "board": "TSSOP20 R133",
+  "core": "Running",
+  "active": 0,
+  "duty": 0,
+  "command_us": 1500,
+  "raw_adc": 2308,
+  "filtered_adc": 2308,
+  "sweep_result": 8,
+  "limit_trip_valid": 0,
+  "vdd_mv": 3086,
+  "state": "coast"
+}

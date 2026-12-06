@@ -1,0 +1,23 @@
+{
+  "board": "R139",
+  "anchor_adc": 2276,
+  "command_us_seen": [1432, 1500],
+  "motion_threshold_adc": 3,
+  "fresh_confirm_samples": 1,
+  "sweep_stage": 2,
+  "result": 8,
+  "reverse_ticks": 530,
+  "forward_brake_ticks": 20,
+  "max_duty_permille": 240,
+  "max_filtered_displacement_adc": 3,
+  "max_raw_displacement_adc": 8,
+  "peak_delta_adc": 19,
+  "final_sweep_filtered_displacement_adc": -3,
+  "poststop_raw": 2270,
+  "poststop_filtered": 2269,
+  "poststop_vdd_mv_range": [3094, 3120],
+  "final_active": 0,
+  "final_duty": 0,
+  "core": "Running",
+  "note": "Threshold of 3 ADC with one fresh-sample confirmation still produces coarse stopping error; R01 is not passed."
+}

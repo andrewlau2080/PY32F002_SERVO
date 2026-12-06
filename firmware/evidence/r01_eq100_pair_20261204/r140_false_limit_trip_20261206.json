@@ -1,0 +1,18 @@
+{
+  "board": "R140",
+  "sweep_stage": 2,
+  "sweep_result": 3,
+  "active": 0,
+  "duty": 0,
+  "reverse_bridge_ticks": 0,
+  "forward_bridge_ticks": 0,
+  "limit_trip_valid": 1,
+  "latched_filtered_displacement": 2270,
+  "latched_raw_displacement": 5,
+  "latched_adc_sample_ms": 25108,
+  "feedback_adc_range": [2269, 2274],
+  "filtered_adc_range": [2270, 2272],
+  "vdd_mv_range": [3096, 3112],
+  "core": "Running",
+  "interpretation": "A 2270-count filtered displacement was latched despite the test baseline being about 2271 ADC and zero bridge ticks. The controller anchor was not initialized when the position guard ran; this was a false trip, not movement."
+}
