@@ -16,8 +16,8 @@
 #ifndef SERVO_R01_TEST_STAIRCASE
 #define SERVO_R01_TEST_STAIRCASE 0
 #endif
-#ifndef SERVO_R01_TEST_STAIRCASE_MICRO_60MS
-#define SERVO_R01_TEST_STAIRCASE_MICRO_60MS 0
+#ifndef SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS
+#define SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS 0
 #endif
 #ifndef SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS
 #define SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS 0U
@@ -43,8 +43,8 @@
 #if SERVO_R01_TEST_DEADBAND_COUNT > 8U
 #error R01 diagnostic deadband override must not exceed 8 ADC counts
 #endif
-#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 220U
-#error R01 diagnostic close boost must not exceed 220 permille
+#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 240U
+#error R01 diagnostic close boost must not exceed 240 permille
 #endif
 #ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
 #define SERVO_R01_TEST_POSITION_LIMIT_ADC 16U
@@ -899,7 +899,7 @@ void Servo_Control_Update1ms(void)
   s_status.error_adc = error;
   uint16_t abs_error = abs_i16(error);
 #if SERVO_R01_PRODUCTION_LOOP_TEST && BOARD_TSSOP20_DEBUG_PINS && \
-    !SERVO_R01_TEST_STAIRCASE
+    (!SERVO_R01_TEST_STAIRCASE || SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS > 0)
   /* Internal bench candidate: the input reference qualifies motion; the
    * position target continues to come from the complete absolute command. */
   if (!input_valid || s_r01_micro_reference_us == 0U)
@@ -937,7 +937,7 @@ void Servo_Control_Update1ms(void)
       s_r01_micro_request_dir = 0;
       g_r01_prod_fine_exit = 4U;
     }
-    else if (effective_target == target && abs_error <= deadband_count &&
+    else if (effective_target == target &&
              (int32_t)error * s_r01_micro_request_dir >= 2)
     {
       s_r01_micro_start_feedback = feedback;
@@ -1018,12 +1018,11 @@ void Servo_Control_Update1ms(void)
       }
     }
     bool arrival = (s_r01_micro_arrival_samples >= 2U);
-#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY || \
-    SERVO_R01_TEST_STAIRCASE_MICRO_60MS
-    /* The separately armed 1..3 us sensitivity characterization gets a
-     * slightly longer breakaway window. Product and staircase paths retain
-     * the existing 45 ms limit. */
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+    /* Direct sensitivity characterization retains its 60 ms window. */
     bool expired = drive_elapsed_ms >= 60U;
+#elif SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS > 0
+    bool expired = drive_elapsed_ms >= SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS;
 #else
     bool expired = drive_elapsed_ms >= 45U;
 #endif

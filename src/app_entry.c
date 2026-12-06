@@ -139,6 +139,9 @@
 #ifndef SERVO_R01_TEST_MOTION_CONFIRM_ADC
 #define SERVO_R01_TEST_MOTION_CONFIRM_ADC 1U
 #endif
+#ifndef SERVO_R01_TEST_STOP_BRAKE_MS
+#define SERVO_R01_TEST_STOP_BRAKE_MS 0U
+#endif
 #ifndef SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
 #define SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY 0
 #endif
@@ -148,6 +151,10 @@
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 extern volatile uint8_t g_r01_prod_motion_locked;
 extern volatile uint16_t g_r01_prod_max_displacement_adc;
+#endif
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+static uint32_t s_r01_stop_brake_until_ms;
+static uint8_t s_r01_stop_brake_active;
 #endif
 #if SERVO_R01_TEST_STAIRCASE
 extern volatile uint16_t g_r01_prod_anchor_adc;
@@ -174,6 +181,14 @@ extern volatile uint16_t g_r01_prod_anchor_adc;
     ((SERVO_R01_TEST_MOTION_CONFIRM_ADC < 1U) || \
      (SERVO_R01_TEST_MOTION_CONFIRM_ADC > 16U))
 #error R01 staircase motion-confirm ADC threshold must be 1..16 counts.
+#endif
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 8U
+#error R01 stop-on-motion counterdrive must not exceed 8 ms.
+#endif
+#if (SERVO_R01_TEST_STOP_BRAKE_MS > 0U) && \
+    (!SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION || \
+     !SERVO_R01_EXPLICIT_ARM || !SERVO_R01_PRODUCTION_LOOP_TEST)
+#error R01 stop brake requires the explicitly armed stop-on-motion diagnostic.
 #endif
 #if SERVO_R01_EXPLICIT_ARM && !SERVO_R01_TEST_STAIRCASE && \
     ((SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
@@ -5688,6 +5703,18 @@ int entry(void)
       }
       Servo_Control_Init();
 #endif
+#if SERVO_R01_EXPLICIT_ARM && SERVO_R01_PRODUCTION_LOOP_TEST && \
+    SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
+      /* A staircase may be armed again after its previous one-shot has
+       * coasted. Re-seed controller state/position anchors from the live
+       * feedback each time; otherwise the second run compares against a
+       * stale first-run anchor and can spuriously trip its travel guard. */
+      HBridge_Coast();
+      Servo_Control_Init();
+#endif
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+      s_r01_stop_brake_active = 0U;
+#endif
       g_r01_active_test_arm_request = 1U;
       g_r01_production_test_active = 1U;
       s_r01_production_test_start_ms = now_ms;
@@ -5946,7 +5973,20 @@ int entry(void)
               g_r01_test_sweep_result = 8U;
               g_r01_production_test_active = 0U;
               g_r01_active_test_arm_request = 2U;
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+              uint16_t stop_brake = SERVO_R01_TEST_COUNTERDRIVE_DUTY;
+              if (stop_brake > SERVO_R01_TEST_MAX_DUTY)
+                stop_brake = SERVO_R01_TEST_MAX_DUTY;
+              uint32_t brake_start_ms = HAL_GetTick();
+              s_r01_stop_brake_until_ms = brake_start_ms +
+                                          SERVO_R01_TEST_STOP_BRAKE_MS;
+              s_r01_stop_brake_active = 1U;
+              HBridge_SetHardCoastDeadline(s_r01_stop_brake_until_ms);
+              HBridge_SetSignedDuty((int16_t)(-
+                  expected_direction * (int32_t)stop_brake));
+#else
               HBridge_Coast();
+#endif
             }
           }
           else if ((g_r01_test_sweep_result == 1U) &&
@@ -6025,7 +6065,24 @@ int entry(void)
       }
       else
       {
+#if SERVO_R01_TEST_STOP_BRAKE_MS > 0U
+        if (s_r01_stop_brake_active != 0U)
+        {
+          if ((int32_t)(now_ms - s_r01_stop_brake_until_ms) >= 0)
+          {
+            s_r01_stop_brake_active = 0U;
+            HBridge_Coast();
+          }
+          /* While the bounded reverse-brake window is pending, do not let
+           * the generic inactive/coast branch cancel its hard-deadline pulse. */
+        }
+        else
+        {
+          HBridge_Coast();
+        }
+#else
         HBridge_Coast();
+#endif
         /* Keep the filtered position live after the one-shot ends, while the
          * bridge remains coasted. Otherwise post-stop telemetry compares a
          * fresh raw ADC value against a filter frozen at the lock instant. */
