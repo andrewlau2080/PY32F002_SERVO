@@ -1855,3 +1855,8 @@ P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及�
 - 相对R141仅将反刹窗口4ms增至8ms，反刹duty仍120‰、运动门槛3 ADC/单个新鲜样本、最大驱动240‰、绝对锚点2285及32 ADC保护不变。Ubuntu构建通过，BIN SHA=`9ecd74d8b02de1c3c1aaef6264cba7477ed2544b8483b7cde5d5331d37c33f1a`；写前R141整片SHA=`24789a7e1b53076bb201477163d25dc960ccfbba5db83a0e9ab3f0d6ff2084b2`，写后整片SHA=`1dac0e9fc4f240e28cd5c8739bc838b9da060da33d9f23557d4ce8813c9c29bf`，读回verified、尾384B保持、core Running。
 - arm基线raw/filtered约2263，1432µs首档后stage3/result8，反向驱动793 tick、正向反刹44 tick（相比R141的1251/20 tick），最大duty240‰；滤波最大位移约9 ADC、raw峰值47 ADC，停后raw2252/filtered2254，即净filtered位移−9 ADC；VDD 3100–3116mV。active=0、duty=0、core Running。
 - 将反刹时长翻倍后，正向桥tick约增加一倍，但停点没有改善（R141约−7，本轮约−9）；高raw瞬态与真实动作仍混杂，现有20ms缓存VDD不能对齐瞬态。该A/B否定了“只延长反刹窗口即可修正停点”的假设，R01仍未通过。证据`firmware/evidence/r01_eq100_pair_20261204/r142_brake8ms_run_20261206.json`。当前板R142已coast，raw约2252、filtered约2254，距离保护锚点2285约31 ADC，暂不再向递减方向测试；下一轮先做只读波形/同步VDD方案并准备朝锚点方向受限复位。
+
+## 2026-12-06 R142后制动代码复核
+
+- 源码复核`src/app_entry.c`确认：stop-on-motion确认后，测试立即结束闭环，按固定`SERVO_R01_TEST_COUNTERDRIVE_DUTY`和固定毫秒数反向驱动，随后coast；制动期间不根据ADC速度或停止方向动态减小占空/提前切断。R142只把固定窗口4ms改成8ms，桥tick增加而终点误差未改善，说明该固定时间反刹不是可调到精准停点的充分策略。
+- 已有`LcdmR01Jog_Update()`实现速度估计、按速度比例缩放反向制动、检测速度归零后coast，可作为复用基础；其既有host回归已用`-Wall -Wextra -Werror`重跑通过，但测试只覆盖控制器算术/状态逻辑，不证明当前生产微步路径或机械停点。它尚未接入这次生产微步/累计阶梯诊断，也未在当前负载/采样节奏下验证。下一步先将其逻辑与现有安全门槛做离板场景核对，并准备更密的动作后ADC轨迹；实板继续前须先把反馈位置安全地移离R142的±32-count保护边界。当前不下载、不触发动作。R01仍未通过。
