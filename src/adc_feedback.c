@@ -406,6 +406,14 @@ uint32_t ADC_Feedback_GetVddSampleMs(void)
   return s_vdd_sample_ms;
 }
 
+uint16_t ADC_Feedback_RefreshVdd(void)
+{
+  /* Diagnostic trace only: pair a fresh VREFINT sample with the just-read
+   * position ADC without feeding supply compensation into position control. */
+  update_vdd_sample();
+  return s_vdd_mv;
+}
+
 uint16_t ADC_Feedback_GetControlValue(uint16_t raw_adc,
                                       bool supply_is_ratiometric,
                                       uint16_t nominal_vdd_mv,

@@ -7,6 +7,8 @@
 #include "lcdm_customer_brake.h"
 #include "lcdm_velocity_observer.h"
 
+#define LCDM_R01_JOG_STOP_CONFIRM_SAMPLES 3U
+
 typedef enum
 {
   LCDM_R01_JOG_IDLE = 0,
@@ -59,6 +61,7 @@ typedef struct
   uint8_t observer_seeded;
   uint8_t active;
   uint8_t brake_reason;
+  uint8_t low_speed_confirm_count;
   LcdmR01JogPhase phase;
 } LcdmR01JogState;
 
@@ -145,6 +148,7 @@ static inline bool LcdmR01Jog_Begin(LcdmR01JogState *state,
   state->observer_seeded = 1U;
   state->active = 1U;
   state->brake_reason = LCDM_R01_JOG_BRAKE_NONE;
+  state->low_speed_confirm_count = 0U;
   state->phase = LCDM_R01_JOG_DRIVE;
   return true;
 }
@@ -251,12 +255,38 @@ static inline LcdmR01JogOutput LcdmR01Jog_Update(LcdmR01JogState *state,
   {
     int32_t speed_along = state->velocity_q4_per_ms * (int32_t)state->direction;
     uint32_t brake_elapsed = now_ms - state->brake_start_ms;
-    if ((brake_elapsed >= config->minimum_brake_ms) &&
-        (speed_along <= (int32_t)config->stop_velocity_q4))
+    if (speed_along < -(int32_t)config->stop_velocity_q4)
     {
+      /* The measured rotor has already reversed; release the bridge at once. */
       state->phase = LCDM_R01_JOG_COAST;
       state->active = 0U;
       state->last_duty_permille = 0;
+    }
+    else if (speed_along <= (int32_t)config->stop_velocity_q4)
+    {
+      /* A single low-speed estimate can be an aliased/noisy sample. Require
+       * several fresh short-interval estimates before declaring the coast. */
+      if (sample_gap_ms > 4U)
+      {
+        state->low_speed_confirm_count = 0U;
+      }
+      else if ((sample_gap_ms > 0U) &&
+               (state->low_speed_confirm_count < LCDM_R01_JOG_STOP_CONFIRM_SAMPLES))
+      {
+        state->low_speed_confirm_count++;
+      }
+      if ((brake_elapsed >= config->max_brake_ms) ||
+          ((brake_elapsed >= config->minimum_brake_ms) &&
+           (state->low_speed_confirm_count >= LCDM_R01_JOG_STOP_CONFIRM_SAMPLES)))
+      {
+        state->phase = LCDM_R01_JOG_COAST;
+        state->active = 0U;
+        state->last_duty_permille = 0;
+      }
+      else
+      {
+        state->last_duty_permille = 0;
+      }
     }
     else if (brake_elapsed >= config->max_brake_ms)
     {
@@ -266,6 +296,7 @@ static inline LcdmR01JogOutput LcdmR01Jog_Update(LcdmR01JogState *state,
     }
     else if (speed_along > (int32_t)config->stop_velocity_q4)
     {
+      state->low_speed_confirm_count = 0U;
       uint16_t brake_duty = LcdmCustomerBrake_ScaleDuty(
           config->brake_duty_permille, state->velocity_q4_per_ms,
           state->direction, config->max_velocity_q4, config->stop_velocity_q4);

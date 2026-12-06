@@ -76,7 +76,28 @@ static void test_zero_speed_does_not_get_reverse_kick(void)
   assert(o.phase == LCDM_R01_JOG_BRAKE);
   assert(o.duty_permille == 0);
   o = LcdmR01Jog_Update(&s, 2000U, 38U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE && o.duty_permille == 0 && o.active);
+  o = LcdmR01Jog_Update(&s, 2000U, 39U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE && o.duty_permille == 0 && o.active);
+  o = LcdmR01Jog_Update(&s, 2000U, 40U, &cfg);
   assert(o.phase == LCDM_R01_JOG_COAST && o.duty_permille == 0 && !o.active);
+}
+
+static void test_low_speed_confirmation_resets_on_motion(void)
+{
+  LcdmR01JogState s = {0};
+  LcdmR01JogOutput o;
+  assert(LcdmR01Jog_Begin(&s, 2000U, 1, 0U, &cfg));
+  o = LcdmR01Jog_Update(&s, 2000U, 1U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_DRIVE);
+  o = LcdmR01Jog_Update(&s, 2000U, 35U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE);
+  o = LcdmR01Jog_Update(&s, 2000U, 38U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE && s.low_speed_confirm_count == 1U);
+  o = LcdmR01Jog_Update(&s, 2001U, 39U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE && s.low_speed_confirm_count == 2U);
+  o = LcdmR01Jog_Update(&s, 2003U, 40U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE && s.low_speed_confirm_count == 0U);
 }
 
 static void test_reverse_brake_remains_active_while_feedback_moves(void)
@@ -171,6 +192,7 @@ int main(void)
   test_fault_and_limits();
   test_stale_sample_still_brakes();
   test_zero_speed_does_not_get_reverse_kick();
+  test_low_speed_confirmation_resets_on_motion();
   test_reverse_brake_remains_active_while_feedback_moves();
   test_full_position_window_and_noise_margin();
   test_r74_trace_discrepancy_reproduction();

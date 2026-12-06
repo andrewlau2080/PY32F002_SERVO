@@ -49,6 +49,9 @@
 #ifndef SERVO_R01_TOUCH_JOG_MAX_DUTY
 #define SERVO_R01_TOUCH_JOG_MAX_DUTY 100
 #endif
+#ifndef SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC
+#define SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC 8
+#endif
 #ifndef SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC
 #define SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC 8
 #endif
@@ -341,18 +344,21 @@ __attribute__((used)) volatile uint8_t g_r01_adc_pause_lcd_refresh;
 #endif
 #endif
 #if SERVO_R01_TOUCH_JOG_TEST
+#define R01_TOUCH_JOG_TRACE_SAMPLES 46U
 static int8_t s_r01_touch_jog_direction;
 static uint32_t s_r01_touch_jog_start_ms;
 static uint16_t s_r01_touch_jog_anchor_adc;
 static uint16_t s_r01_touch_jog_live_adc;
+__attribute__((used)) volatile uint16_t g_r01_touch_jog_feedback_adc;
+__attribute__((used)) volatile uint16_t g_r01_touch_jog_target_adc;
 __attribute__((used)) volatile uint8_t g_r01_touch_jog_trace_count;
-__attribute__((used)) volatile uint8_t g_r01_touch_jog_trace[32][16];
+__attribute__((used)) volatile uint8_t g_r01_touch_jog_trace[R01_TOUCH_JOG_TRACE_SAMPLES][12];
 __attribute__((used)) volatile uint32_t g_r01_touch_jog_trace_start_ms;
 static uint32_t s_r01_touch_jog_trace_last_ms;
 static uint8_t s_r01_touch_jog_trace_active;
 static LcdmR01JogState s_r01_touch_jog_control;
 static const LcdmR01JogConfig s_r01_touch_jog_config = {
-  8U, 3U, SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC,
+  SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC, 3U, SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC,
   SERVO_R01_TOUCH_JOG_MAX_DUTY, 120U, 80U, 1U, 100U,
   SERVO_R01_TOUCH_JOG_MAX_MS, SERVO_R01_TOUCH_JOG_MAX_DRIVE_MS, 15U, 3U
 };
@@ -362,53 +368,64 @@ static void r01_touch_jog_trace_begin(uint32_t now_ms)
 {
   g_r01_touch_jog_trace_count = 0U;
   g_r01_touch_jog_trace_start_ms = now_ms;
-  s_r01_touch_jog_trace_last_ms = now_ms - 6U;
+  s_r01_touch_jog_trace_last_ms = now_ms - 2U;
   s_r01_touch_jog_trace_active = 1U;
 }
 
 static void r01_touch_jog_trace_sample(uint32_t now_ms)
 {
   uint32_t elapsed_ms;
+  uint32_t vdd_age_ms;
   uint8_t index;
-  uint8_t sample_interval_ms;
   uint16_t raw_adc;
+  uint16_t vdd_mv;
+  int16_t trace_duty;
+  int32_t trace_velocity;
   if (s_r01_touch_jog_trace_active == 0U)
   {
     return;
   }
   elapsed_ms = (uint32_t)(now_ms - g_r01_touch_jog_trace_start_ms);
-  if ((elapsed_ms >= 200U) || (g_r01_touch_jog_trace_count >= 32U))
+  if ((elapsed_ms >= 100U) ||
+      (g_r01_touch_jog_trace_count >= R01_TOUCH_JOG_TRACE_SAMPLES))
   {
     s_r01_touch_jog_trace_active = 0U;
     return;
   }
   index = g_r01_touch_jog_trace_count;
-  /* Capture each controller tick through the expected drive/brake transition,
-   * then sample the coast tail sparsely without growing the fixed 32-frame RAM
-   * buffer. LCD status output stays paused for this entire window. */
-  sample_interval_ms = (index < 16U) ? 1U : 11U;
-  if ((elapsed_ms - (uint32_t)(s_r01_touch_jog_trace_last_ms - g_r01_touch_jog_trace_start_ms)) < sample_interval_ms)
+  /* Capture drive, brake, and early coast at a steady 2ms interval. The
+   * previous sparse tail missed post-brake movement that explained overshoot. */
+  if ((elapsed_ms - (uint32_t)(s_r01_touch_jog_trace_last_ms - g_r01_touch_jog_trace_start_ms)) < 2U)
   {
     return;
   }
   raw_adc = (g_r01_production_test_active != 0U) ? s_r01_touch_jog_live_adc :
                                                     ADC_Feedback_ReadRaw();
+  vdd_mv = ADC_Feedback_RefreshVdd();
+  {
+    uint32_t vdd_sample_ms = ADC_Feedback_GetVddSampleMs();
+    int32_t sample_age = (int32_t)(now_ms - vdd_sample_ms);
+    vdd_age_ms = (sample_age > 0) ? (uint32_t)sample_age : 0U;
+  }
+  trace_duty = s_r01_touch_jog_control.last_duty_permille / 4;
+  if (trace_duty > 127) trace_duty = 127;
+  if (trace_duty < -128) trace_duty = -128;
+  trace_velocity = s_r01_touch_jog_control.velocity_q4_per_ms / 4;
+  if (trace_velocity > 127) trace_velocity = 127;
+  if (trace_velocity < -128) trace_velocity = -128;
   g_r01_touch_jog_trace[index][0] = (uint8_t)elapsed_ms;
   g_r01_touch_jog_trace[index][1] = (uint8_t)(elapsed_ms >> 8);
   g_r01_touch_jog_trace[index][2] = (uint8_t)raw_adc;
   g_r01_touch_jog_trace[index][3] = (uint8_t)(raw_adc >> 8);
-  g_r01_touch_jog_trace[index][4] = (uint8_t)s_r01_touch_jog_control.anchor_adc;
-  g_r01_touch_jog_trace[index][5] = (uint8_t)(s_r01_touch_jog_control.anchor_adc >> 8);
-  g_r01_touch_jog_trace[index][6] = (uint8_t)s_r01_touch_jog_control.previous_adc;
-  g_r01_touch_jog_trace[index][7] = (uint8_t)(s_r01_touch_jog_control.previous_adc >> 8);
-  g_r01_touch_jog_trace[index][8] = (uint8_t)s_r01_touch_jog_control.phase;
-  g_r01_touch_jog_trace[index][9] = (uint8_t)s_r01_touch_jog_control.last_duty_permille;
-  g_r01_touch_jog_trace[index][10] = (uint8_t)((uint16_t)s_r01_touch_jog_control.last_duty_permille >> 8);
-  g_r01_touch_jog_trace[index][11] = (uint8_t)s_r01_touch_jog_control.velocity_q4_per_ms;
-  g_r01_touch_jog_trace[index][12] = (uint8_t)((uint32_t)s_r01_touch_jog_control.velocity_q4_per_ms >> 8);
-  g_r01_touch_jog_trace[index][13] = (uint8_t)s_r01_touch_jog_control.target_adc;
-  g_r01_touch_jog_trace[index][14] = (uint8_t)(s_r01_touch_jog_control.target_adc >> 8);
-  g_r01_touch_jog_trace[index][15] = s_r01_touch_jog_control.brake_reason;
+  g_r01_touch_jog_trace[index][4] = (uint8_t)s_r01_touch_jog_control.previous_adc;
+  g_r01_touch_jog_trace[index][5] = (uint8_t)(s_r01_touch_jog_control.previous_adc >> 8);
+  g_r01_touch_jog_trace[index][6] = (uint8_t)vdd_mv;
+  g_r01_touch_jog_trace[index][7] = (uint8_t)(vdd_mv >> 8);
+  g_r01_touch_jog_trace[index][8] = (uint8_t)((vdd_age_ms > 255U) ? 255U : vdd_age_ms);
+  g_r01_touch_jog_trace[index][9] = (uint8_t)((uint8_t)s_r01_touch_jog_control.phase |
+      (uint8_t)(s_r01_touch_jog_control.brake_reason << 3));
+  g_r01_touch_jog_trace[index][10] = (uint8_t)(int8_t)trace_duty;
+  g_r01_touch_jog_trace[index][11] = (uint8_t)(int8_t)trace_velocity;
   g_r01_touch_jog_trace_count = (uint8_t)(index + 1U);
   s_r01_touch_jog_trace_last_ms = now_ms;
 }
@@ -5656,6 +5673,7 @@ int entry(void)
             continue;
           s_r01_touch_jog_anchor_adc = ADC_Feedback_ReadRaw();
           s_r01_touch_jog_live_adc = s_r01_touch_jog_anchor_adc;
+          g_r01_touch_jog_feedback_adc = s_r01_touch_jog_anchor_adc;
           s_r01_touch_jog_start_ms = now_ms;
           s_r01_touch_jog_update_ms = now_ms - 1U;
           if (LcdmR01Jog_Begin(&s_r01_touch_jog_control,
@@ -5664,6 +5682,7 @@ int entry(void)
                                &s_r01_touch_jog_config))
           {
             r01_touch_jog_trace_begin(now_ms);
+            g_r01_touch_jog_target_adc = s_r01_touch_jog_control.target_adc;
             HBridge_SetHardCoastDeadline(now_ms + SERVO_R01_TOUCH_JOG_MAX_MS);
             g_r01_production_test_active = 1U;
             g_r01_active_test_arm_request = 1U;
@@ -5699,6 +5718,7 @@ int entry(void)
           jog_output = LcdmR01Jog_Update(&s_r01_touch_jog_control,
                                          s_r01_touch_jog_live_adc, now_ms,
                                          &s_r01_touch_jog_config);
+          g_r01_touch_jog_feedback_adc = s_r01_touch_jog_control.previous_adc;
           s_r01_touch_jog_update_ms = now_ms;
           if (jog_output.active == 0U)
           {

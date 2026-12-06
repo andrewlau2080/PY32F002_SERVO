@@ -377,9 +377,9 @@ try:
                          for j in range(0, 10, 2)]
                         for i in range(0, count * 10, 10)]
                 elif name == "g_r01_touch_jog_trace":
-                    count = min(32, int.from_bytes(target.read_memory_block8(
+                    count = min(46, int.from_bytes(target.read_memory_block8(
                         cfg["symbols"]["g_r01_touch_jog_trace_count"][0], 1)[0:1], "little"))
-                    out["symbols"][name] = [list(data[i * 16:(i + 1) * 16]) for i in range(count)]
+                    out["symbols"][name] = [list(data[i * 12:(i + 1) * 12]) for i in range(count)]
                 elif name == "g_lcdm_motion_phase_trace":
                     count = min(24, int.from_bytes(target.read_memory_block8(
                         cfg["symbols"]["g_lcdm_motion_phase_trace_count"][0], 1)[0:1], "little"))
@@ -698,6 +698,8 @@ def main():
         ("s_r01_touch_jog_direction", 1, True),
         ("s_r01_touch_jog_anchor_adc", 2, False),
         ("s_r01_touch_jog_start_ms", 4, False),
+        ("g_r01_touch_jog_feedback_adc", 2, False),
+        ("g_r01_touch_jog_target_adc", 2, False),
         ("uwTick", 4, False),
         ("s_tjc_last_packet_len", 1, False),
         ("s_tjc_last_packet0", 1, False),
@@ -710,7 +712,7 @@ def main():
         ("s_touch_consumed_seq", 1, False),
         ("g_r01_touch_jog_trace_count", 1, False),
         ("g_r01_touch_jog_trace_start_ms", 4, False),
-        ("g_r01_touch_jog_trace", 512, False),
+        ("g_r01_touch_jog_trace", 552, False),
         ("g_r01_bridge_forward_on_ticks", 4, False),
         ("g_r01_bridge_reverse_on_ticks", 4, False),
         ("g_motion_phase_forward_pa6_high_ticks", 4, False),
@@ -745,7 +747,9 @@ def main():
             "g_motion_phase_forward_pa6_high_ticks", "g_motion_phase_forward_pb0_high_ticks",
             "g_motion_phase_forward_pad_mismatch_ticks",
             "g_r01_touch_jog_trace_count", "g_r01_touch_jog_trace_start_ms",
-            "g_r01_touch_jog_trace", "g_r01_bridge_forward_on_ticks",
+            "g_r01_touch_jog_trace", "g_r01_touch_jog_feedback_adc",
+            "g_r01_touch_jog_target_adc",
+            "g_r01_bridge_forward_on_ticks",
             "g_r01_bridge_reverse_on_ticks", "s_touch_x", "s_touch_y",
             "s_touch_event", "s_touch_seq", "s_touch_consumed_seq",
             "g_r01_production_test_active", "g_r01_active_test_arm_request",
