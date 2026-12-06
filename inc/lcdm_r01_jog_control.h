@@ -8,6 +8,7 @@
 #include "lcdm_velocity_observer.h"
 
 #define LCDM_R01_JOG_STOP_CONFIRM_SAMPLES 3U
+#define LCDM_R01_JOG_REVERSE_CONFIRM_SAMPLES 3U
 
 typedef enum
 {
@@ -62,6 +63,7 @@ typedef struct
   uint8_t active;
   uint8_t brake_reason;
   uint8_t low_speed_confirm_count;
+  uint8_t reverse_confirm_count;
   LcdmR01JogPhase phase;
 } LcdmR01JogState;
 
@@ -149,6 +151,7 @@ static inline bool LcdmR01Jog_Begin(LcdmR01JogState *state,
   state->active = 1U;
   state->brake_reason = LCDM_R01_JOG_BRAKE_NONE;
   state->low_speed_confirm_count = 0U;
+  state->reverse_confirm_count = 0U;
   state->phase = LCDM_R01_JOG_DRIVE;
   return true;
 }
@@ -257,27 +260,58 @@ static inline LcdmR01JogOutput LcdmR01Jog_Update(LcdmR01JogState *state,
     uint32_t brake_elapsed = now_ms - state->brake_start_ms;
     if (speed_along < -(int32_t)config->stop_velocity_q4)
     {
-      /* The measured rotor has already reversed; release the bridge at once. */
-      state->phase = LCDM_R01_JOG_COAST;
-      state->active = 0U;
+      /* A single opposite-velocity estimate can be an ADC outlier. Remove
+       * bridge drive immediately, but only finish after repeated fresh
+       * opposite samples confirm that the mechanism actually reversed. */
+      if ((sample_gap_ms > 0U) && (sample_gap_ms <= 4U))
+      {
+        if (state->reverse_confirm_count < LCDM_R01_JOG_REVERSE_CONFIRM_SAMPLES)
+        {
+          state->reverse_confirm_count++;
+        }
+      }
+      else
+      {
+        state->reverse_confirm_count = 0U;
+      }
+      state->low_speed_confirm_count = 0U;
       state->last_duty_permille = 0;
+      if (state->reverse_confirm_count >= LCDM_R01_JOG_REVERSE_CONFIRM_SAMPLES)
+      {
+        state->phase = LCDM_R01_JOG_COAST;
+        state->active = 0U;
+      }
     }
-    else if (speed_along <= (int32_t)config->stop_velocity_q4)
+    else
     {
-      /* A single low-speed estimate can be an aliased/noisy sample. Require
-       * several fresh short-interval estimates before declaring the coast. */
-      if (sample_gap_ms > 4U)
+      state->reverse_confirm_count = 0U;
+      if (speed_along <= (int32_t)config->stop_velocity_q4)
       {
-        state->low_speed_confirm_count = 0U;
+        /* A single low-speed estimate can be an aliased/noisy sample. Require
+         * several fresh short-interval estimates before declaring the coast. */
+        if (sample_gap_ms > 4U)
+        {
+          state->low_speed_confirm_count = 0U;
+        }
+        else if ((sample_gap_ms > 0U) &&
+                 (state->low_speed_confirm_count < LCDM_R01_JOG_STOP_CONFIRM_SAMPLES))
+        {
+          state->low_speed_confirm_count++;
+        }
+        if ((brake_elapsed >= config->max_brake_ms) ||
+            ((brake_elapsed >= config->minimum_brake_ms) &&
+             (state->low_speed_confirm_count >= LCDM_R01_JOG_STOP_CONFIRM_SAMPLES)))
+        {
+          state->phase = LCDM_R01_JOG_COAST;
+          state->active = 0U;
+          state->last_duty_permille = 0;
+        }
+        else
+        {
+          state->last_duty_permille = 0;
+        }
       }
-      else if ((sample_gap_ms > 0U) &&
-               (state->low_speed_confirm_count < LCDM_R01_JOG_STOP_CONFIRM_SAMPLES))
-      {
-        state->low_speed_confirm_count++;
-      }
-      if ((brake_elapsed >= config->max_brake_ms) ||
-          ((brake_elapsed >= config->minimum_brake_ms) &&
-           (state->low_speed_confirm_count >= LCDM_R01_JOG_STOP_CONFIRM_SAMPLES)))
+      else if (brake_elapsed >= config->max_brake_ms)
       {
         state->phase = LCDM_R01_JOG_COAST;
         state->active = 0U;
@@ -285,35 +319,17 @@ static inline LcdmR01JogOutput LcdmR01Jog_Update(LcdmR01JogState *state,
       }
       else
       {
-        state->last_duty_permille = 0;
+        state->low_speed_confirm_count = 0U;
+        uint16_t brake_duty = LcdmCustomerBrake_ScaleDuty(
+            config->brake_duty_permille, state->velocity_q4_per_ms,
+            state->direction, config->max_velocity_q4, config->stop_velocity_q4);
+        if (brake_duty < config->minimum_brake_duty_permille)
+        {
+          brake_duty = config->minimum_brake_duty_permille;
+        }
+        state->last_duty_permille = (int16_t)(-(int16_t)state->direction *
+                                               (int16_t)brake_duty);
       }
-    }
-    else if (brake_elapsed >= config->max_brake_ms)
-    {
-      state->phase = LCDM_R01_JOG_COAST;
-      state->active = 0U;
-      state->last_duty_permille = 0;
-    }
-    else if (speed_along > (int32_t)config->stop_velocity_q4)
-    {
-      state->low_speed_confirm_count = 0U;
-      uint16_t brake_duty = LcdmCustomerBrake_ScaleDuty(
-          config->brake_duty_permille, state->velocity_q4_per_ms,
-          state->direction, config->max_velocity_q4, config->stop_velocity_q4);
-      if (brake_duty < config->minimum_brake_duty_permille)
-      {
-        brake_duty = config->minimum_brake_duty_permille;
-      }
-      state->last_duty_permille = (int16_t)(-(int16_t)state->direction *
-                                             (int16_t)brake_duty);
-    }
-    else
-    {
-      /* Never apply the minimum reverse pulse at zero speed or after the
-       * mechanism has already reversed. The configured floor is only useful
-       * while measured motion still needs braking; otherwise it can kick the
-       * gear train in the opposite direction. */
-      state->last_duty_permille = 0;
     }
   }
 

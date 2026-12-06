@@ -115,6 +115,25 @@ static void test_reverse_brake_remains_active_while_feedback_moves(void)
   assert(o.duty_permille < 0);
 }
 
+static void test_opposite_velocity_requires_three_fresh_samples(void)
+{
+  LcdmR01JogState s = {0};
+  LcdmR01JogOutput o;
+  assert(LcdmR01Jog_Begin(&s, 2000U, 1, 0U, &cfg));
+  s.phase = LCDM_R01_JOG_BRAKE;
+  s.brake_start_ms = 1U;
+  s.velocity_q4_per_ms = -32;
+  o = LcdmR01Jog_Update(&s, 2000U, 1U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE && o.active);
+  assert(o.duty_permille == 0 && s.reverse_confirm_count == 1U);
+  o = LcdmR01Jog_Update(&s, 2000U, 2U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_BRAKE && o.active);
+  assert(o.duty_permille == 0 && s.reverse_confirm_count == 2U);
+  o = LcdmR01Jog_Update(&s, 2000U, 3U, &cfg);
+  assert(o.phase == LCDM_R01_JOG_COAST && !o.active);
+  assert(o.duty_permille == 0 && s.reverse_confirm_count == 3U);
+}
+
 static void test_full_position_window_and_noise_margin(void)
 {
   LcdmR01JogState s = {0};
@@ -194,6 +213,7 @@ int main(void)
   test_zero_speed_does_not_get_reverse_kick();
   test_low_speed_confirmation_resets_on_motion();
   test_reverse_brake_remains_active_while_feedback_moves();
+  test_opposite_velocity_requires_three_fresh_samples();
   test_full_position_window_and_noise_margin();
   test_r74_trace_discrepancy_reproduction();
   test_brake_reason_telemetry();

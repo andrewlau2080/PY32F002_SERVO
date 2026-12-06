@@ -52,6 +52,9 @@
 #ifndef SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC
 #define SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC 8
 #endif
+#ifndef SERVO_R01_TOUCH_JOG_BRAKE_LEAD_ADC
+#define SERVO_R01_TOUCH_JOG_BRAKE_LEAD_ADC 3
+#endif
 #ifndef SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC
 #define SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC 8
 #endif
@@ -345,6 +348,15 @@ __attribute__((used)) volatile uint8_t g_r01_adc_pause_lcd_refresh;
 #endif
 #if SERVO_R01_TOUCH_JOG_TEST
 #define R01_TOUCH_JOG_TRACE_SAMPLES 46U
+#ifndef SERVO_R01_TOUCH_JOG_BRAKE_DUTY
+#define SERVO_R01_TOUCH_JOG_BRAKE_DUTY 120U
+#endif
+#ifndef SERVO_R01_TOUCH_JOG_MAX_BRAKE_MS
+#define SERVO_R01_TOUCH_JOG_MAX_BRAKE_MS 15U
+#endif
+#ifndef SERVO_R01_TOUCH_JOG_MIN_BRAKE_DUTY
+#define SERVO_R01_TOUCH_JOG_MIN_BRAKE_DUTY 100U
+#endif
 static int8_t s_r01_touch_jog_direction;
 static uint32_t s_r01_touch_jog_start_ms;
 static uint16_t s_r01_touch_jog_anchor_adc;
@@ -358,9 +370,12 @@ static uint32_t s_r01_touch_jog_trace_last_ms;
 static uint8_t s_r01_touch_jog_trace_active;
 static LcdmR01JogState s_r01_touch_jog_control;
 static const LcdmR01JogConfig s_r01_touch_jog_config = {
-  SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC, 3U, SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC,
-  SERVO_R01_TOUCH_JOG_MAX_DUTY, 120U, 80U, 1U, 100U,
-  SERVO_R01_TOUCH_JOG_MAX_MS, SERVO_R01_TOUCH_JOG_MAX_DRIVE_MS, 15U, 3U
+  SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC, SERVO_R01_TOUCH_JOG_BRAKE_LEAD_ADC,
+  SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC,
+  SERVO_R01_TOUCH_JOG_MAX_DUTY, SERVO_R01_TOUCH_JOG_BRAKE_DUTY, 80U, 1U,
+  SERVO_R01_TOUCH_JOG_MIN_BRAKE_DUTY,
+  SERVO_R01_TOUCH_JOG_MAX_MS, SERVO_R01_TOUCH_JOG_MAX_DRIVE_MS,
+  SERVO_R01_TOUCH_JOG_MAX_BRAKE_MS, 3U
 };
 static uint32_t s_r01_touch_jog_update_ms;
 
@@ -368,7 +383,7 @@ static void r01_touch_jog_trace_begin(uint32_t now_ms)
 {
   g_r01_touch_jog_trace_count = 0U;
   g_r01_touch_jog_trace_start_ms = now_ms;
-  s_r01_touch_jog_trace_last_ms = now_ms - 2U;
+  s_r01_touch_jog_trace_last_ms = now_ms - 4U;
   s_r01_touch_jog_trace_active = 1U;
 }
 
@@ -378,6 +393,7 @@ static void r01_touch_jog_trace_sample(uint32_t now_ms)
   uint32_t vdd_age_ms;
   uint8_t index;
   uint16_t raw_adc;
+  uint16_t feedback_adc;
   uint16_t vdd_mv;
   int16_t trace_duty;
   int32_t trace_velocity;
@@ -386,21 +402,31 @@ static void r01_touch_jog_trace_sample(uint32_t now_ms)
     return;
   }
   elapsed_ms = (uint32_t)(now_ms - g_r01_touch_jog_trace_start_ms);
-  if ((elapsed_ms >= 100U) ||
+  if ((elapsed_ms >= 184U) ||
       (g_r01_touch_jog_trace_count >= R01_TOUCH_JOG_TRACE_SAMPLES))
   {
     s_r01_touch_jog_trace_active = 0U;
     return;
   }
   index = g_r01_touch_jog_trace_count;
-  /* Capture drive, brake, and early coast at a steady 2ms interval. The
-   * previous sparse tail missed post-brake movement that explained overshoot. */
-  if ((elapsed_ms - (uint32_t)(s_r01_touch_jog_trace_last_ms - g_r01_touch_jog_trace_start_ms)) < 2U)
+  /* Keep the compact trace through a longer coast/settle tail. The 4ms
+   * interval preserves phase trends while allowing 180ms of observation in
+   * the existing fixed RAM budget. */
+  if ((elapsed_ms - (uint32_t)(s_r01_touch_jog_trace_last_ms - g_r01_touch_jog_trace_start_ms)) < 4U)
   {
     return;
   }
   raw_adc = (g_r01_production_test_active != 0U) ? s_r01_touch_jog_live_adc :
                                                     ADC_Feedback_ReadRaw();
+  /* The controller feedback freezes when the bounded jog goes inactive.
+   * Keep the trace's feedback column live during the coast/settle tail so a
+   * post-stop position is never mistaken for the last in-control sample. */
+  feedback_adc = (g_r01_production_test_active != 0U) ?
+      s_r01_touch_jog_control.previous_adc : raw_adc;
+  if (g_r01_production_test_active == 0U)
+  {
+    g_r01_touch_jog_feedback_adc = raw_adc;
+  }
   vdd_mv = ADC_Feedback_RefreshVdd();
   {
     uint32_t vdd_sample_ms = ADC_Feedback_GetVddSampleMs();
@@ -417,8 +443,8 @@ static void r01_touch_jog_trace_sample(uint32_t now_ms)
   g_r01_touch_jog_trace[index][1] = (uint8_t)(elapsed_ms >> 8);
   g_r01_touch_jog_trace[index][2] = (uint8_t)raw_adc;
   g_r01_touch_jog_trace[index][3] = (uint8_t)(raw_adc >> 8);
-  g_r01_touch_jog_trace[index][4] = (uint8_t)s_r01_touch_jog_control.previous_adc;
-  g_r01_touch_jog_trace[index][5] = (uint8_t)(s_r01_touch_jog_control.previous_adc >> 8);
+  g_r01_touch_jog_trace[index][4] = (uint8_t)feedback_adc;
+  g_r01_touch_jog_trace[index][5] = (uint8_t)(feedback_adc >> 8);
   g_r01_touch_jog_trace[index][6] = (uint8_t)vdd_mv;
   g_r01_touch_jog_trace[index][7] = (uint8_t)(vdd_mv >> 8);
   g_r01_touch_jog_trace[index][8] = (uint8_t)((vdd_age_ms > 255U) ? 255U : vdd_age_ms);

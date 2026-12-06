@@ -126,6 +126,14 @@ def main():
                         help='add LCDM FWD/REV momentary jog controls with position and time limits')
     parser.add_argument('--r01-touch-jog-target-step-adc', type=int, default=8,
                         help='touch-jog feedback target step in ADC counts (1..32)')
+    parser.add_argument('--r01-touch-jog-brake-lead-adc', type=int, default=3,
+                        help='begin touch-jog active braking this many ADC counts before target')
+    parser.add_argument('--r01-touch-jog-brake-duty', type=int, default=120,
+                        help='touch-jog peak counter-drive duty in permille (1..300)')
+    parser.add_argument('--r01-touch-jog-max-brake-ms', type=int, default=15,
+                        help='touch-jog maximum active-braking duration in milliseconds')
+    parser.add_argument('--r01-touch-jog-min-brake-duty', type=int, default=100,
+                        help='touch-jog minimum counter-drive duty while measured motion remains (1..300 permille)')
     parser.add_argument('--r01-touch-jog-max-duty', type=int, default=100,
                         help='touch-jog duty cap in permille (1..300)')
     parser.add_argument('--r01-touch-jog-position-limit-adc', type=int, default=8,
@@ -351,10 +359,18 @@ def main():
         parser.error('--r01-touch-jog requires --production-loop-r01-test')
     if not 1 <= args.r01_touch_jog_max_duty <= 300:
         parser.error('--r01-touch-jog-max-duty must be in 1..300 permille')
+    if not 1 <= args.r01_touch_jog_brake_duty <= args.r01_touch_jog_max_duty:
+        parser.error('--r01-touch-jog-brake-duty must be positive and no larger than max duty')
+    if not 1 <= args.r01_touch_jog_max_brake_ms < args.r01_touch_jog_max_ms:
+        parser.error('--r01-touch-jog-max-brake-ms must be positive and less than the hard timeout')
+    if not 1 <= args.r01_touch_jog_min_brake_duty <= args.r01_touch_jog_brake_duty:
+        parser.error('--r01-touch-jog-min-brake-duty must be positive and no larger than brake duty')
     if not 1 <= args.r01_touch_jog_position_limit_adc <= 32:
         parser.error('--r01-touch-jog-position-limit-adc must be in 1..32 ADC counts')
     if not 1 <= args.r01_touch_jog_target_step_adc <= args.r01_touch_jog_position_limit_adc:
         parser.error('--r01-touch-jog-target-step-adc must be positive and no larger than the position limit')
+    if not 1 <= args.r01_touch_jog_brake_lead_adc < args.r01_touch_jog_target_step_adc:
+        parser.error('--r01-touch-jog-brake-lead-adc must be positive and less than the target step')
     if not 1 <= args.r01_touch_jog_max_ms <= 400:
         parser.error('--r01-touch-jog-max-ms must be in 1..400 milliseconds')
     if not 1 <= args.r01_touch_jog_max_drive_ms < args.r01_touch_jog_max_ms:
@@ -407,6 +423,10 @@ def main():
         if args.r01_touch_jog:
             flags += ['SERVO_R01_TOUCH_JOG_TEST=1',
                       f'SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC={args.r01_touch_jog_target_step_adc}',
+                      f'SERVO_R01_TOUCH_JOG_BRAKE_LEAD_ADC={args.r01_touch_jog_brake_lead_adc}',
+                      f'SERVO_R01_TOUCH_JOG_BRAKE_DUTY={args.r01_touch_jog_brake_duty}',
+                      f'SERVO_R01_TOUCH_JOG_MAX_BRAKE_MS={args.r01_touch_jog_max_brake_ms}',
+                      f'SERVO_R01_TOUCH_JOG_MIN_BRAKE_DUTY={args.r01_touch_jog_min_brake_duty}',
                       f'SERVO_R01_TOUCH_JOG_MAX_DUTY={args.r01_touch_jog_max_duty}',
                       f'SERVO_R01_TOUCH_JOG_POSITION_LIMIT_ADC={args.r01_touch_jog_position_limit_adc}',
                       f'SERVO_R01_TOUCH_JOG_MAX_MS={args.r01_touch_jog_max_ms}',
@@ -630,7 +650,7 @@ def main():
         raise SystemExit('Unexpected firmware version strings: ' + repr(versions))
     remote_build_cleaned = cleanup_remote_build()
     atexit.unregister(cleanup_remote_build)
-    report = dict(version=args.pa6_single_pulse and 'V10.6_SIMB2PA6P' or version, profile=args.profile, pa6_single_pulse=args.pa6_single_pulse, pa6_pulse_width_us=100 if args.pa6_single_pulse else None, production_lcdm=(args.production_lcdm or args.production_loop_r01_test), production_loop_r01_test=args.production_loop_r01_test, r01_direct_micro_sensitivity=args.r01_direct_micro_sensitivity, r01_micro_counterdrive_ms=args.r01_micro_counterdrive_ms, r01_counterdrive_duty=args.r01_counterdrive_duty, r01_test_deadband_count=args.r01_test_deadband_count, r01_test_close_boost_duty=args.r01_test_close_boost_duty, r01_high_res_trace=args.r01_high_res_trace, r01_adc_filter_shift=args.r01_filter_shift, lcdm_motion_phase_test=args.lcdm_motion_phase_test, motion_phase_duty_permille=args.motion_phase_duty if args.lcdm_motion_phase_test else None, motion_phase_timeout_ms=args.motion_phase_timeout_ms if args.lcdm_motion_phase_test else None, r01_lcd_only_test=args.r01_lcd_only_test, r01_touch_jog=args.r01_touch_jog, r01_touch_jog_target_step_adc=args.r01_touch_jog_target_step_adc if args.r01_touch_jog else None, r01_touch_jog_max_duty=args.r01_touch_jog_max_duty if args.r01_touch_jog else None, r01_touch_jog_position_limit_adc=args.r01_touch_jog_position_limit_adc if args.r01_touch_jog else None, r01_touch_jog_max_ms=args.r01_touch_jog_max_ms if args.r01_touch_jog else None, r01_touch_jog_max_drive_ms=args.r01_touch_jog_max_drive_ms if args.r01_touch_jog else None, tjc_soft_tx=args.tjc_soft_tx, r01_center_return_test=args.r01_center_return_test, r01_test_staircase=args.r01_test_staircase, r01_staircase_hold_endpoint=args.r01_staircase_hold_endpoint, r01_staircase_stop_on_motion=args.r01_staircase_stop_on_motion, r01_motion_confirm_adc=args.r01_motion_confirm_adc, r01_motion_confirm_samples=args.r01_motion_confirm_samples, internal_step_test=(args.internal_step_test or args.production_loop_r01_test), r01_explicit_arm=(args.r01_explicit_arm or args.production_loop_r01_test), r01_test_step_us=args.r01_test_step_us, r01_staircase_range_us=args.r01_staircase_range_us, r01_staircase_hold_ms=args.r01_staircase_hold_ms, r01_test_timeout_ms=args.r01_test_timeout_ms, r01_test_max_duty=args.r01_test_max_duty, r01_test_dwell_ms=args.r01_test_dwell_ms, r01_test_reverse_pause_ms=args.r01_test_reverse_pause_ms, r01_position_limit_adc=args.r01_position_limit_adc, r01_absolute_anchor_adc=args.r01_absolute_anchor_adc, r01_anchor_pulse_us=args.r01_anchor_pulse_us, r04_ui_redraw_stress=args.r04_ui_redraw_stress, adc_subsample_diagnostic=args.adc_subsample_diagnostic, adc_vdd_each_batch=args.adc_vdd_each_batch, adc_long_sample_diagnostic=args.adc_long_sample_diagnostic, force_coast=args.force_coast, direction_probe=args.direction_probe, probe_pulse_us=args.probe_pulse_us if args.direction_probe else None,
+    report = dict(version=args.pa6_single_pulse and 'V10.6_SIMB2PA6P' or version, profile=args.profile, pa6_single_pulse=args.pa6_single_pulse, pa6_pulse_width_us=100 if args.pa6_single_pulse else None, production_lcdm=(args.production_lcdm or args.production_loop_r01_test), production_loop_r01_test=args.production_loop_r01_test, r01_direct_micro_sensitivity=args.r01_direct_micro_sensitivity, r01_micro_counterdrive_ms=args.r01_micro_counterdrive_ms, r01_counterdrive_duty=args.r01_counterdrive_duty, r01_test_deadband_count=args.r01_test_deadband_count, r01_test_close_boost_duty=args.r01_test_close_boost_duty, r01_high_res_trace=args.r01_high_res_trace, r01_adc_filter_shift=args.r01_filter_shift, lcdm_motion_phase_test=args.lcdm_motion_phase_test, motion_phase_duty_permille=args.motion_phase_duty if args.lcdm_motion_phase_test else None, motion_phase_timeout_ms=args.motion_phase_timeout_ms if args.lcdm_motion_phase_test else None, r01_lcd_only_test=args.r01_lcd_only_test, r01_touch_jog=args.r01_touch_jog, r01_touch_jog_target_step_adc=args.r01_touch_jog_target_step_adc if args.r01_touch_jog else None, r01_touch_jog_brake_lead_adc=args.r01_touch_jog_brake_lead_adc if args.r01_touch_jog else None, r01_touch_jog_max_duty=args.r01_touch_jog_max_duty if args.r01_touch_jog else None, r01_touch_jog_position_limit_adc=args.r01_touch_jog_position_limit_adc if args.r01_touch_jog else None, r01_touch_jog_max_ms=args.r01_touch_jog_max_ms if args.r01_touch_jog else None, r01_touch_jog_max_drive_ms=args.r01_touch_jog_max_drive_ms if args.r01_touch_jog else None, tjc_soft_tx=args.tjc_soft_tx, r01_center_return_test=args.r01_center_return_test, r01_test_staircase=args.r01_test_staircase, r01_staircase_hold_endpoint=args.r01_staircase_hold_endpoint, r01_staircase_stop_on_motion=args.r01_staircase_stop_on_motion, r01_motion_confirm_adc=args.r01_motion_confirm_adc, r01_motion_confirm_samples=args.r01_motion_confirm_samples, internal_step_test=(args.internal_step_test or args.production_loop_r01_test), r01_explicit_arm=(args.r01_explicit_arm or args.production_loop_r01_test), r01_test_step_us=args.r01_test_step_us, r01_staircase_range_us=args.r01_staircase_range_us, r01_staircase_hold_ms=args.r01_staircase_hold_ms, r01_test_timeout_ms=args.r01_test_timeout_ms, r01_test_max_duty=args.r01_test_max_duty, r01_test_dwell_ms=args.r01_test_dwell_ms, r01_test_reverse_pause_ms=args.r01_test_reverse_pause_ms, r01_position_limit_adc=args.r01_position_limit_adc, r01_absolute_anchor_adc=args.r01_absolute_anchor_adc, r01_anchor_pulse_us=args.r01_anchor_pulse_us, r04_ui_redraw_stress=args.r04_ui_redraw_stress, adc_subsample_diagnostic=args.adc_subsample_diagnostic, adc_vdd_each_batch=args.adc_vdd_each_batch, adc_long_sample_diagnostic=args.adc_long_sample_diagnostic, force_coast=args.force_coast, direction_probe=args.direction_probe, probe_pulse_us=args.probe_pulse_us if args.direction_probe else None,
                   r01_staircase_micro_60ms=args.r01_staircase_micro_60ms,
                   r01_staircase_micro_window_ms=expected_micro_window,
                   r01_stop_brake_ms=args.r01_stop_brake_ms,
@@ -642,6 +662,9 @@ def main():
                   built=True, flashed=False, hardware_stability_verified=False,
                   provenance='Reconstructed V9.6 behavior; not a byte-exact recovery of the original C source')
     report['r01_staircase_direction'] = args.r01_staircase_direction
+    report['r01_touch_jog_brake_duty'] = args.r01_touch_jog_brake_duty if args.r01_touch_jog else None
+    report['r01_touch_jog_max_brake_ms'] = args.r01_touch_jog_max_brake_ms if args.r01_touch_jog else None
+    report['r01_touch_jog_min_brake_duty'] = args.r01_touch_jog_min_brake_duty if args.r01_touch_jog else None
     report['r01_staircase_prehold_ms'] = args.r01_staircase_prehold_ms
     report['r01_direct_prehold_ms'] = args.r01_direct_prehold_ms
     (out / 'manifest.json').write_text(json.dumps(report, indent=2) + '\n')
