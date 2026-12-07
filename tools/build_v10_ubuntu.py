@@ -224,7 +224,7 @@ def main():
             args.r01_direct_micro_sensitivity and not args.r01_test_staircase and
             args.r01_test_step_us > 0 and
             args.r01_absolute_anchor_adc > 0 and args.r01_position_limit_adc <= 32 and
-            args.r01_test_max_duty <= 220 and args.r01_test_timeout_ms <= 6000 and
+            args.r01_test_max_duty <= 260 and args.r01_test_timeout_ms <= 6000 and
             600 <= args.r01_anchor_pulse_us + args.r01_preload_step_us + args.r01_test_step_us <= 2400):
         parser.error('preload requires a guarded explicitly armed direct microstep with all pulses within 600..2400 us')
     if not 1000 <= args.r01_test_timeout_ms <= 15000:
@@ -330,7 +330,16 @@ def main():
                                     args.r01_position_limit_adc <= 32 and
                                     args.r01_absolute_anchor_adc > 0 and
                                     args.r01_test_timeout_ms <= 6000)
-    explicit_diagnostic_duty_limit = (240 if explicit_guarded_micro_boost else
+    explicit_preloaded_micro_boost = (args.r01_explicit_arm and
+                                      args.production_loop_r01_test and
+                                      args.r01_direct_micro_sensitivity and
+                                      args.r01_preload_step_us > 0 and
+                                      args.r01_preload_hold_ms >= 20 and
+                                      args.r01_position_limit_adc <= 32 and
+                                      args.r01_absolute_anchor_adc > 0 and
+                                      args.r01_test_timeout_ms <= 6000)
+    explicit_diagnostic_duty_limit = (260 if explicit_preloaded_micro_boost else
+                                     240 if explicit_guarded_micro_boost else
                                      220 if (args.r01_direct_micro_sensitivity or
                                              explicit_bounded_direct or
                                              explicit_stop_on_motion_staircase or
@@ -346,7 +355,8 @@ def main():
         parser.error('--r01-explicit-arm requires a bounded LCDM step, no force-coast/direction/timing/subsample mode, and duty within its guarded diagnostic limit')
     if args.r01_direct_micro_sensitivity and not (args.production_loop_r01_test and args.r01_explicit_arm and not args.r01_test_staircase and 1 <= args.r01_test_step_us <= 8):
         parser.error('--r01-direct-micro-sensitivity requires an explicitly armed production-loop direct test with a 1..8 us step')
-    production_loop_duty_limit = (240 if explicit_guarded_micro_boost else
+    production_loop_duty_limit = (260 if explicit_preloaded_micro_boost else
+                                  240 if explicit_guarded_micro_boost else
                                   220 if (args.r01_direct_micro_sensitivity or
                                           explicit_bounded_direct or
                                           explicit_stop_on_motion_staircase or

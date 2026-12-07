@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-07",
+  "requirement": "R01 post-deadzone +3us sensitivity repeat",
+  "method": "Within one explicitly armed firmware run, apply +10us preload, then immediately +3us measurement; no reflash/coast between phases.",
+  "common_guards": {
+    "position_limit_adc": 32,
+    "timeout_ms": 1000,
+    "max_duty_permille": 260,
+    "counterdrive_ms": 1,
+    "counterdrive_permille": 220,
+    "preload_us": 10,
+    "preload_hold_ms": 40,
+    "measurement_step_us": 3,
+    "measurement_hold_ms": 100
+  },
+  "runs": [
+    {
+      "run": "R188",
+      "firmware_sha256": "809357687317ca3580993c6c81a0a59d62e221feb07dd1d720fc57747c37ca2e",
+      "board_sha256": "6c43b6ab59ede4f17309131f663ab795f8feca407d9ea672851dea40ca6d5e16",
+      "anchor_filtered_adc": 2601,
+      "micro_phase_filtered_adc": [2609, 2615],
+      "micro_phase_retained_delta_adc": 6,
+      "total_forward_ticks": 861,
+      "total_reverse_ticks": 75,
+      "max_duty_permille": 260,
+      "interpretation": "positive filtered response during the +3us phase; later coast settling drift reported separately"
+    },
+    {
+      "run": "R191",
+      "firmware_sha256": "6fcc4778c947a255bec90357598de36cf3dfd45835f77cfba8abe70befad8f00",
+      "board_sha256": "fb57d806565386836d1fd2d54c6b9468e000278883d7b030adc6471ae2b64204",
+      "arm_filtered_adc": 2648,
+      "micro_phase_filtered_adc": [2653, 2660],
+      "micro_phase_retained_delta_adc": 7,
+      "total_forward_ticks": 563,
+      "total_reverse_ticks": 76,
+      "max_duty_permille": 260,
+      "interpretation": "positive filtered response during the +3us phase; raw spikes excluded from position estimate"
+    },
+    {
+      "run": "R192",
+      "firmware_sha256": "d46c05f05897ca9849378dc0f90a24905a0eaaa63d095777109e3e8c3df16d1d",
+      "board_sha256": "24e2ae242b2cf75d4e941cd19dc2dd68c6b0fa44d280aa57bee7357fee73455b",
+      "arm_filtered_adc": 2659,
+      "micro_phase_filtered_adc": [2661, 2668],
+      "micro_phase_retained_delta_adc": 7,
+      "overall_filtered_displacement_adc": 9,
+      "raw_peak_displacement_adc": 16,
+      "total_forward_ticks": 503,
+      "total_reverse_ticks": 47,
+      "max_duty_permille": 260,
+      "vdd_mv_range": [3209, 3237],
+      "interpretation": "third positive same-run +3us phase response; overall stop point remained outside the 0-1 ADC requirement"
+    }
+  ],
+  "latest_board_state": {
+    "core": "RUNNING",
+    "active": 0,
+    "duty": 0,
+    "filtered_adc": 2678,
+    "vdd_mv_range": [3215, 3226]
+  },
+  "conclusion": "post-deadzone +3us directionally moves feedback under this guarded diagnostic and is repeat-supported. R01 overall is NOT PASSED: same-start cumulative-vs-direct 100us equivalence and 0-1 ADC settled endpoint accuracy remain open. MCU bridge tick counters are not a motor-terminal scope measurement."
+}

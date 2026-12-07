@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-07",
+  "requirement": "R01 compare direct +100us with cumulative +1us x100",
+  "common_configuration": {
+    "direction": "increasing pulse width",
+    "duty_cap_permille": 220,
+    "position_guard_adc": 212,
+    "timeout_ms": 6000,
+    "endpoint_hold_ms": 1500,
+    "cumulative_step_dwell_ms": 20,
+    "settle_read_duration_s": 30
+  },
+  "runs": {
+    "direct_R193C": {
+      "bin_bytes": 19248,
+      "bin_sha256": "b3c7945ec782fd83ccb6a4e4815b5863347e18c3d0edda319f3615ca6efd6640",
+      "board_sha256": "d14991d7f50efbb2e4c2c984a37a45d828e321bb269bfc7e8e84522e3baa3d94",
+      "start_filtered_adc": 2678,
+      "settled_filtered_adc_range": [2824, 2829],
+      "target_adc_approx": 2822,
+      "displacement_adc_approx": 149,
+      "settled_target_error_adc_approx": 5,
+      "peak_filtered_displacement_adc": 176,
+      "peak_raw_displacement_adc": 199,
+      "bridge_forward_ticks": 2210,
+      "bridge_reverse_ticks": 1251,
+      "vdd_mv_range": [3213, 3230]
+    },
+    "return_R194": {
+      "bin_bytes": 18600,
+      "bin_sha256": "92405a73957b5a260344bc8d94596aaef40460c194739a0c803d268ce38b4116",
+      "board_sha256": "54b4adfa2d172b785389e5fab3d611cb71026b034e0e9df07cf07d49e7c84c85",
+      "start_filtered_adc": 2825,
+      "cumulative_step_us": -100,
+      "settled_displacement_adc": -138,
+      "peak_displacement_adc": -146,
+      "settled_return_filtered_adc_range": [2682, 2685]
+    },
+    "cumulative_R195": {
+      "bin_bytes": 18600,
+      "bin_sha256": "4f22847c703924a1264d10e83a8a2bd8873d556488ab50406e3d77a0bff12756",
+      "board_sha256": "b5107b0916129b1cf746c1d25d4d7e1668cc6396135438903518111fa5a009f3",
+      "start_filtered_adc": 2683,
+      "settled_filtered_adc_range": [2830, 2835],
+      "target_adc_approx": 2829,
+      "displacement_adc_range_approx": [149, 152],
+      "settled_target_error_adc_approx": 6,
+      "peak_filtered_displacement_adc": 176,
+      "peak_raw_displacement_adc": 287,
+      "bridge_forward_ticks": 8625,
+      "bridge_reverse_ticks": 1410,
+      "vdd_mv_range": [3222, 3243]
+    }
+  },
+  "comparison": {
+    "starting_feedback_difference_adc": 5,
+    "direct_vs_cumulative_displacement_difference_adc_approx": [0, 3],
+    "interpretation": "Near-matched runs support similar total displacement, but do not satisfy strict same-start comparison. Both settled endpoints miss the 0-1 ADC target accuracy by about 4-5 counts.",
+    "r01_overall": "NOT_PASSED"
+  },
+  "current_board": {
+    "revision": "R195",
+    "full_flash_sha256": "b5107b0916129b1cf746c1d25d4d7e1668cc6396135438903518111fa5a009f3",
+    "core": "RUNNING",
+    "active": 0,
+    "duty": 0,
+    "filtered_adc": 2835
+  }
+}
