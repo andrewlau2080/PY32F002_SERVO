@@ -63,6 +63,14 @@
 - 当前板R176，active=0、duty=0、core Running。下一步基于已知回读位置做安全回程，建立相近基线后完成一次直接100与累计100配对；方向反转死区先单独走完再计入行程，机械端点不触碰。
 - **证据**：`firmware/evidence/r01_eq100_pair_20261204/r176_cumulative100_20261206.json`；release、写前备份和写后读回`build/releases/V10.6_R176_CUMULATIVE100_LIMIT212_20261206/`、`build/board_readback/20261206_r175_pre_r176_backup/`、`build/board_readback/20261206_r176_postflash_read/`。
 
+## 2026-12-07 R177：今日单次+100µs基准复测
+
+- **断电后/隔夜只读基线**：板仍为R176，整片SHA256=`aedb79925aa556fb917ea25c8932bc36989fe7e6249daa27a69a71586fbd5a26`，core Running、active=0、桥计数未增加。今天4帧raw/filtered稳定约2480 ADC，VDD估值3258–3265mV；昨晚R176停稳约2506 ADC、VDD3104–3112mV。为避免错配，今日候选以2480重锚。
+- **构建/下载**：单次1513→1613µs，保持1500ms；220‰占空上限、±212 ADC保护。BIN 19,244B SHA256=`fd5b52f6eb6b60af4a7c43ce3b8f1e3d683972fadfa2fb512c7e8486c49eef7a`。写前R176整片SHA256如上；2MHz under-reset写后整片SHA256=`d83fc5e881326cf078b6ba0b40d004fd2917d13ea62367cfaf624454c5155654`，应用匹配、尾384B保持、core Running。
+- **结果**：arm基线raw约2481、filtered2480；目标2626。动作峰值filtered位移+175、raw峰+196；停后净raw+173、filtered+172，目标误差−27。正桥2101 tick、反桥9986 tick，active=0、duty=0、未触发位置锁。停后8帧/7.40秒raw2656–2661、filtered2657–2665，VDD3256–3265mV。
+- **判定**：今天单次+100响应为+172 ADC，比R174的+124和R176累计+150都大；当前运行点与VDD估值也不同，且闭环反向计数明显增加，显示位置/负载及回摆会影响停点。它不能与前一日数据直接作同起点等效结论。当前板R177，停稳、active=0、duty=0。下一步用受限反向命令回到约2480 ADC，再从稳定同向起点跑累计100；过程中单独识别反向死区，避免把死区行程计入灵敏度。
+- **证据**：`firmware/evidence/r01_eq100_pair_20261204/r177_direct100_20261207.json`；候选和读回`build/releases/V10.6_R177_DIRECT100_SAFE_20261207/`、`build/board_readback/20261207_r176_pre_r177_backup/`、`build/board_readback/20261207_r177_postflash_read/`。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。

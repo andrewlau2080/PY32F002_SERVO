@@ -1,0 +1,80 @@
+{
+  "version": "R177",
+  "purpose": "single +100us direct step; 212 ADC guard; 1500ms hold",
+  "baseline": {
+    "core": [
+      "State.RUNNING"
+    ],
+    "filtered_adc_min_max": [
+      2480,
+      2480
+    ],
+    "raw_adc_min_max": [
+      2481,
+      2481
+    ],
+    "vdd_mv_min_max": [
+      3260,
+      3271
+    ]
+  },
+  "action": {
+    "active": 0,
+    "anchor_adc": 2481,
+    "target_adc": 2626,
+    "feedback_adc": 2653,
+    "error_adc": -27,
+    "max_filtered_displacement_adc": 175,
+    "signed_filtered_displacement_adc": 172,
+    "max_raw_displacement_adc": 196,
+    "final_raw_displacement_adc": 173,
+    "max_abs_duty_permille": 220,
+    "forward_ticks": 2101,
+    "reverse_ticks": 9986,
+    "live_raw_adc": 2656,
+    "live_filtered_adc": 2657,
+    "live_duty": 0,
+    "vdd_mv": 3265
+  },
+  "postcoast_8_samples": {
+    "duration_s": 7.398,
+    "core": [
+      "State.RUNNING"
+    ],
+    "raw_adc_min_max": [
+      2656,
+      2661
+    ],
+    "filtered_adc_min_max": [
+      2657,
+      2665
+    ],
+    "signed_filtered_displacement_min_max": [
+      172,
+      172
+    ],
+    "signed_raw_displacement_min_max": [
+      173,
+      173
+    ],
+    "max_abs_displacement_adc": 175,
+    "active": [
+      0
+    ],
+    "position_lock": [
+      0
+    ],
+    "vdd_mv_min_max": [
+      3256,
+      3265
+    ],
+    "forward_ticks_start_end": [
+      2101,
+      2101
+    ],
+    "reverse_ticks_start_end": [
+      9986,
+      9986
+    ]
+  }
+}
