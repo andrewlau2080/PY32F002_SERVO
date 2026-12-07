@@ -79,6 +79,13 @@
 - **当前板**：R178安全coast。下一项是从负向刚回程的位置触发+3µs，记录是否仍在反向死区；随后只在确认正向运动后建立新的起点，再测试100µs累计与单次配对。
 - **证据**：`firmware/evidence/r01_eq100_pair_20261204/r178_return_minus120_20261207.json`；构建/写前备份/写后读回`build/releases/V10.6_R178_RETURN_MINUS120_STAIRCASE_20261207/`、`build/board_readback/20261207_r177_pre_r178_backup/`、`build/board_readback/20261207_r178_postflash_read/`。
 
+## 2026-12-07 R179：反向回程后的+3µs未越过死区
+
+- **构建/下载**：显式arm直接+3µs微步，1ms采样、220‰上限、±32 ADC位置保护、1ms反刹。BIN 19,120B SHA256=`0201d27a1ea0a36a9ebb61d2e8f10d05ae764f4beffa0cffc45f362ca1ac6eee`。写前R178整片SHA256=`e8668631836586135b0b987b2fea9625f838fc580383ee4ca09acc5a6cfa5a40`；写后整片SHA256=`ae254a0a63b9857dc6cc085423d50727417fda0f42f3b7b5b1a427c8bf8756ed`，应用匹配、尾384B保持、core Running。
+- **结果**：负向回程后基线raw2476–2478、filtered2477、VDD3256–3262mV。+3µs后fine-exit=2（60ms驱动窗口到期未确认运动），滤波最大变化1 ADC、raw峰2，最终raw/filter各−1；正桥376 tick、反桥0，active=0、duty=0。停后6帧/5.27秒raw2476–2478、filtered恒2477，无位置锁。
+- **判定/下一步**：这轮反转后的首个+3µs被机械死区吸收，不能算灵敏度通过；同时无过冲。下一步以+10µs有限步进清除死区，确认反馈开始持续同向变化后重新锚定，再测死区后的+3µs；不得把清隙移动算入灵敏度。
+- 当前板R179安全coast。证据`firmware/evidence/r01_eq100_pair_20261204/r179_micro3_after_reverse_20261207.json`；候选/读回`build/releases/V10.6_R179_REV_TO_FWD_MICRO3_20261207/`、`build/board_readback/20261207_r178_pre_r179_backup/`、`build/board_readback/20261207_r179_postflash_read/`。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。

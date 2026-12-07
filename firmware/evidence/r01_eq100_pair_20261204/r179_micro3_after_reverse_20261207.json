@@ -1,0 +1,79 @@
+{
+  "version": "R179",
+  "purpose": "+3us after negative-direction return; tests reversal dead zone",
+  "baseline": {
+    "core": [
+      "State.RUNNING"
+    ],
+    "filtered_adc_min_max": [
+      2477,
+      2477
+    ],
+    "raw_adc_min_max": [
+      2476,
+      2478
+    ],
+    "vdd_mv_min_max": [
+      3256,
+      3262
+    ]
+  },
+  "action": {
+    "active": 0,
+    "anchor_adc": 2477,
+    "fine_exit": 2,
+    "fine_pwm_samples": 30,
+    "fine_pwm_longest_ms": 5,
+    "max_filtered_displacement_adc": 1,
+    "signed_filtered_displacement_adc": -1,
+    "max_raw_displacement_adc": 2,
+    "final_raw_displacement_adc": -1,
+    "max_abs_duty_permille": 220,
+    "forward_ticks": 376,
+    "reverse_ticks": 0,
+    "live_raw": 2476,
+    "live_filtered": 2477,
+    "live_duty": 0,
+    "vdd_mv": 3262
+  },
+  "postcoast_6_samples": {
+    "duration_s": 5.269,
+    "core": [
+      "State.RUNNING"
+    ],
+    "raw_adc_min_max": [
+      2476,
+      2478
+    ],
+    "filtered_adc_min_max": [
+      2477,
+      2477
+    ],
+    "signed_filtered_displacement_min_max": [
+      -1,
+      -1
+    ],
+    "signed_raw_displacement_min_max": [
+      -1,
+      -1
+    ],
+    "active": [
+      0
+    ],
+    "position_lock": [
+      0
+    ],
+    "vdd_mv_min_max": [
+      3250,
+      3265
+    ],
+    "forward_ticks_start_end": [
+      376,
+      376
+    ],
+    "reverse_ticks_start_end": [
+      0,
+      0
+    ]
+  }
+}
