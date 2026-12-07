@@ -98,6 +98,10 @@ def main():
                         help='hold a direct command after its 250 ms anchor (100..5000 ms)')
     parser.add_argument('--r01-direct-prehold-ms', type=int, default=250,
                         help='hold the direct-test base pulse before the step (0..5000 ms)')
+    parser.add_argument('--r01-preload-step-us', type=int, default=0,
+                        help='diagnostic-only same-direction preload before a direct microstep (0 disables; 1..20 us)')
+    parser.add_argument('--r01-preload-hold-ms', type=int, default=0,
+                        help='hold preload before the measured microstep (0 disables; 20..200 ms)')
     parser.add_argument('--r01-test-timeout-ms', type=int, default=1000,
                         help='maximum staircase active time (1000..15000 ms)')
     parser.add_argument('--r01-test-reverse-pause-ms', type=int, default=4,
@@ -209,6 +213,20 @@ def main():
         parser.error('--r01-direct-hold-ms must be in 100..5000 ms')
     if not 0 <= args.r01_direct_prehold_ms <= 5000:
         parser.error('--r01-direct-prehold-ms must be in 0..5000 ms')
+    if not 0 <= args.r01_preload_step_us <= 20:
+        parser.error('--r01-preload-step-us must be in 0..20 us')
+    if args.r01_preload_hold_ms != 0 and not 20 <= args.r01_preload_hold_ms <= 200:
+        parser.error('--r01-preload-hold-ms must be 0 or 20..200 ms')
+    if (args.r01_preload_step_us == 0) != (args.r01_preload_hold_ms == 0):
+        parser.error('preload step and hold must both be enabled or both be zero')
+    if args.r01_preload_step_us and not (
+            args.production_loop_r01_test and args.r01_explicit_arm and
+            args.r01_direct_micro_sensitivity and not args.r01_test_staircase and
+            args.r01_test_step_us > 0 and
+            args.r01_absolute_anchor_adc > 0 and args.r01_position_limit_adc <= 32 and
+            args.r01_test_max_duty <= 220 and args.r01_test_timeout_ms <= 6000 and
+            600 <= args.r01_anchor_pulse_us + args.r01_preload_step_us + args.r01_test_step_us <= 2400):
+        parser.error('preload requires a guarded explicitly armed direct microstep with all pulses within 600..2400 us')
     if not 1000 <= args.r01_test_timeout_ms <= 15000:
         parser.error('--r01-test-timeout-ms must be in 1000..15000 ms')
     if args.r01_center_return_test and not args.production_loop_r01_test:
@@ -417,6 +435,8 @@ def main():
                          f'SERVO_R01_TEST_STAIRCASE_HOLD_MS={args.r01_staircase_hold_ms}',
                          f'SERVO_R01_TEST_DIRECT_HOLD_MS={args.r01_direct_hold_ms}',
                          f'SERVO_R01_TEST_DIRECT_PREHOLD_MS={args.r01_direct_prehold_ms}',
+                         f'SERVO_R01_TEST_PRELOAD_STEP_US={args.r01_preload_step_us}',
+                         f'SERVO_R01_TEST_PRELOAD_HOLD_MS={args.r01_preload_hold_ms}',
                          f'SERVO_R01_TEST_TIMEOUT_MS={args.r01_test_timeout_ms}']
         if args.r01_direct_micro_sensitivity:
             flags.append('SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY=1')
@@ -586,6 +606,10 @@ def main():
         raise SystemExit('Requested R01 hard timeout is absent from the compiler command; candidate rejected')
     if args.production_loop_r01_test and f'-DSERVO_R01_TEST_DIRECT_HOLD_MS={args.r01_direct_hold_ms}U' not in build_log:
         raise SystemExit('Requested R01 direct-command limit is absent from the compiler command; candidate rejected')
+    if args.production_loop_r01_test and f'-DSERVO_R01_TEST_PRELOAD_STEP_US={args.r01_preload_step_us}' not in build_log:
+        raise SystemExit('Requested R01 preload step is absent from the compiler command; candidate rejected')
+    if args.production_loop_r01_test and f'-DSERVO_R01_TEST_PRELOAD_HOLD_MS={args.r01_preload_hold_ms}U' not in build_log:
+        raise SystemExit('Requested R01 preload duration is absent from the compiler command; candidate rejected')
     if args.production_loop_r01_test and f'-DSERVO_R01_TEST_DEADBAND_COUNT={args.r01_test_deadband_count}U' not in build_log:
         raise SystemExit('Requested R01 diagnostic deadband is absent from the compiler command; candidate rejected')
     if args.production_loop_r01_test and f'-DSERVO_R01_TEST_CLOSE_BOOST_DUTY={args.r01_test_close_boost_duty}' not in build_log:
@@ -673,6 +697,8 @@ def main():
     report['r01_touch_jog_min_brake_duty'] = args.r01_touch_jog_min_brake_duty if args.r01_touch_jog else None
     report['r01_staircase_prehold_ms'] = args.r01_staircase_prehold_ms
     report['r01_direct_prehold_ms'] = args.r01_direct_prehold_ms
+    report['r01_preload_step_us'] = args.r01_preload_step_us
+    report['r01_preload_hold_ms'] = args.r01_preload_hold_ms
     (out / 'manifest.json').write_text(json.dumps(report, indent=2) + '\n')
     print((out / 'build.log').read_text()[-650:])
     print('Release saved:', out)

@@ -136,6 +136,12 @@
 #ifndef SERVO_R01_TEST_DIRECT_PREHOLD_MS
 #define SERVO_R01_TEST_DIRECT_PREHOLD_MS 250U
 #endif
+#ifndef SERVO_R01_TEST_PRELOAD_STEP_US
+#define SERVO_R01_TEST_PRELOAD_STEP_US 0
+#endif
+#ifndef SERVO_R01_TEST_PRELOAD_HOLD_MS
+#define SERVO_R01_TEST_PRELOAD_HOLD_MS 0U
+#endif
 #ifndef SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT
 #define SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT 0
 #endif
@@ -330,10 +336,15 @@ __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 20U
 #define R01_PROD_MICRO_TRACE_START_OFFSET_MS 0U
 #elif SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
-/* A 3-us direct microstep is shorter than the old 100-ms cadence. Reuse the
- * existing 46-row buffer at 1 ms; shift the window to include brake/coast. */
+/* A direct microstep is shorter than the old 100-ms cadence. Reuse the
+ * existing 46-row buffer at 1 ms; when a same-direction preload is enabled,
+ * start exactly at the transition from preload to measured microstep. */
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 1U
+#if SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U
+#define R01_PROD_MICRO_TRACE_START_OFFSET_MS SERVO_R01_TEST_PRELOAD_HOLD_MS
+#else
 #define R01_PROD_MICRO_TRACE_START_OFFSET_MS 35U
+#endif
 #else
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 100U
 #define R01_PROD_MICRO_TRACE_START_OFFSET_MS 0U
@@ -5987,6 +5998,13 @@ int entry(void)
       {
         test_pulse_us = SERVO_R01_TEST_ANCHOR_PULSE_US;
       }
+      else if (SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U &&
+               elapsed_ms < SERVO_R01_TEST_DIRECT_PREHOLD_MS +
+                            SERVO_R01_TEST_PRELOAD_HOLD_MS)
+      {
+        test_pulse_us = (uint16_t)((int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
+                                   SERVO_R01_TEST_PRELOAD_STEP_US);
+      }
       else
       {
         int16_t step = s_r01_production_step_us;
@@ -5996,16 +6014,20 @@ int entry(void)
           if (index > 3U) index = 3U;
           step = (step < 0) ? -(int16_t)index : (int16_t)index;
         }
-        test_pulse_us = (uint16_t)((int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US + step);
+        test_pulse_us = (uint16_t)((int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
+                                   SERVO_R01_TEST_PRELOAD_STEP_US + step);
       }
 #endif
 #if !SERVO_R01_TEST_STAIRCASE
       if (elapsed_ms >= SERVO_R01_TEST_DIRECT_PREHOLD_MS &&
-          elapsed_ms < SERVO_R01_TEST_DIRECT_PREHOLD_MS + SERVO_R01_TEST_DIRECT_HOLD_MS &&
+          elapsed_ms < SERVO_R01_TEST_DIRECT_PREHOLD_MS +
+                       SERVO_R01_TEST_PRELOAD_HOLD_MS +
+                       SERVO_R01_TEST_DIRECT_HOLD_MS &&
           g_r01_prod_motion_locked == 0U)
       {
         HBridge_SetHardCoastDeadline(s_r01_production_test_start_ms +
                                      SERVO_R01_TEST_DIRECT_PREHOLD_MS +
+                                     SERVO_R01_TEST_PRELOAD_HOLD_MS +
                                      SERVO_R01_TEST_DIRECT_HOLD_MS);
       }
 #endif
@@ -6013,7 +6035,9 @@ int entry(void)
 #if SERVO_R01_TEST_STAIRCASE
           (elapsed_ms >= SERVO_R01_TEST_TIMEOUT_MS))
 #else
-          (elapsed_ms >= SERVO_R01_TEST_DIRECT_PREHOLD_MS + SERVO_R01_TEST_DIRECT_HOLD_MS))
+          (elapsed_ms >= SERVO_R01_TEST_DIRECT_PREHOLD_MS +
+                         SERVO_R01_TEST_PRELOAD_HOLD_MS +
+                         SERVO_R01_TEST_DIRECT_HOLD_MS))
 #endif
       {
         g_r01_production_test_active = 0U;

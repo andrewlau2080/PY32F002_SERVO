@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-07",
+  "purpose": "Separate backlash preload from the measured +3 us step without a reset or coast between phases",
+  "board": "TSSOP20 PY32F002AX5",
+  "runs": [
+    {
+      "version": "R180B",
+      "bin_sha256": "2bbbf7803eb59645b2e3d2e01b24542e1bdcad5091bea8e73e63c468c978b22c",
+      "flash_sha256": "50e8234388c48bf1c7f13350ca20f255d47385792159047a9ea82594988039e9",
+      "baseline_filtered_adc": 2499,
+      "step_us": 10,
+      "hold_ms": 100,
+      "filtered_delta_final_adc": 23,
+      "filtered_delta_peak_adc": 23,
+      "raw_delta_peak_adc": 29,
+      "max_duty_permille": 220,
+      "forward_ticks": 496,
+      "reverse_ticks": 0,
+      "vdd_mv_range": [3250, 3265],
+      "active": 0,
+      "duty_end": 0
+    },
+    {
+      "version": "R181",
+      "bin_sha256": "4b6d22cbf64d07785d642aa7cd339399b847e72101c634876f1941170442c855",
+      "flash_sha256": "c6bb303b5cfbeb71b406e8ec228588cb9b8410316f3f2c0a85da05bb8ff04142",
+      "step_us": 3,
+      "anchor_pulse_us": 1523,
+      "reason_invalid_as_postclearance_test": "R180B finished at 1523 us; this build preheld 1523 us only because that was also its base. Its new step therefore did not actually follow a +10 us preload in the same run.",
+      "filtered_delta_peak_adc": 2,
+      "filtered_delta_final_adc": -1,
+      "raw_delta_peak_adc": 5,
+      "forward_ticks": 378,
+      "reverse_ticks": 0
+    },
+    {
+      "version": "R182",
+      "bin_sha256": "92083e12d4cca6810fa1e21c6e4b64b57734b5d6f13f88539c141ceeb15bc079",
+      "flash_sha256": "bdfc0e5cb66a4d945712d0e9c67c25fb68c0fcc9d1449cd3bd46308a12931b10",
+      "step_us": 3,
+      "anchor_pulse_us": 1533,
+      "reason_invalid_as_postclearance_test": "R180B preload output had coasted before firmware replacement; a new run cannot preserve mechanical preload across reset.",
+      "filtered_delta_peak_adc": 1,
+      "raw_delta_peak_adc": 6,
+      "forward_ticks": 368,
+      "reverse_ticks": 0
+    },
+    {
+      "version": "R183B",
+      "bin_sha256": "9abddcdb43fac39dd4967f4c47968cda58fc3976dc0dfb6846981d053bc798b4",
+      "flash_sha256": "d2fe99e400b45ea9c3a83bae6ed73380874c3667280783ca1d385b83c32acedc",
+      "sequence": ["1533 us base", "+10 us preload for 100 ms", "+3 us for 100 ms, no coast at phase change"],
+      "arm_baseline_filtered_adc": 2521,
+      "total_filtered_delta_adc": 22,
+      "total_raw_delta_adc": 23,
+      "total_raw_peak_delta_adc": 27,
+      "forward_ticks": 671,
+      "reverse_ticks": 0,
+      "duty_max_permille": 220,
+      "vdd_mv_range": [3250, 3276],
+      "settled_active": 0,
+      "settled_duty": 0,
+      "interpretation": "One composite run produced a net +22 ADC filtered shift, but its diagnostic trace began 35 ms into the +3 us phase and did not isolate the transition."
+    },
+    {
+      "version": "R184",
+      "bin_sha256": "b08d80d12aa8db555133e25811e0bec9e3bccb2521b11c72b336fb9425dbe46c",
+      "flash_sha256": "e0f86b0fe94d13ea0bf4959f5f0aac76e9486cd3147dd754476e7b4261992b3a",
+      "sequence": ["1546 us base", "+10 us preload for 100 ms", "+3 us for 100 ms, no coast at phase change"],
+      "arm_baseline_filtered_adc": 2545,
+      "settled_filtered_adc": 2557,
+      "settled_delta_adc": 12,
+      "filtered_peak_delta_from_arm_adc": 22,
+      "micro_trace": {
+        "start_of_plus3_filtered_adc": 2556,
+        "plus3_filtered_peak_adc": 2558,
+        "end_of_recorded_plus3_filtered_adc": 2557,
+        "raw_start_adc": 2552,
+        "raw_peak_adc": 2563,
+        "raw_spike_not_used_as_position": true,
+        "forward_ticks": 549,
+        "reverse_ticks": 96,
+        "max_duty_permille": 220,
+        "vdd_mv_range": [3260, 3262]
+      },
+      "interpretation": "The isolated +3 us phase showed a +2 ADC filtered transient and retained +1 ADC by the end of its trace, while the controller applied reverse braking. This is a positive single-run sensitivity observation, not a repeatability pass."
+    }
+  ],
+  "latest_board_state": {
+    "version": "R184",
+    "core": "RUNNING",
+    "active": 0,
+    "duty": 0,
+    "feedback_adc_approx": 2557,
+    "position_limit_adc": 32,
+    "hbridge_pad_mismatch_ticks": 0
+  },
+  "conclusion": "R01 remains unpassed. The same-run preload method finally isolates the +3 us phase; repeat under the same sign and confirm stable endpoint response. Then repeat the matched-start single/cumulative 100 us equivalence check."
+}
