@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-07",
+  "requirement": "R01 reduce 100us move endpoint overshoot",
+  "runs": [
+    {
+      "run": "R196",
+      "bin_bytes": 19248,
+      "bin_sha256": "10f345e6d2477626495bfa5091af26566687ccf64d9123f5ff954654ff050003",
+      "board_sha256": "ce4cd90cc2e079904b6dcdd5aa82ad0f46100ed304006316b839b16bc8cf0660",
+      "step_us": 100,
+      "duty_cap_permille": 180,
+      "close_boost_override_permille": 0,
+      "start_filtered_adc": 2833,
+      "settled_filtered_adc_range": [2984, 2986],
+      "target_adc_approx": 2977,
+      "settled_error_adc_approx": [7, 9],
+      "peak_filtered_displacement_adc": 166,
+      "bridge_forward_ticks": 2592,
+      "bridge_reverse_ticks": 2645,
+      "vdd_mv_range": [3211, 3222],
+      "trace": [
+        {"time_ms": 0, "filtered_adc": 2834, "duty": 0},
+        {"time_ms": 100, "filtered_adc": 2853, "duty": 180},
+        {"time_ms": 200, "filtered_adc": 2900, "duty": 180},
+        {"time_ms": 300, "filtered_adc": 2965, "duty": 69},
+        {"time_ms": 400, "filtered_adc": 2996, "duty": -180},
+        {"time_ms": 500, "filtered_adc": 2988, "duty": -68},
+        {"time_ms": 600, "filtered_adc": 2985, "duty": 0}
+      ]
+    },
+    {
+      "run": "R197",
+      "bin_bytes": 19384,
+      "bin_sha256": "5e766ea3df8e219177dac09871df182618aa85889125710d566e54fde30bba66",
+      "board_sha256": "b9e1ef53dbaa2508fb00fb4bae67e4f7e605defce8302d77b22e08e65fdc8896",
+      "step_us": 100,
+      "duty_cap_permille": 180,
+      "close_boost_override_permille": 80,
+      "start_filtered_adc": 2986,
+      "settled_filtered_adc_range": [3146, 3147],
+      "target_adc": 3131,
+      "settled_error_adc": [15, 16],
+      "peak_filtered_displacement_adc": 163,
+      "bridge_forward_ticks": 2487,
+      "bridge_reverse_ticks": 2793,
+      "vdd_mv_range": [3209, 3222],
+      "trace": [
+        {"time_ms": 0, "filtered_adc": 2985, "duty": 80},
+        {"time_ms": 100, "filtered_adc": 2995, "duty": 180},
+        {"time_ms": 200, "filtered_adc": 3047, "duty": 180},
+        {"time_ms": 300, "filtered_adc": 3121, "duty": 0},
+        {"time_ms": 400, "filtered_adc": 3147, "duty": 0},
+        {"time_ms": 500, "filtered_adc": 3148, "duty": -80},
+        {"time_ms": 600, "filtered_adc": 3147, "duty": 0}
+      ]
+    }
+  ],
+  "conclusion": "Lowering the global cap from 220 to 180 permille did not remove 100us endpoint overshoot. An 80-permille near-target pulse cap reduced continued positive drive but the mechanism coasted past the target, increasing settled error. Use a guarded active-brake-before-target experiment based on measured velocity; R01 remains NOT PASSED.",
+  "current_board": {
+    "revision": "R197",
+    "full_flash_sha256": "b9e1ef53dbaa2508fb00fb4bae67e4f7e605defce8302d77b22e08e65fdc8896",
+    "core": "RUNNING",
+    "active": 0,
+    "duty": 0,
+    "filtered_adc": 3146
+  }
+}
