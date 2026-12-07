@@ -1,0 +1,98 @@
+{
+  "version": "R180",
+  "purpose": "+10us direction clearance after reverse return; 800ms hold revealed feedback movement and reverse correction",
+  "baseline": {
+    "core": [
+      "State.RUNNING"
+    ],
+    "filtered_adc_min_max": [
+      2477,
+      2477
+    ],
+    "raw_adc_min_max": [
+      2476,
+      2477
+    ],
+    "vdd_mv_min_max": [
+      3265,
+      3265
+    ]
+  },
+  "action": {
+    "active": 0,
+    "anchor_adc": 2477,
+    "input_us_at_last_sample": 1523,
+    "target_adc": 2492,
+    "feedback_adc": 2499,
+    "error_adc": -7,
+    "filtered_delta_final": 22,
+    "filtered_delta_peak": 25,
+    "raw_delta_final": 22,
+    "raw_delta_peak": 27,
+    "max_duty_permille": 220,
+    "forward_ticks": 628,
+    "reverse_ticks": 433,
+    "current_raw": 2500,
+    "current_filtered": 2500,
+    "current_duty": 0,
+    "vdd_mv": 3265
+  },
+  "trace_rows": [
+    {
+      "elapsed_ms_low8": 0,
+      "raw_adc": 2476,
+      "filtered_adc": 2477,
+      "signed_duty": 0,
+      "vdd_mv": 3262
+    },
+    {
+      "elapsed_ms_low8": 100,
+      "raw_adc": 2497,
+      "filtered_adc": 2497,
+      "signed_duty": 0,
+      "vdd_mv": 3265
+    },
+    {
+      "elapsed_ms_low8": 200,
+      "raw_adc": 2500,
+      "filtered_adc": 2500,
+      "signed_duty": 0,
+      "vdd_mv": 3262
+    },
+    {
+      "elapsed_ms_low8": 44,
+      "raw_adc": 2501,
+      "filtered_adc": 2501,
+      "signed_duty": -66,
+      "vdd_mv": 3262
+    },
+    {
+      "elapsed_ms_low8": 144,
+      "raw_adc": 2500,
+      "filtered_adc": 2499,
+      "signed_duty": 0,
+      "vdd_mv": 3265
+    },
+    {
+      "elapsed_ms_low8": 244,
+      "raw_adc": 2499,
+      "filtered_adc": 2499,
+      "signed_duty": 0,
+      "vdd_mv": 3265
+    },
+    {
+      "elapsed_ms_low8": 88,
+      "raw_adc": 2500,
+      "filtered_adc": 2499,
+      "signed_duty": 0,
+      "vdd_mv": 3262
+    },
+    {
+      "elapsed_ms_low8": 188,
+      "raw_adc": 2499,
+      "filtered_adc": 2499,
+      "signed_duty": 0,
+      "vdd_mv": 3262
+    }
+  ]
+}

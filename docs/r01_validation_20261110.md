@@ -86,6 +86,13 @@
 - **判定/下一步**：这轮反转后的首个+3µs被机械死区吸收，不能算灵敏度通过；同时无过冲。下一步以+10µs有限步进清除死区，确认反馈开始持续同向变化后重新锚定，再测死区后的+3µs；不得把清隙移动算入灵敏度。
 - 当前板R179安全coast。证据`firmware/evidence/r01_eq100_pair_20261204/r179_micro3_after_reverse_20261207.json`；候选/读回`build/releases/V10.6_R179_REV_TO_FWD_MICRO3_20261207/`、`build/board_readback/20261207_r178_pre_r179_backup/`、`build/board_readback/20261207_r179_postflash_read/`。
 
+## 2026-12-07 R180：+10µs清隙动作确认反馈方向
+
+- **构建/下载**：显式arm +10µs，最大占空220‰、位置保护±32 ADC、1.5秒截止。BIN 19,164B SHA256=`93ac1f022c469d84d7f078d579300c8d0bddf8a51ead3f2c33dbbbf65e00e6d1`。写前R179整片SHA256=`ae254a0a63b9857dc6cc085423d50727417fda0f42f3b7b5b1a427c8bf8756ed`；写后整片SHA256=`639a4acf8f0106c092b9b641f8bfead75bfefa6dfea3a0d9b8192e0e33f6c6bf`，应用逐字节匹配、尾384B保持、core Running。
+- **结果**：锚点2477，反馈滤波最大偏移+25、最终+22 ADC，raw峰值+27/最终+22；正桥628 tick、反桥433 tick，峰值占空220‰。轨迹显示约200ms时已到+23 ADC，随后闭环短暂反向修正，最终停在约+22 ADC，active=0、duty=0、VDD约3262–3265mV。该轮证明+10µs能越过换向死区并产生正向反馈，但反向修正改变了齿轮受力方向，不能直接拿来作为紧接+3µs灵敏度测试的清隙动作。
+- **下一项**：将清隙动作保持缩至100ms，在同样±32 ADC/220‰保护内让正向齿面保持加载；然后新建锚点，立即测试+3µs，并以停稳raw/filtered变化判定，不把+10µs清隙行程计入灵敏度。
+- **证据/板况**：`firmware/evidence/r01_eq100_pair_20261204/r180_plus10_clearance_20261207.json`；写前备份及写后读回在`build/board_readback/20261207_r179_pre_r180_backup/`、`build/board_readback/20261207_r180_postflash_read/`。当前R180安全coast，raw/filtered约2500，active=0、duty=0。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。
