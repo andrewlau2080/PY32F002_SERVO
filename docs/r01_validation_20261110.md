@@ -71,6 +71,14 @@
 - **判定**：今天单次+100响应为+172 ADC，比R174的+124和R176累计+150都大；当前运行点与VDD估值也不同，且闭环反向计数明显增加，显示位置/负载及回摆会影响停点。它不能与前一日数据直接作同起点等效结论。当前板R177，停稳、active=0、duty=0。下一步用受限反向命令回到约2480 ADC，再从稳定同向起点跑累计100；过程中单独识别反向死区，避免把死区行程计入灵敏度。
 - **证据**：`firmware/evidence/r01_eq100_pair_20261204/r177_direct100_20261207.json`；候选和读回`build/releases/V10.6_R177_DIRECT100_SAFE_20261207/`、`build/board_readback/20261207_r176_pre_r177_backup/`、`build/board_readback/20261207_r177_postflash_read/`。
 
+## 2026-12-07 R178：从R177位置受限回程−120µs
+
+- **构建器安全门调整**：R177终点约2657 ADC，直接负步进不被构建CLI允许；为回到2480附近，扩展`tools/build_v10_ubuntu.py`的显式arm累计阶梯白名单至1–120µs，同时要求最终PWM脉宽仍为600–2400µs、绝对ADC锚点有效、位置窗≤212 ADC、硬超时≤6秒。`py_compile`通过；本候选Ubuntu构建通过。运行中仍显式arm，未放宽占空上限220‰。
+- **下载**：R178累计−1µs×120、每20ms一级，1513→1393µs；最大占空220‰、绝对中心2657、位置窗±212 ADC、端点保持1500ms。BIN 18,600B SHA256=`d821454e228615759245210736d083e39bf72587681f53dc9a3c1842d503c8d4`；写前R177整片SHA256=`d83fc5e881326cf078b6ba0b40d004fd2917d13ea62367cfaf624454c5155654`，写后整片SHA256=`e8668631836586135b0b987b2fea9625f838fc580383ee4ca09acc5a6cfa5a40`，应用匹配、尾384B保持、core Running。
+- **结果**：基线filtered约2654、raw2653–2657、VDD3260–3262mV。stage120/result6，终点确认3次；目标2481、反馈2475、误差+6，滤波净位移−179 ADC，raw净−180、峰值183。正桥14 tick、反桥10721 tick，无锁止。停后6帧/5秒raw2476–2478、filtered2476–2477、VDD3256–3265mV，active=0、duty=0。回程停在R177单次测试起点2480约3 ADC以内，当前位置适合作为方向切换后死区测试起点。
+- **当前板**：R178安全coast。下一项是从负向刚回程的位置触发+3µs，记录是否仍在反向死区；随后只在确认正向运动后建立新的起点，再测试100µs累计与单次配对。
+- **证据**：`firmware/evidence/r01_eq100_pair_20261204/r178_return_minus120_20261207.json`；构建/写前备份/写后读回`build/releases/V10.6_R178_RETURN_MINUS120_STAIRCASE_20261207/`、`build/board_readback/20261207_r177_pre_r178_backup/`、`build/board_readback/20261207_r178_postflash_read/`。
+
 ## 2026-12-05 R96直接−100µs中间占空档实测
 
 - **下载与复核**：R96在R95基础上只把诊断最大占空从150‰提高到180‰；−100µs目标、110‰×3ms反刹、5,000ms保持、6,000ms总截止、212-count保护、绝对锚点2405±212 ADC及100ms轨迹不变。2MHz under-reset下载后整片SHA256=`2f1e10391f52d2233c2575c88e355a99d21fa2ba728e3cfd7ff86c52cbe29b2f`；19,264B应用逐字节匹配BIN `b9b28d9d558b28e8cbf3c57d57c34e9f15cfdeb1c68c2187d04a61d4a8168f25`，尾384B保持，SP=`0x20000c00`、PC=`0x08004805`、core Running。

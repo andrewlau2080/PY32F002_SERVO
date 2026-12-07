@@ -287,15 +287,21 @@ def main():
                                          args.r01_test_staircase and
                                          args.r01_staircase_hold_endpoint and
                                          args.r01_staircase_stop_on_motion)
+    staircase_direction = (1 if args.r01_staircase_direction == 'increasing' else
+                           -1 if args.r01_staircase_direction == 'decreasing' else
+                           (-1 if args.r01_anchor_pulse_us > 1500 else 1))
+    staircase_endpoint_pulse_us = (args.r01_anchor_pulse_us +
+                                   staircase_direction * args.r01_staircase_range_us)
     explicit_absolute_guarded_staircase = (args.r01_explicit_arm and
                                            args.production_loop_r01_test and
                                            args.r01_test_staircase and
                                            args.r01_staircase_hold_endpoint and
-                                           args.r01_staircase_range_us == 100 and
+                                           1 <= args.r01_staircase_range_us <= 120 and
                                            args.r01_test_step_us == 1 and
                                            args.r01_absolute_anchor_adc > 0 and
                                            args.r01_position_limit_adc <= 212 and
-                                           args.r01_test_timeout_ms <= 6000)
+                                           args.r01_test_timeout_ms <= 6000 and
+                                           600 <= staircase_endpoint_pulse_us <= 2400)
     explicit_guarded_micro_boost = (args.r01_explicit_arm and
                                     args.production_loop_r01_test and
                                     args.r01_test_staircase and
