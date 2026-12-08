@@ -109,8 +109,13 @@ options = {"frequency": 1000000, "connect_mode": "attach", "pack": cfg["pack"],
            "resume_on_disconnect": False, "cache.enable_memory": False,
            "cache.enable_register": False, "cmsis_dap.prefer_v1": True,
            "cmsis_dap.limit_packets": True, "cmsis_dap.deferred_transfers": False}
-session = ConnectHelper.session_with_chosen_probe(unique_id=cfg["uid"],
-    target_override="py32f002ax5", blocking=False, auto_open=False, options=options)
+session = None
+for _attempt in range(10):
+    session = ConnectHelper.session_with_chosen_probe(unique_id=cfg["uid"],
+        target_override="py32f002ax5", blocking=False, auto_open=False, options=options)
+    if session is not None:
+        break
+    time.sleep(0.25)
 if session is None:
     raise SystemExit("DAPLink not found")
 session.open()
@@ -177,10 +182,13 @@ try:
                 raise SystemExit("Selected ELF lacks the guarded cumulative-step selector")
             if ramp_addr is not None:
                 target.write8(ramp_addr, int(cfg["r01_ramp"]))
+        arm_tick_addr = cfg["symbols"].get("uwTick", [None])[0]
+        arm_tick = target.read32(arm_tick_addr) if arm_tick_addr is not None else None
         target.write32(arm_addr, 0x52303141)
         print(json.dumps({"event": "R01_ARM_SENT", "active_before": active_now,
                           "arm_before": arm_state, "pulse_us": target.read16(
-                              cfg["symbols"]["g_r01_production_test_pulse_us"][0])}), flush=True)
+                              cfg["symbols"]["g_r01_production_test_pulse_us"][0]),
+                          "arm_uwTick": arm_tick}), flush=True)
         if cfg["watch_r01_ms"]:
             # Read by ELF symbol address. LTO/linker layout can move globals,
             # so offsets from uwTick are not a stable ABI across candidates.
@@ -206,9 +214,12 @@ try:
                 sweep_stage = target.read8(sweep_stage_addr)
                 sweep_result = target.read8(sweep_result_addr)
                 status_row = decode_servo_status(status, command_us, read_symbol("s_duty"))
+                watch_tick = read_symbol("uwTick")
                 print(json.dumps({
                     "event": "R01_FAST_WATCH", "monotonic_s": time.monotonic(),
-                    "uwTick": read_symbol("uwTick"),
+                    "uwTick": watch_tick,
+                    "elapsed_from_arm_ms": ((watch_tick - arm_tick) & 0xFFFFFFFF)
+                        if arm_tick is not None and watch_tick is not None else None,
                     "duty": read_symbol("s_duty"),
                     "raw": read_symbol("s_last_raw"),
                     "servo_status": status_row,
@@ -372,10 +383,15 @@ try:
                     capacity = len(data) // 10
                     count = min(capacity,
                                 target.read8(cfg["symbols"]["g_r01_prod_micro_trace_count"][0]))
-                    out["symbols"][name] = [
+                    rows = [
                         [int.from_bytes(data[i+j:i+j+2], "little", signed=(j == 6))
                          for j in range(0, 10, 2)]
-                        for i in range(0, count * 10, 10)]
+                        for i in range(0, len(data), 10)]
+                    out["symbols"][name] = rows[:count]
+                    # Include the backing rows even when the live count is
+                    # zero. This distinguishes a counter-reset/visibility
+                    # problem from a trace writer that never stored samples.
+                    out["symbols"]["g_r01_prod_micro_trace_storage"] = rows
                 elif name == "g_r01_touch_jog_trace":
                     count = min(46, int.from_bytes(target.read_memory_block8(
                         cfg["symbols"]["g_r01_touch_jog_trace_count"][0], 1)[0:1], "little"))
@@ -403,39 +419,38 @@ try:
         # ADC subsamples are written under an odd/even sequence lock. Read
         # the contiguous diagnostic block and retry if the MCU started a new
         # batch, so SWD cannot combine values from adjacent conversions.
-        diag_layout = (
-            ("g_adc_diag_seq", 0, 4),
-            ("g_adc_diag_vdd_mv", 4, 2),
-            ("g_adc_diag_sample0", 6, 2),
-            ("g_adc_diag_time0_q4", 8, 4),
-            ("g_adc_diag_sample1", 12, 2),
-            ("g_adc_diag_sample2", 14, 2),
-            ("g_adc_diag_sample3", 16, 2),
-            ("g_adc_diag_time3_q4", 20, 4),
-            ("g_adc_diag_batch_count", 24, 2),
-            ("g_adc_diag_vdd_sample_us_q4", 28, 4),
+        diag_names = (
+            ("g_adc_diag_seq", 4), ("g_adc_diag_vdd_mv", 2),
+            ("g_adc_diag_sample0", 2), ("g_adc_diag_sample1", 2),
+            ("g_adc_diag_sample2", 2), ("g_adc_diag_sample3", 2),
+            ("g_adc_diag_sample4", 2), ("g_adc_diag_sample5", 2),
+            ("g_adc_diag_sample6", 2), ("g_adc_diag_sample7", 2),
+            ("g_adc_diag_time0_q4", 4), ("g_adc_diag_time3_q4", 4),
+            ("g_adc_diag_batch_count", 2), ("g_adc_diag_vdd_sample_us_q4", 4),
         )
+        diag_required = ("g_adc_diag_seq", "g_adc_diag_vdd_mv",
+                         "g_adc_diag_sample0", "g_adc_diag_sample1",
+                         "g_adc_diag_sample2", "g_adc_diag_sample3",
+                         "g_adc_diag_time0_q4", "g_adc_diag_time3_q4",
+                         "g_adc_diag_batch_count", "g_adc_diag_vdd_sample_us_q4")
+        diag_present = [(key, size) for key, size in diag_names
+                        if cfg["symbols"].get(key, [None])[0] is not None]
         if all(cfg["symbols"].get(key, [None])[0] is not None
-               for key, _, _ in diag_layout):
-            base = cfg["symbols"]["g_adc_diag_seq"][0]
-            contiguous = all(cfg["symbols"][key][0] == base + offset
-                             for key, offset, _ in diag_layout)
+               for key in diag_required):
+            base = min(cfg["symbols"][key][0] for key, _ in diag_present)
+            end = max(cfg["symbols"][key][0] + size for key, size in diag_present)
+            seq_addr = cfg["symbols"]["g_adc_diag_seq"][0]
             consistent = False
             for attempt in range(8):
-                before = target.read32(base)
+                before = target.read32(seq_addr)
                 if before & 1:
                     continue
-                if contiguous:
-                    block = bytes(target.read_memory_block8(base, 32))
-                    values = {key: int.from_bytes(block[offset:offset + size], "little")
-                              for key, offset, size in diag_layout}
-                else:
-                    values = {}
-                    for key, _, size in diag_layout:
-                        address = cfg["symbols"][key][0]
-                        values[key] = int.from_bytes(
-                            target.read_memory_block8(address, size), "little")
-                after = target.read32(base)
+                block = bytes(target.read_memory_block8(base, end - base))
+                values = {}
+                for key, size in diag_present:
+                    offset = cfg["symbols"][key][0] - base
+                    values[key] = int.from_bytes(block[offset:offset + size], "little")
+                after = target.read32(seq_addr)
                 if before == after and after == values["g_adc_diag_seq"] and not (after & 1):
                     out["symbols"].update(values)
                     consistent = True
@@ -612,6 +627,10 @@ def main():
         ("g_adc_diag_sample1", 2, False),
         ("g_adc_diag_sample2", 2, False),
         ("g_adc_diag_sample3", 2, False),
+        ("g_adc_diag_sample4", 2, False),
+        ("g_adc_diag_sample5", 2, False),
+        ("g_adc_diag_sample6", 2, False),
+        ("g_adc_diag_sample7", 2, False),
         ("g_adc_diag_vdd_mv", 2, False),
         ("g_adc_diag_time0_q4", 4, False),
         ("g_adc_diag_time3_q4", 4, False),

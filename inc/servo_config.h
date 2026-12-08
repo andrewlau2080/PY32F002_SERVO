@@ -23,7 +23,9 @@
 #ifndef SERVO_ADC_FILTER_SHIFT
 #define SERVO_ADC_FILTER_SHIFT          3U
 #endif
+#ifndef SERVO_ADC_SAMPLE_COUNT
 #define SERVO_ADC_SAMPLE_COUNT          4U
+#endif
 
 #define SERVO_CONTROL_PERIOD_MS         1U
 #define SERVO_CONTROL_KP_NUM            3

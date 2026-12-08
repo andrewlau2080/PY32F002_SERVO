@@ -16,6 +16,29 @@
 #ifndef SERVO_ADC_LONG_SAMPLE_DIAGNOSTIC
 #define SERVO_ADC_LONG_SAMPLE_DIAGNOSTIC 0
 #endif
+#ifndef SERVO_R01_PRODUCTION_LOOP_TEST
+#define SERVO_R01_PRODUCTION_LOOP_TEST 0
+#endif
+#ifndef SERVO_R01_EXPLICIT_ARM
+#define SERVO_R01_EXPLICIT_ARM 0
+#endif
+#ifndef SERVO_R01_TEST_ADC_JUMP_LIMIT_COUNT
+#define SERVO_R01_TEST_ADC_JUMP_LIMIT_COUNT 0U
+#endif
+#ifndef SERVO_ADC_SAMPLE_COUNT
+#define SERVO_ADC_SAMPLE_COUNT 4U
+#endif
+#if (SERVO_ADC_SAMPLE_COUNT != 4U) && (SERVO_ADC_SAMPLE_COUNT != 8U)
+#error Diagnostic ADC sample count must be 4 or 8
+#endif
+#if (SERVO_ADC_SAMPLE_COUNT == 8U) && \
+    (!SERVO_R01_PRODUCTION_LOOP_TEST || !SERVO_R01_EXPLICIT_ARM || \
+     !SERVO_ADC_SUBSAMPLE_DIAGNOSTIC || !SERVO_ADC_VDD_EACH_DIAG_BATCH)
+#error Eight-sample ADC mode is restricted to explicitly armed paired R01 diagnostics
+#endif
+#if SERVO_R01_TEST_ADC_JUMP_LIMIT_COUNT > 16U
+#error R01 diagnostic ADC jump clamp must not exceed 16 counts
+#endif
 
 static ADC_HandleTypeDef s_adc;
 static uint16_t s_last_raw;
@@ -39,6 +62,10 @@ volatile uint16_t g_adc_diag_sample0;
 volatile uint16_t g_adc_diag_sample1;
 volatile uint16_t g_adc_diag_sample2;
 volatile uint16_t g_adc_diag_sample3;
+volatile uint16_t g_adc_diag_sample4;
+volatile uint16_t g_adc_diag_sample5;
+volatile uint16_t g_adc_diag_sample6;
+volatile uint16_t g_adc_diag_sample7;
 volatile uint16_t g_adc_diag_vdd_mv;
 volatile uint32_t g_adc_diag_time0_q4;
 volatile uint32_t g_adc_diag_time3_q4;
@@ -201,8 +228,15 @@ uint16_t ADC_Feedback_ReadRaw(void)
   const ServoParams *params = Servo_Params_Get();
   uint32_t sum = 0U;
   uint16_t sample_count = params->adc_sample_count;
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM
+  /* The guarded ADC experiment must use its recorded build-time count even
+   * when a valid saved parameter page carries the production default. */
+  sample_count = SERVO_ADC_SAMPLE_COUNT;
+#endif
   uint16_t min_sample = 0xFFFFU;
+  uint16_t second_min_sample = 0xFFFFU;
   uint16_t max_sample = 0U;
+  uint16_t second_max_sample = 0U;
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
   uint8_t diag_capture_batch = 1U;
   uint32_t diag_vdd_sample_us_q4 = 0U;
@@ -211,7 +245,7 @@ uint16_t ADC_Feedback_ReadRaw(void)
   /* LCDM uses this API directly. Sample VREFINT here too, so motor-load VDD
    * changes are observed even when the generic filtered path is not running. */
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && SERVO_ADC_VDD_EACH_DIAG_BATCH
-  if (sample_count == 4U)
+  if ((sample_count >= 4U) && (sample_count <= 8U))
   {
     /* Diagnostic only: refresh VDD immediately before its paired position batch. */
     update_vdd_sample();
@@ -239,7 +273,7 @@ uint16_t ADC_Feedback_ReadRaw(void)
    * 对电位器反馈的影响。采样次数仍由参数区决定，便于现场继续调试。
    */
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
-  if (sample_count == 4U)
+  if ((sample_count >= 4U) && (sample_count <= 8U))
   {
     if (g_adc_diag_snapshot_request != 0U)
     {
@@ -261,7 +295,7 @@ uint16_t ADC_Feedback_ReadRaw(void)
   {
     uint16_t sample = read_selected_channel_once();
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
-    if ((sample_count == 4U) && (diag_capture_batch != 0U))
+    if ((sample_count >= 4U) && (sample_count <= 8U) && (diag_capture_batch != 0U))
     {
       uint32_t sample_time_q4 = Board_MicrosQ4();
       switch (i)
@@ -270,27 +304,42 @@ uint16_t ADC_Feedback_ReadRaw(void)
         case 1U: g_adc_diag_sample1 = sample; break;
         case 2U: g_adc_diag_sample2 = sample; break;
         case 3U: g_adc_diag_sample3 = sample; g_adc_diag_time3_q4 = sample_time_q4; break;
+        case 4U: g_adc_diag_sample4 = sample; break;
+        case 5U: g_adc_diag_sample5 = sample; break;
+        case 6U: g_adc_diag_sample6 = sample; break;
+        case 7U: g_adc_diag_sample7 = sample; break;
         default: break;
       }
-      if (i == 3U)
+      if (i == (uint32_t)(sample_count - 1U))
       {
+        g_adc_diag_time3_q4 = sample_time_q4;
         g_adc_diag_batch_count++;
       }
     }
 #endif
     if (sample < min_sample)
     {
+      second_min_sample = min_sample;
       min_sample = sample;
+    }
+    else if (sample < second_min_sample)
+    {
+      second_min_sample = sample;
     }
     if (sample > max_sample)
     {
+      second_max_sample = max_sample;
       max_sample = sample;
+    }
+    else if (sample > second_max_sample)
+    {
+      second_max_sample = sample;
     }
     sum += sample;
   }
 
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
-  if ((sample_count == 4U) && (diag_capture_batch != 0U))
+  if ((sample_count >= 4U) && (sample_count <= 8U) && (diag_capture_batch != 0U))
   {
     g_adc_diag_seq++;
     g_adc_diag_vdd_sample_us_q4 = diag_vdd_sample_us_q4;
@@ -304,7 +353,16 @@ uint16_t ADC_Feedback_ReadRaw(void)
   {
     sum -= min_sample;
     sum -= max_sample;
-    sample_count = (uint16_t)(sample_count - 2U);
+    if (sample_count >= 8U)
+    {
+      sum -= second_min_sample;
+      sum -= second_max_sample;
+      sample_count = (uint16_t)(sample_count - 4U);
+    }
+    else
+    {
+      sample_count = (uint16_t)(sample_count - 2U);
+    }
   }
 
   s_last_raw = (uint16_t)(sum / sample_count);
@@ -326,6 +384,14 @@ uint16_t ADC_Feedback_UpdateFiltered(void)
   const ServoParams *params = Servo_Params_Get();
   uint16_t raw = ADC_Feedback_ReadRaw();
   uint16_t jump_limit = params->adc_jump_limit_count;
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM
+  /* Bench-only protection against the isolated motor-correlated PA4 spike
+   * observed in R237. Normal product builds continue to use stored params. */
+  if (SERVO_R01_TEST_ADC_JUMP_LIMIT_COUNT > 0U)
+  {
+    jump_limit = SERVO_R01_TEST_ADC_JUMP_LIMIT_COUNT;
+  }
+#endif
   uint16_t filter_shift = params->adc_filter_shift;
   uint32_t now_ms = HAL_GetTick();
   update_vdd_if_due(now_ms);

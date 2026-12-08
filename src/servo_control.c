@@ -19,6 +19,15 @@
 #ifndef SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS
 #define SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS 0
 #endif
+#ifndef SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+#define SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY 0
+#endif
+#ifndef SERVO_R01_TEST_PRELOAD_STEP_US
+#define SERVO_R01_TEST_PRELOAD_STEP_US 0
+#endif
+#ifndef SERVO_R01_TEST_PRELOAD_HOLD_MS
+#define SERVO_R01_TEST_PRELOAD_HOLD_MS 0U
+#endif
 #ifndef SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS
 #define SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS 0U
 #endif
@@ -37,14 +46,61 @@
 #ifndef SERVO_R01_TEST_CLOSE_BOOST_DUTY
 #define SERVO_R01_TEST_CLOSE_BOOST_DUTY 0U
 #endif
+#ifndef SERVO_R01_TEST_MICRO_KICK_MS
+#define SERVO_R01_TEST_MICRO_KICK_MS 0U
+#endif
+#ifndef SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS
+#define SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS 60U
+#endif
+#ifndef SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC
+#define SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC 3U
+#endif
+#if SERVO_R01_TEST_MICRO_KICK_MS > 10U
+#error R01 diagnostic micro kick must not exceed 10 ms
+#endif
+#if SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS < 60U || SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS > 250U
+#error R01 direct microstep test window must be 60..250 ms
+#endif
+#if SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC > 16U
+#error R01 diagnostic micro prebrake lead must not exceed 16 ADC counts
+#endif
+#ifndef SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC
+#define SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC 0U
+#endif
+#ifndef SERVO_R01_TEST_ACTIVE_BRAKE_DUTY
+#define SERVO_R01_TEST_ACTIVE_BRAKE_DUTY 0U
+#endif
 #if SERVO_R01_TEST_COUNTERDRIVE_DUTY > 220U
 #error R01 diagnostic counterdrive duty must not exceed 220 permille
 #endif
 #if SERVO_R01_TEST_DEADBAND_COUNT > 8U
 #error R01 diagnostic deadband override must not exceed 8 ADC counts
 #endif
-#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 240U
-#error R01 diagnostic close boost must not exceed 240 permille
+#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 260U
+#error R01 diagnostic close boost must not exceed 260 permille
+#endif
+#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 240U && \
+    !(SERVO_R01_EXPLICIT_ARM && SERVO_R01_PRODUCTION_LOOP_TEST && \
+      SERVO_R01_TEST_STAIRCASE && SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT && \
+      SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION && \
+      SERVO_R01_TEST_STAIRCASE_RANGE_US <= 20U && \
+      SERVO_R01_TEST_POSITION_LIMIT_ADC <= 24U && \
+      SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 0U && \
+      SERVO_R01_TEST_TIMEOUT_MS <= 6000U) && \
+    !(SERVO_R01_EXPLICIT_ARM && SERVO_R01_PRODUCTION_LOOP_TEST && \
+      SERVO_R01_TEST_STAIRCASE && SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT && \
+      !SERVO_R01_TEST_STAIRCASE_STOP_ON_MOTION && \
+      SERVO_R01_TEST_STAIRCASE_RANGE_US <= 120U && \
+      SERVO_R01_TEST_POSITION_LIMIT_ADC <= 212U && \
+      SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 0U && \
+      SERVO_R01_TEST_TIMEOUT_MS <= 6000U)
+#error R01 close boost above 240 permille requires guarded clearance or absolute-anchor course staircase
+#endif
+#if SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC > 64U
+#error R01 diagnostic active-brake lead must not exceed 64 ADC counts
+#endif
+#if SERVO_R01_TEST_ACTIVE_BRAKE_DUTY > 220U
+#error R01 diagnostic active-brake duty must not exceed 220 permille
 #endif
 #ifndef SERVO_R01_TEST_POSITION_LIMIT_ADC
 #define SERVO_R01_TEST_POSITION_LIMIT_ADC 16U
@@ -53,7 +109,7 @@
 #define SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC 0U
 #endif
 #ifndef SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC
-#define SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC 32U
+#define SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC 8U
 #endif
 #ifndef SERVO_R01_TEST_ANCHOR_PULSE_US
 #define SERVO_R01_TEST_ANCHOR_PULSE_US 1500U
@@ -126,6 +182,10 @@ static uint32_t s_precoast_velocity_ms;
 static uint32_t s_precoast_until_ms;
 static int16_t s_precoast_velocity_q4;
 static bool s_precoast_used;
+static bool s_r01_test_active_brake_used;
+static bool s_r01_test_active_brake_on;
+static uint8_t s_r01_test_active_brake_slow_samples;
+static uint32_t s_r01_test_active_brake_last_sample_ms;
 #endif
 
 #if SERVO_R01_PRODUCTION_LOOP_TEST
@@ -557,6 +617,7 @@ void Servo_Control_Init(void)
 void Servo_Control_Update1ms(void)
 {
   const ServoParams *params = Servo_Params_Get();
+  uint16_t control_max_duty = params->max_duty;
   bool input_valid = PWM_Input_IsFresh();
   uint16_t input_us = PWM_Input_GetCommandUs();
   uint16_t feedback = ADC_Feedback_UpdateFiltered();
@@ -570,6 +631,19 @@ void Servo_Control_Update1ms(void)
   uint32_t us_span = params->pulse_high_us - params->pulse_lower_us;
   uint16_t deadband_count = params->deadband_count_min;
   uint16_t hold_limit;
+
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && \
+    BOARD_TSSOP20_DEBUG_PINS
+  /* In the explicitly armed, position-guarded target staircase, honor its
+   * requested test ceiling in the controller itself. The final H-bridge
+   * clamp alone cannot raise a lower persistent max_duty parameter. */
+  if (g_r01_production_test_active != 0U &&
+      SERVO_R01_TEST_MAX_DUTY > control_max_duty)
+  {
+    control_max_duty = SERVO_R01_TEST_MAX_DUTY;
+  }
+#endif
 
   s_hold_settle_last_ms = now_ms;
 
@@ -779,12 +853,11 @@ void Servo_Control_Update1ms(void)
         (SERVO_R01_TEST_POSITION_LIMIT_ADC -
          SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) :
         SERVO_R01_TEST_POSITION_LIMIT_ADC;
-    if (s_r01_prod_raw_guard_samples >= 2U &&
-        (uint32_t)abs_guard_displacement >=
-            raw_guard_filter_threshold)
+    if (s_r01_prod_raw_guard_samples >= 2U)
     {
-      /* Ignore one isolated raw ADC spike; filtered displacement remains an
-       * immediate independent guard. Require two distinct raw conversions. */
+      /* Two distinct raw conversions beyond an inner guard are sufficient.
+       * Do not also wait for the IIR feedback to catch up: the filtered value
+       * can lag enough to hide real post-drive coast beyond the test window. */
       guard_reason |= 2U;
     }
     if (guard_reason != 0U && s_r01_micro_phase == 1U &&
@@ -902,6 +975,26 @@ void Servo_Control_Update1ms(void)
     (!SERVO_R01_TEST_STAIRCASE || SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS > 0)
   /* Internal bench candidate: the input reference qualifies motion; the
    * position target continues to come from the complete absolute command. */
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
+    SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U && \
+    SERVO_R01_TEST_PRELOAD_STEP_US != 0
+  int32_t preload_pulse = (int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
+                          (int32_t)SERVO_R01_TEST_PRELOAD_STEP_US;
+  bool diagnostic_preload_reference =
+      (g_r01_production_test_active != 0U) &&
+      ((int32_t)input_us == preload_pulse);
+  if (diagnostic_preload_reference)
+  {
+    /* Let the diagnostic preload take up same-direction backlash through the
+     * guarded production loop. Do not consume it as the one-shot measured
+     * microstep; the following 1..8 us change is measured from this reference. */
+    s_r01_micro_reference_us = input_us;
+    s_r01_micro_direction = 0;
+    s_r01_micro_request_dir = 0;
+    s_r01_micro_phase = 0U;
+  }
+  else
+#endif
   if (!input_valid || s_r01_micro_reference_us == 0U)
   {
     s_r01_micro_reference_us = input_us;
@@ -1019,8 +1112,10 @@ void Servo_Control_Update1ms(void)
     }
     bool arrival = (s_r01_micro_arrival_samples >= 2U);
 #if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
-    /* Direct sensitivity characterization retains its 60 ms window. */
-    bool expired = drive_elapsed_ms >= 60U;
+    /* Direct sensitivity characterization uses a bounded, configurable
+     * window so the guarded test can accumulate startup energy without
+     * increasing peak duty. */
+    bool expired = drive_elapsed_ms >= SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS;
 #elif SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS > 0
     bool expired = drive_elapsed_ms >= SERVO_R01_TEST_STAIRCASE_MICRO_WINDOW_MS;
 #else
@@ -1143,6 +1238,10 @@ void Servo_Control_Update1ms(void)
     s_precoast_velocity_q4 = 0;
     s_precoast_until_ms = 0U;
     s_precoast_used = false;
+    s_r01_test_active_brake_used = false;
+    s_r01_test_active_brake_on = false;
+    s_r01_test_active_brake_slow_samples = 0U;
+    s_r01_test_active_brake_last_sample_ms = ADC_Feedback_GetRawSampleMs();
   }
   uint32_t coast_sample_ms = now_ms - s_precoast_velocity_ms;
   if (coast_sample_ms >= 6U)
@@ -1161,7 +1260,20 @@ void Servo_Control_Update1ms(void)
   bool longer_move = abs_i16((int16_t)((int32_t)s_precoast_origin_adc - target)) >= 48U;
   bool longer_reverse = longer_move && target < s_precoast_origin_adc;
   uint32_t coast_prediction_ms = longer_reverse ? 16U : 10U;
-  if (input_valid && effective_target == target && !s_precoast_used &&
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC > 0U && \
+    SERVO_R01_TEST_ACTIVE_BRAKE_DUTY > 0U && BOARD_TSSOP20_DEBUG_PINS
+  bool diagnostic_brake_owns_approach =
+      (g_r01_production_test_active != 0U);
+#else
+  bool diagnostic_brake_owns_approach = false;
+#endif
+  /* In the armed active-brake experiment, let the velocity-gated counter-drive
+   * own the endpoint approach. The generic coast predictor is evaluated only
+   * when that experiment is inactive; otherwise it can short-circuit the
+   * controller before the measured-speed brake is applied. */
+  if (!diagnostic_brake_owns_approach && input_valid &&
+      effective_target == target && !s_precoast_used &&
       abs_error > deadband_count && velocity_along_q4 >= 8 &&
       abs_error <= (uint32_t)deadband_count + (longer_move ? 5U : 0U) +
                    ((uint32_t)velocity_along_q4 * coast_prediction_ms + 15U) / 16U)
@@ -1278,7 +1390,7 @@ void Servo_Control_Update1ms(void)
   /* 近目标、中距离、大误差分段增益，避免到位附近嗞嗞声和反复抖动。 */
   int32_t calc = (((int32_t)abs_error * (int32_t)gain_q8) >> 8);
   calc += boost_duty;
-  duty = clamp_i16(calc, boost_duty, params->max_duty);
+  duty = clamp_i16(calc, boost_duty, control_max_duty);
   if (error < 0)
   {
     duty = (int16_t)-duty;
@@ -1287,13 +1399,13 @@ void Servo_Control_Update1ms(void)
   if (duty > 0)
   {
     /* Speed Adj 分开修正正反转速度，补偿机构左右阻力差。 */
-    duty = clamp_i16(((int32_t)duty * params->forward_speed_q8) >> 8, 0, params->max_duty);
+    duty = clamp_i16(((int32_t)duty * params->forward_speed_q8) >> 8, 0, control_max_duty);
   }
   else if (duty < 0)
   {
     duty = (int16_t)-clamp_i16((((int32_t)(-duty)) * params->reverse_speed_q8) >> 8,
                                0,
-                               params->max_duty);
+                               control_max_duty);
   }
 
 #if BOARD_TSSOP20_DEBUG_PINS
@@ -1349,7 +1461,7 @@ void Servo_Control_Update1ms(void)
          (velocity_valid && abs_i16((int16_t)velocity_q4) <= 8U &&
           abs_error >= (uint32_t)deadband_count + 4U)))
     {
-      const uint16_t floor = params->max_duty < 220U ? params->max_duty : 220U;
+      const uint16_t floor = control_max_duty < 220U ? control_max_duty : 220U;
       s_breakaway_direction = direction;
       if (abs_i16(duty) < floor)
       {
@@ -1368,7 +1480,7 @@ void Servo_Control_Update1ms(void)
     else if (velocity_valid && abs_i16((int16_t)velocity_q4) <= 8U &&
              abs_error >= 24U && duty != 0)
     {
-      const uint16_t floor = params->max_duty < 220U ? params->max_duty : 220U;
+      const uint16_t floor = control_max_duty < 220U ? control_max_duty : 220U;
       if (abs_i16(duty) < floor)
         duty = duty > 0 ? (int16_t)floor : -(int16_t)floor;
     }
@@ -1448,12 +1560,12 @@ void Servo_Control_Update1ms(void)
       /* P44/P45 bracket negative braking at 260 permille. Positive braking
        * is raised to the 320-permille test cap after P48's small overshoot. */
       uint16_t brake_cap = (s_r01_micro_direction < 0) ? 260U : 320U;
-      uint16_t brake = params->max_duty < brake_cap ? params->max_duty : brake_cap;
+      uint16_t brake = control_max_duty < brake_cap ? control_max_duty : brake_cap;
       duty = (int16_t)(brake * -s_r01_micro_direction);
     }
     else
     {
-      uint16_t cap = params->max_duty < 220U ? params->max_duty : 220U;
+      uint16_t cap = control_max_duty < 220U ? control_max_duty : 220U;
       /* B8/B9 show that continuous breakaway energy can carry past a 3 us
        * target before the raw ADC reports movement. Use a short kick, coast,
        * and bounded approach pulses until movement is visible. */
@@ -1461,9 +1573,19 @@ void Servo_Control_Update1ms(void)
           (uint32_t)(now_ms - s_r01_micro_start_ms),
           s_r01_micro_motion_seen != 0U,
           (uint32_t)(now_ms - s_r01_micro_motion_seen_ms));
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_MICRO_KICK_MS > 0U
+      if (s_r01_micro_motion_seen == 0U &&
+          (uint32_t)(now_ms - s_r01_micro_start_ms) <
+              SERVO_R01_TEST_MICRO_KICK_MS)
+      {
+        /* Explicitly armed bench only: extend the bounded initial kick to
+         * overcome static friction before returning to the burst/coast plan. */
+        pulse_cap = 330U;
+      }
+#endif
       if (pulse_cap > cap)
       {
-        cap = params->max_duty < pulse_cap ? params->max_duty : pulse_cap;
+        cap = control_max_duty < pulse_cap ? control_max_duty : pulse_cap;
       }
       else
       {
@@ -1472,6 +1594,95 @@ void Servo_Control_Update1ms(void)
       duty = (int16_t)(cap * s_r01_micro_direction);
     }
     fine_boost_requested = (duty != 0);
+  }
+#endif
+
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && \
+    SERVO_R01_TEST_STAIRCASE_RANGE_US <= 120U && \
+    SERVO_R01_TEST_POSITION_LIMIT_ADC <= 212U && \
+    SERVO_R01_TEST_TIMEOUT_MS <= 6000U && \
+    BOARD_TSSOP20_DEBUG_PINS
+  /* Explicitly armed course tests may use full diagnostic torque while the
+   * cumulative command is still ramping. Disable it at the final target so
+   * it cannot fight the endpoint velocity-gated brake or create a limit cycle. */
+  bool r01_course_ramp_active =
+      (g_r01_test_sweep_stage <
+       (SERVO_R01_TEST_STAIRCASE_RANGE_US / SERVO_R01_TEST_STEP_US));
+  if (g_r01_production_test_active != 0U && input_valid &&
+      r01_course_ramp_active && abs_error > 20U && abs_error <= 120U)
+  {
+    duty = (int16_t)((error > 0) ? control_max_duty : -(int16_t)control_max_duty);
+    fine_boost_requested = true;
+  }
+#endif
+
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    BOARD_TSSOP20_DEBUG_PINS && \
+    SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC > 0U && \
+    SERVO_R01_TEST_ACTIVE_BRAKE_DUTY > 0U
+  /* Diagnostic-only early counter-drive. Start before target crossing, while
+   * measured feedback velocity is still carrying toward the target. During a
+   * cumulative staircase, defer braking until the commanded endpoint: each
+   * intermediate 1-us target is a moving reference, not a stopping point. */
+#if SERVO_R01_TEST_STAIRCASE
+  bool r01_brake_endpoint_ready =
+      (g_r01_test_sweep_stage >=
+       (SERVO_R01_TEST_STAIRCASE_RANGE_US / SERVO_R01_TEST_STEP_US));
+#else
+  bool r01_brake_endpoint_ready = true;
+#endif
+  if (g_r01_production_test_active != 0U && input_valid &&
+      r01_brake_endpoint_ready &&
+      abs_error > deadband_count && !s_r01_test_active_brake_used)
+  {
+    int32_t velocity_toward_q4 = (error > 0) ? velocity_q4 : -velocity_q4;
+    if (velocity_valid && velocity_toward_q4 > 4 &&
+        abs_error <= SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC)
+    {
+      s_r01_test_active_brake_used = true;
+      s_r01_test_active_brake_on = true;
+      s_r01_test_active_brake_slow_samples = 0U;
+      s_r01_test_active_brake_last_sample_ms = ADC_Feedback_GetRawSampleMs();
+    }
+  }
+  if (s_r01_test_active_brake_on)
+  {
+    int32_t velocity_toward_q4 = (error > 0) ? velocity_q4 : -velocity_q4;
+    bool keep_counterdrive = true;
+    if (velocity_valid && velocity_toward_q4 < -4)
+    {
+      /* Stop promptly if the brake has already reversed the measured motion. */
+      keep_counterdrive = false;
+    }
+    else if (velocity_valid && velocity_toward_q4 <= 4)
+    {
+      /* Require three distinct fresh ADC sample intervals in the stop band.
+       * One quantized zero-velocity estimate must not release the brake while
+       * the mechanism is still coasting. */
+      uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
+      if (raw_sample_ms != s_r01_test_active_brake_last_sample_ms)
+      {
+        s_r01_test_active_brake_last_sample_ms = raw_sample_ms;
+        if (s_r01_test_active_brake_slow_samples < 3U)
+          s_r01_test_active_brake_slow_samples++;
+      }
+      keep_counterdrive = (s_r01_test_active_brake_slow_samples < 3U);
+    }
+
+    if (keep_counterdrive)
+    {
+      uint16_t brake = SERVO_R01_TEST_ACTIVE_BRAKE_DUTY;
+      if (brake > SERVO_R01_TEST_MAX_DUTY)
+        brake = SERVO_R01_TEST_MAX_DUTY;
+      duty = (int16_t)(-((error > 0) ? (int16_t)brake : -(int16_t)brake));
+    }
+    else
+    {
+      s_r01_test_active_brake_on = false;
+      s_r01_test_active_brake_slow_samples = 0U;
+      duty = 0;
+    }
   }
 #endif
 

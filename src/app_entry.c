@@ -34,6 +34,9 @@
 #ifndef SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
 #define SERVO_ADC_SUBSAMPLE_DIAGNOSTIC 0
 #endif
+#ifndef SERVO_R01_ADC_CAPTURE_ON_OUTPUT
+#define SERVO_R01_ADC_CAPTURE_ON_OUTPUT 0
+#endif
 #ifndef SERVO_R01_TEST_DUTY_INVERT
 #define SERVO_R01_TEST_DUTY_INVERT 0
 #endif
@@ -229,7 +232,8 @@ extern volatile uint16_t g_r01_prod_anchor_adc;
 #endif
 #if SERVO_R01_EXPLICIT_ARM && !SERVO_R01_TEST_STAIRCASE && \
     ((SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
-      (SERVO_R01_TEST_STEP_US < 1 || SERVO_R01_TEST_STEP_US > 8)) || \
+      (SERVO_R01_TEST_STEP_US < -8 || SERVO_R01_TEST_STEP_US > 8 || \
+       SERVO_R01_TEST_STEP_US == 0)) || \
      (!SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
       (SERVO_R01_TEST_STEP_US < 10 || SERVO_R01_TEST_STEP_US > 100)))
 #error The R01 direct diagnostic step must match its selected 1..8 or 10..100 us mode.
@@ -326,8 +330,10 @@ __attribute__((used)) volatile int16_t g_r01_prod_requested_step_us;
 static int16_t s_r01_production_step_us;
 __attribute__((used)) volatile uint8_t g_r01_prod_requested_ramp;
 static bool s_r01_production_ramp;
+#if !SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && !SERVO_R01_TEST_STAIRCASE
 __attribute__((used)) volatile uint8_t g_r01_prod_ramp_seen;
 __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
+#endif
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
@@ -359,10 +365,8 @@ __attribute__((used)) volatile uint16_t
                          [R01_PROD_MICRO_TRACE_FIELDS];
 static uint32_t s_r01_prod_micro_trace_last_ms;
 #endif
-#if !SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
 __attribute__((used)) volatile uint8_t g_r01_adc_pause_lcd_refresh;
-#endif
 #endif
 #if SERVO_R01_TOUCH_JOG_TEST
 #define R01_TOUCH_JOG_TRACE_SAMPLES 46U
@@ -501,6 +505,11 @@ volatile uint16_t g_r01_diag_lock_feedback;
 volatile int16_t g_r01_diag_lock_error;
 volatile int16_t g_r01_diag_lock_displacement;
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
+extern volatile uint32_t g_adc_diag_snapshot_request;
+extern volatile uint32_t g_adc_diag_snapshot_ack;
+#endif
+#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && SERVO_ENABLE_INTERNAL_STEP_TEST && \
+    !SERVO_R01_PRODUCTION_LOOP_TEST
 /* Per-command aggregate: count, raw min/max, feedback min/max, VDD min/max, peak |duty|. */
 volatile uint16_t g_r01_stage_stats[4][8] = {
   {0U, 0xFFFFU, 0U, 0xFFFFU, 0U, 0xFFFFU, 0U, 0U},
@@ -508,9 +517,9 @@ volatile uint16_t g_r01_stage_stats[4][8] = {
   {0U, 0xFFFFU, 0U, 0xFFFFU, 0U, 0xFFFFU, 0U, 0U},
   {0U, 0xFFFFU, 0U, 0xFFFFU, 0U, 0xFFFFU, 0U, 0U}
 };
-#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
+#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && SERVO_ENABLE_INTERNAL_STEP_TEST && \
+    !SERVO_R01_PRODUCTION_LOOP_TEST
 static uint8_t s_adc_diag_sweep_started;
-#endif
 static void lcdm_r01_stage_record(uint16_t pulse_us, uint16_t raw_adc,
                                   uint16_t feedback_adc, int16_t applied_duty)
 {
@@ -542,6 +551,7 @@ static void lcdm_r01_stage_record(uint16_t pulse_us, uint16_t raw_adc,
 /* The SWD monitor arms the one-shot center sweep after capture has started. */
 volatile uint32_t g_adc_diag_start_request;
 #endif
+#endif /* SERVO_ENABLE_INTERNAL_STEP_TEST globals */
 
 #ifndef SERVO_ENABLE_HBRIDGE_IO_TEST
 #define SERVO_ENABLE_HBRIDGE_IO_TEST 0
@@ -2569,7 +2579,7 @@ static void lcdm_runtime_pwm_test_sample(PWM_InputSample *sample)
     elapsed = 0U;
   }
 #endif
-#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
+#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && !SERVO_R01_PRODUCTION_LOOP_TEST
   if (s_adc_diag_sweep_started == 0U)
   {
     if (g_adc_diag_start_request != 0U)
@@ -4539,7 +4549,8 @@ static int16_t lcdm_servo_loop_update_fast(void)
 #endif
   if (duty == 0)
   {
-#if SERVO_ENABLE_INTERNAL_STEP_TEST && SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
+#if SERVO_ENABLE_INTERNAL_STEP_TEST && SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && \
+    !SERVO_R01_PRODUCTION_LOOP_TEST
     lcdm_r01_stage_record(control_pulse_us, raw_adc, feedback, 0);
 #endif
     return lcdm_servo_stop_publish(control_pulse_us, raw_adc, s_lcdm_servo_cmd_target_adc,
@@ -4608,7 +4619,8 @@ static int16_t lcdm_servo_loop_update_fast(void)
       s_lcdm_servo_vel_q4, g_lcdm_motion_phase_requested_duty,
       g_lcdm_motion_phase_final_duty, s_lcdm_motion_phase);
 #endif
-#if SERVO_ENABLE_INTERNAL_STEP_TEST && SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
+#if SERVO_ENABLE_INTERNAL_STEP_TEST && SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && \
+    !SERVO_R01_PRODUCTION_LOOP_TEST
   lcdm_r01_stage_record(control_pulse_us, raw_adc, feedback, HBridge_GetDuty());
 #endif
 #if SERVO_ENABLE_INTERNAL_STEP_TEST && !SERVO_HBRIDGE_FORCE_COAST
@@ -5833,7 +5845,11 @@ int entry(void)
       g_r01_prod_requested_step_us = 0;
       s_r01_production_ramp = g_r01_prod_requested_ramp == 1U;
       g_r01_prod_requested_ramp = 0U;
+#if !SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && !SERVO_R01_TEST_STAIRCASE
       g_r01_prod_ramp_seen = 0U;
+#else
+      s_r01_production_ramp = false;
+#endif
       g_r01_prod_micro_trace_count = 0U;
       s_r01_prod_micro_trace_last_ms = now_ms;
       if (s_r01_production_ramp && step != 3 && step != -3)
@@ -5842,6 +5858,12 @@ int entry(void)
         HBridge_Coast();
         continue;
       }
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+      /* The direct-micro CLI step is signed. A zero SWD override means use
+       * this build-time value; never infer its sign from the anchor side. */
+      s_r01_production_step_us = (step == 0) ?
+          (int16_t)SERVO_R01_TEST_STEP_US : step;
+#else
       if (step >= -100 && step <= 100)
       {
         s_r01_production_step_us = step;
@@ -5851,6 +5873,7 @@ int entry(void)
         s_r01_production_step_us = (SERVO_R01_TEST_ANCHOR_PULSE_US > 1500U) ?
             -(int16_t)SERVO_R01_TEST_STEP_US : (int16_t)SERVO_R01_TEST_STEP_US;
       }
+#endif
       Servo_Control_Init();
 #endif
 #if SERVO_R01_EXPLICIT_ARM && SERVO_R01_PRODUCTION_LOOP_TEST && \
@@ -5872,6 +5895,10 @@ int entry(void)
 #if SERVO_R01_PRODUCTION_LOOP_TEST && !SERVO_R01_TOUCH_JOG_TEST && !SERVO_R01_LCD_ONLY_TEST
       g_r01_prod_micro_trace_count = 0U;
       s_r01_prod_micro_trace_last_ms = now_ms;
+#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && SERVO_R01_ADC_CAPTURE_ON_OUTPUT
+      g_adc_diag_snapshot_request = 0U;
+      g_adc_diag_snapshot_ack = 0U;
+#endif
 #endif
 #if SERVO_R01_TEST_STAIRCASE
       HBridge_SetHardCoastDeadline(now_ms + SERVO_R01_TEST_TIMEOUT_MS);
@@ -6008,16 +6035,17 @@ int entry(void)
       else
       {
         int16_t step = s_r01_production_step_us;
+#if !SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && !SERVO_R01_TEST_STAIRCASE
         if (s_r01_production_ramp)
         {
           unsigned index = (elapsed_ms - SERVO_R01_TEST_DIRECT_PREHOLD_MS) / 20U + 1U;
           if (index > 3U) index = 3U;
           step = (step < 0) ? -(int16_t)index : (int16_t)index;
         }
+#endif
         test_pulse_us = (uint16_t)((int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
                                    SERVO_R01_TEST_PRELOAD_STEP_US + step);
       }
-#endif
 #if !SERVO_R01_TEST_STAIRCASE
       if (elapsed_ms >= SERVO_R01_TEST_DIRECT_PREHOLD_MS &&
           elapsed_ms < SERVO_R01_TEST_DIRECT_PREHOLD_MS +
@@ -6052,6 +6080,7 @@ int entry(void)
 #endif /* SERVO_R01_TOUCH_JOG_TEST */
 #endif /* SERVO_R01_LCD_ONLY_TEST */
 #endif
+#endif /* SERVO_R01_PRODUCTION_LOOP_TEST */
     /* 控制循环固定 1ms 调用一次，避免主循环快慢影响舵机响应。 */
     if ((uint32_t)(now_ms - last_control_ms) >= SERVO_CONTROL_PERIOD_MS)
     {
@@ -6066,8 +6095,17 @@ int entry(void)
       if (g_r01_production_test_active != 0U)
       {
         Servo_Control_Update1ms();
+#if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && SERVO_R01_ADC_CAPTURE_ON_OUTPUT
+        /* Capture one coherent PA4 x4 / VREFINT batch after the diagnostic
+         * actually applies bridge duty, rather than a coasted pre-arm batch. */
+        if ((HBridge_GetDuty() != 0) && (g_adc_diag_snapshot_ack == 0U))
+        {
+          g_adc_diag_snapshot_request = 1U;
+        }
+#endif
 #if !SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
         ServoStatus micro_status = Servo_Control_GetStatus();
+#if !SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
         if (s_r01_production_ramp)
         {
           int16_t index = (int16_t)((int32_t)micro_status.input_us - SERVO_R01_TEST_ANCHOR_PULSE_US);
@@ -6078,6 +6116,7 @@ int entry(void)
             g_r01_prod_ramp_seen |= (uint8_t)(1U << (index - 1));
           }
         }
+#endif
         uint32_t elapsed_ms = now_ms - s_r01_production_test_start_ms;
         uint32_t trace_start_ms = SERVO_R01_TEST_DIRECT_PREHOLD_MS +
                                   R01_PROD_MICRO_TRACE_START_OFFSET_MS +

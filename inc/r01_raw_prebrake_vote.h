@@ -5,6 +5,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifndef SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC
+#define SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC 3U
+#endif
+
 typedef struct
 {
   uint8_t history;
@@ -80,7 +84,9 @@ static inline bool R01RawPrebrakeVote_QualifiesSample(int8_t direction,
                             (int32_t)direction;
   int32_t travel_along = ((int32_t)raw_adc - (int32_t)start_raw_adc) *
                          (int32_t)direction;
-  return (remaining_along <= 3) && (travel_along >= 1);
+  return (remaining_along <=
+          (int32_t)SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC) &&
+         (travel_along >= 1);
 }
 
 static inline bool R01RawPrebrakeVote_IsRapidSample(int8_t direction,
@@ -100,7 +106,9 @@ static inline bool R01RawPrebrakeVote_IsRapidSample(int8_t direction,
                          (int32_t)direction;
   /* A single >=6-count move is larger than the static raw noise band seen
    * in the trimmed ADC aggregate; recognize it without waiting for voting. */
-  return (remaining_along <= 3) && (travel_along >= 6);
+  return (remaining_along <=
+          (int32_t)SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC) &&
+         (travel_along >= 6);
 }
 
 static inline bool R01RawPrebrakeVote_ShouldBrake(bool filtered_motion_confirmed,
