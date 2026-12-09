@@ -266,7 +266,7 @@ __attribute__((used)) const char g_servo_firmware_version[] = "P50 V10.6R13LCD";
 volatile uint8_t g_r01_production_test_active;
 volatile uint16_t g_r01_production_test_pulse_us = 1500U;
 volatile uint8_t g_r01_test_sweep_stage;
-volatile uint8_t g_r01_test_sweep_result; /* 0 idle, 1 ramp, 2 return, 3 centered, 4 legacy, 5 timeout, 6 endpoint reached, 7 endpoint miss, 8 motion onset */
+volatile uint8_t g_r01_test_sweep_result; /* 0 idle, 1 ramp, 2 return, 3 centered, 4 legacy, 5 timeout, 6 endpoint reached, 7 endpoint miss, 8 motion onset, 9 rail, 10 window coast */
 volatile uint16_t g_r01_test_sweep_baseline_adc;
 volatile int16_t g_r01_test_sweep_delta_adc;
 volatile int16_t g_r01_test_sweep_filtered_delta_adc;
@@ -339,8 +339,13 @@ __attribute__((used)) volatile uint16_t g_r01_prod_ramp_target_adc[3];
 __attribute__((used)) volatile uint8_t g_r01_prod_micro_trace_count;
 #define R01_PROD_MICRO_TRACE_SAMPLES 46U
 #if SERVO_R01_TEST_STAIRCASE
+#if SERVO_R01_TEST_STAIRCASE_RANGE_US <= 10U && SERVO_R01_TEST_POSITION_LIMIT_ADC <= 50U
+#define R01_PROD_MICRO_TRACE_INTERVAL_MS 1U
+#define R01_PROD_MICRO_TRACE_START_OFFSET_MS SERVO_R01_TEST_STAIRCASE_PREHOLD_MS
+#else
 #define R01_PROD_MICRO_TRACE_INTERVAL_MS 20U
 #define R01_PROD_MICRO_TRACE_START_OFFSET_MS 0U
+#endif
 #elif SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
 /* A direct microstep is shorter than the old 100-ms cadence. Reuse the
  * existing 46-row buffer at 1 ms; when a same-direction preload is enabled,
@@ -6141,7 +6146,9 @@ int entry(void)
         }
 #endif
 #if SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST
-        if ((uint32_t)(now_ms - s_r01_prod_micro_trace_last_ms) >=
+        if ((uint32_t)(now_ms - s_r01_production_test_start_ms) >=
+                R01_PROD_MICRO_TRACE_START_OFFSET_MS &&
+            (uint32_t)(now_ms - s_r01_prod_micro_trace_last_ms) >=
                 R01_PROD_MICRO_TRACE_INTERVAL_MS &&
             g_r01_prod_micro_trace_count < R01_PROD_MICRO_TRACE_SAMPLES)
         {
@@ -6239,7 +6246,8 @@ int entry(void)
             }
           }
           else if ((g_r01_test_sweep_result == 1U) &&
-              (g_r01_test_sweep_stage >= 1U) &&
+              (g_r01_test_sweep_stage >=
+               (SERVO_R01_TEST_STAIRCASE_RANGE_US / SERVO_R01_TEST_STEP_US)) &&
               (endpoint_error_adc <= SERVO_R01_TEST_ENDPOINT_TOLERANCE_ADC))
           {
             uint32_t raw_sample_ms = ADC_Feedback_GetRawSampleMs();
@@ -6288,7 +6296,17 @@ int entry(void)
                 g_r01_test_sweep_limit_trip_valid = 1U;
                 s_r01_test_sweep_limit_confirm = 0U;
                 s_r01_test_sweep_return_confirm = 0U;
+#if SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT
+                /* A position-window breach ends this diagnostic in coast.
+                 * Driving back to the anchor can add a second uncontrolled
+                 * movement after the first overrun. */
+                g_r01_test_sweep_result = 10U;
+                g_r01_production_test_active = 0U;
+                g_r01_active_test_arm_request = 2U;
+                HBridge_Coast();
+#else
                 g_r01_test_sweep_result = 2U;
+#endif
               }
             }
           }

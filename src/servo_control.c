@@ -175,6 +175,10 @@ static uint8_t s_breakaway_motion_samples;
 static uint32_t s_r01_close_pulse_start_ms;
 static uint16_t s_r01_close_pulse_target_adc;
 static bool s_r01_close_pulse_active;
+#if SERVO_R01_PRODUCTION_LOOP_TEST
+static bool s_r01_short_kick_used;
+static uint32_t s_r01_short_kick_start_ms;
+#endif
 static uint16_t s_precoast_target_adc;
 static uint16_t s_precoast_origin_adc;
 static uint16_t s_precoast_velocity_adc;
@@ -184,6 +188,7 @@ static int16_t s_precoast_velocity_q4;
 static bool s_precoast_used;
 static bool s_r01_test_active_brake_used;
 static bool s_r01_test_active_brake_on;
+static int8_t s_r01_test_active_brake_motion_dir;
 static uint8_t s_r01_test_active_brake_slow_samples;
 static uint32_t s_r01_test_active_brake_last_sample_ms;
 #endif
@@ -564,6 +569,10 @@ void Servo_Control_Init(void)
   s_r01_close_pulse_start_ms = 0U;
   s_r01_close_pulse_target_adc = UINT16_MAX;
   s_r01_close_pulse_active = false;
+#if SERVO_R01_PRODUCTION_LOOP_TEST
+  s_r01_short_kick_used = false;
+  s_r01_short_kick_start_ms = 0U;
+#endif
   s_precoast_target_adc = UINT16_MAX;
   s_precoast_velocity_ms = 0U;
   s_precoast_until_ms = 0U;
@@ -1238,10 +1247,14 @@ void Servo_Control_Update1ms(void)
     s_precoast_velocity_q4 = 0;
     s_precoast_until_ms = 0U;
     s_precoast_used = false;
-    s_r01_test_active_brake_used = false;
-    s_r01_test_active_brake_on = false;
-    s_r01_test_active_brake_slow_samples = 0U;
-    s_r01_test_active_brake_last_sample_ms = ADC_Feedback_GetRawSampleMs();
+    if (!input_valid || !s_r01_test_active_brake_on)
+    {
+      s_r01_test_active_brake_used = false;
+      s_r01_test_active_brake_on = false;
+      s_r01_test_active_brake_motion_dir = 0;
+      s_r01_test_active_brake_slow_samples = 0U;
+      s_r01_test_active_brake_last_sample_ms = ADC_Feedback_GetRawSampleMs();
+    }
   }
   uint32_t coast_sample_ms = now_ms - s_precoast_velocity_ms;
   if (coast_sample_ms >= 6U)
@@ -1533,8 +1546,40 @@ void Servo_Control_Update1ms(void)
     {
       uint16_t pulse = R01BreakawayPulse_GetDuty(
           now_ms - s_r01_close_pulse_start_ms, false, 0U);
-      if (pulse > SERVO_R01_TEST_CLOSE_BOOST_DUTY)
-        pulse = SERVO_R01_TEST_CLOSE_BOOST_DUTY;
+      uint16_t close_cap = SERVO_R01_TEST_CLOSE_BOOST_DUTY;
+#if SERVO_R01_TEST_STAIRCASE && SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT && \
+    SERVO_R01_TEST_STAIRCASE_RANGE_US <= 10U && \
+    SERVO_R01_TEST_POSITION_LIMIT_ADC <= 50U && \
+    SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 0U && SERVO_R01_TEST_TIMEOUT_MS <= 6000U
+      if (!s_r01_short_kick_used && pulse != 0U && close_cap == 260U)
+      {
+        s_r01_short_kick_used = true;
+        s_r01_short_kick_start_ms = now_ms;
+      }
+      if (s_r01_short_kick_used && close_cap == 260U &&
+          (uint32_t)(now_ms - s_r01_short_kick_start_ms) < 2U)
+        close_cap = 300U;
+#endif
+      if (pulse > close_cap)
+        pulse = close_cap;
+#if SERVO_R01_TEST_STAIRCASE && SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT && \
+    SERVO_R01_TEST_STAIRCASE_RANGE_US <= 10U && \
+    SERVO_R01_TEST_POSITION_LIMIT_ADC <= 50U && \
+    SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 0U && SERVO_R01_TEST_TIMEOUT_MS <= 6000U
+      /* Observe delayed feedback after the one initial kick before allowing
+       * another approach pulse. Active counterdrive below remains available. */
+      if (s_r01_short_kick_used &&
+          (uint32_t)(now_ms - s_r01_short_kick_start_ms) >= 2U &&
+          (uint32_t)(now_ms - s_r01_short_kick_start_ms) < 60U)
+        pulse = 0U;
+      /* After the observation window, limit each correction to three control
+       * ticks followed by 27 ms to observe its effect. The phase is anchored
+       * to the one-shot, so 1-us target updates cannot restart a pulse. */
+      if (s_r01_short_kick_used &&
+          (uint32_t)(now_ms - s_r01_short_kick_start_ms) >= 60U)
+        pulse = (((uint32_t)(now_ms - s_r01_short_kick_start_ms) - 60U) % 30U < 3U)
+                    ? close_cap : 0U;
+#endif
       if (pulse > SERVO_R01_TEST_MAX_DUTY)
         pulse = SERVO_R01_TEST_MAX_DUTY;
       duty = (int16_t)((error > 0) ? pulse : -(int16_t)pulse);
@@ -1621,19 +1666,10 @@ void Servo_Control_Update1ms(void)
     BOARD_TSSOP20_DEBUG_PINS && \
     SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC > 0U && \
     SERVO_R01_TEST_ACTIVE_BRAKE_DUTY > 0U
-  /* Diagnostic-only early counter-drive. Start before target crossing, while
-   * measured feedback velocity is still carrying toward the target. During a
-   * cumulative staircase, defer braking until the commanded endpoint: each
-   * intermediate 1-us target is a moving reference, not a stopping point. */
-#if SERVO_R01_TEST_STAIRCASE
-  bool r01_brake_endpoint_ready =
-      (g_r01_test_sweep_stage >=
-       (SERVO_R01_TEST_STAIRCASE_RANGE_US / SERVO_R01_TEST_STEP_US));
-#else
-  bool r01_brake_endpoint_ready = true;
-#endif
+  /* Brake motion toward the current reference even during a staircase.
+   * Latch the motion direction so crossing the reference cannot turn the
+   * counter-drive into acceleration in the original direction. */
   if (g_r01_production_test_active != 0U && input_valid &&
-      r01_brake_endpoint_ready &&
       abs_error > deadband_count && !s_r01_test_active_brake_used)
   {
     int32_t velocity_toward_q4 = (error > 0) ? velocity_q4 : -velocity_q4;
@@ -1642,13 +1678,14 @@ void Servo_Control_Update1ms(void)
     {
       s_r01_test_active_brake_used = true;
       s_r01_test_active_brake_on = true;
+      s_r01_test_active_brake_motion_dir = (error > 0) ? 1 : -1;
       s_r01_test_active_brake_slow_samples = 0U;
       s_r01_test_active_brake_last_sample_ms = ADC_Feedback_GetRawSampleMs();
     }
   }
   if (s_r01_test_active_brake_on)
   {
-    int32_t velocity_toward_q4 = (error > 0) ? velocity_q4 : -velocity_q4;
+    int32_t velocity_toward_q4 = velocity_q4 * s_r01_test_active_brake_motion_dir;
     bool keep_counterdrive = true;
     if (velocity_valid && velocity_toward_q4 < -4)
     {
@@ -1675,7 +1712,7 @@ void Servo_Control_Update1ms(void)
       uint16_t brake = SERVO_R01_TEST_ACTIVE_BRAKE_DUTY;
       if (brake > SERVO_R01_TEST_MAX_DUTY)
         brake = SERVO_R01_TEST_MAX_DUTY;
-      duty = (int16_t)(-((error > 0) ? (int16_t)brake : -(int16_t)brake));
+      duty = (int16_t)(-(int16_t)brake * s_r01_test_active_brake_motion_dir);
     }
     else
     {

@@ -29,6 +29,7 @@ static volatile int16_t s_duty;
 static volatile HBridgeState s_state = HBRIDGE_COAST;
 static volatile uint16_t s_pwm_phase_us;
 static volatile uint16_t s_pwm_period_us = HBRIDGE_PWM_PERIOD_US;
+static volatile uint16_t s_pwm_on_time_us;
 static volatile uint32_t s_hard_coast_deadline_ms;
 static volatile uint8_t s_hard_coast_deadline_armed;
 
@@ -294,8 +295,12 @@ void HBridge_SetFrequency(uint16_t frequency_hz)
     period_us = 10000UL;
   }
 
+  int16_t duty = s_duty;
+  uint16_t magnitude = (duty < 0) ? (uint16_t)(-duty) : (uint16_t)duty;
+  uint16_t on_time = (uint16_t)(((uint32_t)magnitude * period_us) / HBRIDGE_DUTY_MAX);
   __disable_irq();
   s_pwm_period_us = (uint16_t)period_us;
+  s_pwm_on_time_us = on_time;
   s_pwm_phase_us = 0U;
   __enable_irq();
 }
@@ -329,8 +334,11 @@ void HBridge_SetSignedDuty(int16_t duty)
     duty = -HBRIDGE_DUTY_MAX;
   }
 
+  uint16_t magnitude = (duty < 0) ? (uint16_t)(-duty) : (uint16_t)duty;
+  uint16_t on_time = (uint16_t)(((uint32_t)magnitude * s_pwm_period_us) / HBRIDGE_DUTY_MAX);
   __disable_irq();
   s_duty = duty;
+  s_pwm_on_time_us = on_time;
   if (duty > 0)
   {
     s_state = HBRIDGE_FORWARD;
@@ -417,8 +425,7 @@ void HBridge_TickISR(void)
     return;
   }
 
-  uint16_t abs_duty = (duty < 0) ? (uint16_t)(-duty) : (uint16_t)duty;
-  uint32_t on_time = ((uint32_t)abs_duty * period_us) / HBRIDGE_DUTY_MAX;
+  uint16_t on_time = s_pwm_on_time_us;
 
   if (s_pwm_phase_us >= on_time)
   {
