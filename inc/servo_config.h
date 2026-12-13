@@ -3,6 +3,10 @@
 
 #include <stdint.h>
 
+#ifndef SERVO_R01_EXTERNAL_INPUT_TEST
+#define SERVO_R01_EXTERNAL_INPUT_TEST 0
+#endif
+
 #define SERVO_INPUT_MIN_US              1000U
 #define SERVO_INPUT_CENTER_US           1500U
 #define SERVO_INPUT_MAX_US              2000U

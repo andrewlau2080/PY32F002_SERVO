@@ -58,8 +58,12 @@ def main():
                         help='motion-phase absolute ADC displacement guard (8..500; default 8)')
     parser.add_argument('--production-loop-r01-test', action='store_true',
                         help='build production TJC LCDM and Servo_Control with an explicitly armed internal 1500/1510 us source')
+    parser.add_argument('--r01-external-input-test', action='store_true',
+                        help='use real PA3/TIM1 PWM capture in a bounded, explicitly armed R01 production-loop diagnostic')
     parser.add_argument('--r01-high-res-trace', action='store_true',
                         help='record one-millisecond raw/filtered ADC, VDD and signed H-bridge on-tick deltas in the R01 bench image')
+    parser.add_argument('--r01-disable-micro-trace', action='store_true',
+                        help='omit the redundant RAM microstep trace only for an explicitly armed <=3 us staircase with paired ADC/VDD snapshot diagnostics')
     parser.add_argument('--r01-center-return-test', action='store_true',
                         help='single armed 1500 us return from a measured low-end position')
     parser.add_argument('--internal-step-test', action='store_true',
@@ -466,6 +470,18 @@ def main():
                                    args.r01_position_limit_adc <= 24 and
                                    args.r01_absolute_anchor_adc > 0 and
                                    args.r01_test_timeout_ms <= 6000)
+    explicit_postcoast_adc_snapshot = (
+        args.adc_subsample_diagnostic and args.adc_vdd_each_batch and
+        not args.r01_adc_capture_on_output and
+        args.production_loop_r01_test and args.r01_explicit_arm and
+        args.r01_test_staircase and args.r01_staircase_hold_endpoint and
+        args.r01_staircase_stop_on_motion and args.r01_test_step_us == 1 and
+        1 <= args.r01_staircase_range_us <= 3 and
+        args.r01_position_limit_adc <= 24 and
+        args.r01_absolute_anchor_adc > 0 and
+        args.r01_test_max_duty <= 220 and args.r01_test_timeout_ms <= 4000)
+    if args.r01_disable_micro_trace and not explicit_postcoast_adc_snapshot:
+        parser.error('--r01-disable-micro-trace requires an explicitly armed <=3 us guarded staircase with paired post-coast ADC/VDD diagnostics')
     explicit_diagnostic_duty_limit = (350 if (explicit_guarded_target_staircase or
                                                explicit_absolute_guarded_staircase) else
                                       260 if (explicit_preloaded_micro_boost or
@@ -480,14 +496,15 @@ def main():
     if args.r01_explicit_arm and (not (args.internal_step_test or args.production_loop_r01_test) or (args.force_coast and not args.r01_lcd_only_test) or
                                   args.direction_probe or args.r04_ui_redraw_stress or
                                   (args.adc_subsample_diagnostic and
-                                   not args.r01_adc_capture_on_output) or
+                                   not (args.r01_adc_capture_on_output or
+                                        explicit_postcoast_adc_snapshot)) or
                                   args.r01_test_max_duty > explicit_diagnostic_duty_limit or
                                   (args.r01_test_staircase and not 1 <= args.r01_test_step_us <= 50) or
                                   (not args.r01_test_staircase and not args.r01_direct_micro_sensitivity and not 10 <= args.r01_test_step_us <= 100) or
-                                  (args.r01_direct_micro_sensitivity and (args.r01_test_staircase or not 1 <= abs(args.r01_test_step_us) <= 8))):
+                                  (args.r01_direct_micro_sensitivity and not 1 <= abs(args.r01_test_step_us) <= 8)):
         parser.error('--r01-explicit-arm requires a bounded LCDM step, no force-coast/direction/timing/subsample mode, and duty within its guarded diagnostic limit')
-    if args.r01_direct_micro_sensitivity and not (args.production_loop_r01_test and args.r01_explicit_arm and not args.r01_test_staircase and 1 <= abs(args.r01_test_step_us) <= 8):
-        parser.error('--r01-direct-micro-sensitivity requires an explicitly armed production-loop direct test with a signed 1..8 us step')
+    if args.r01_direct_micro_sensitivity and not (args.production_loop_r01_test and args.r01_explicit_arm and 1 <= abs(args.r01_test_step_us) <= 8 and (not args.r01_test_staircase or (args.r01_staircase_stop_on_motion and args.r01_staircase_hold_endpoint and args.r01_test_step_us == 1))):
+        parser.error('--r01-direct-micro-sensitivity requires an explicitly armed 1..8 us test; staircase mode requires 1-us stop-on-motion')
     production_loop_duty_limit = (350 if (explicit_guarded_target_staircase or
                                           explicit_absolute_guarded_staircase) else
                                   260 if (explicit_preloaded_micro_boost or
@@ -524,6 +541,12 @@ def main():
         parser.error('--motion-phase-position-limit-adc must be in 8..500 counts')
     if args.production_loop_r01_test and (args.profile != 'lcdm' or args.internal_step_test or args.production_lcdm or args.r04_ui_redraw_stress):
         parser.error('--production-loop-r01-test selects its own production LCDM and internal step flags')
+    if args.r01_external_input_test and not (
+            args.production_loop_r01_test and args.r01_explicit_arm and
+            not args.r01_test_staircase and args.r01_direct_micro_sensitivity and
+            args.r01_position_limit_adc <= 32 and args.r01_absolute_anchor_adc > 0 and
+            args.r01_test_max_duty <= 220 and args.r01_test_timeout_ms <= 6000):
+        parser.error('--r01-external-input-test requires an explicitly armed, bounded TSSOP20 production-loop R01 test with no internal sweep')
     if args.r01_high_res_trace and not args.production_loop_r01_test:
         parser.error('--r01-high-res-trace requires --production-loop-r01-test')
     if args.r01_touch_jog and not args.production_loop_r01_test:
@@ -580,6 +603,8 @@ def main():
     version = match.group(1)
     flags = (PRODUCTION_LCDM_FLAGS if (args.production_lcdm or args.production_loop_r01_test) else
              (FLAGS if args.profile == 'lcdm' else GENERIC_FLAGS))
+    if args.r01_disable_micro_trace:
+        flags = flags + ['SERVO_R01_TEST_DISABLE_MICRO_TRACE=1']
     if args.tjc_soft_tx:
         if args.profile != 'lcdm':
             parser.error('--tjc-soft-tx requires the TSSOP20 LCDM profile')
@@ -616,6 +641,8 @@ def main():
             flags.append(f'SERVO_ADC_FILTER_SHIFT_OVERRIDE={args.r01_filter_shift}')
         if args.r01_high_res_trace:
             flags.append('SERVO_R01_HIGH_RES_TRACE=1')
+        if args.r01_external_input_test:
+            flags.append('SERVO_R01_EXTERNAL_INPUT_TEST=1')
         if args.r01_touch_jog:
             flags += ['SERVO_R01_TOUCH_JOG_TEST=1',
                       f'SERVO_R01_TOUCH_JOG_TARGET_STEP_ADC={args.r01_touch_jog_target_step_adc}',
@@ -826,6 +853,8 @@ def main():
         raise SystemExit('Requested diagnostic-only R01 micro counter-drive duration is absent from the compiler command; candidate rejected')
     if args.r01_high_res_trace and '-DSERVO_R01_HIGH_RES_TRACE=1' not in build_log:
         raise SystemExit('R01 high-resolution trace define missing from the compiler command')
+    if args.r01_external_input_test and '-DSERVO_R01_EXTERNAL_INPUT_TEST=1' not in build_log:
+        raise SystemExit('R01 external-input test define missing from the compiler command')
     if args.r01_filter_shift is not None and f'-DSERVO_ADC_FILTER_SHIFT={args.r01_filter_shift}' not in build_log:
         raise SystemExit('Requested R01 ADC filter shift is absent from the compiler command')
     if f'-DSERVO_ADC_SAMPLE_COUNT={args.adc_sample_count}U' not in build_log:
@@ -872,7 +901,7 @@ def main():
         raise SystemExit('Unexpected firmware version strings: ' + repr(versions))
     remote_build_cleaned = cleanup_remote_build()
     atexit.unregister(cleanup_remote_build)
-    report = dict(version=args.pa6_single_pulse and 'V10.6_SIMB2PA6P' or version, profile=args.profile, pa6_single_pulse=args.pa6_single_pulse, pa6_pulse_width_us=100 if args.pa6_single_pulse else None, production_lcdm=(args.production_lcdm or args.production_loop_r01_test), production_loop_r01_test=args.production_loop_r01_test, r01_direct_micro_sensitivity=args.r01_direct_micro_sensitivity, r01_micro_counterdrive_ms=args.r01_micro_counterdrive_ms, r01_counterdrive_duty=args.r01_counterdrive_duty, r01_test_deadband_count=args.r01_test_deadband_count, r01_test_close_boost_duty=args.r01_test_close_boost_duty, r01_active_brake_lead_adc=args.r01_active_brake_lead_adc, r01_active_brake_duty=args.r01_active_brake_duty, r01_high_res_trace=args.r01_high_res_trace, r01_adc_filter_shift=args.r01_filter_shift, r01_adc_jump_limit_count=args.r01_adc_jump_limit_count, lcdm_motion_phase_test=args.lcdm_motion_phase_test, motion_phase_duty_permille=args.motion_phase_duty if args.lcdm_motion_phase_test else None, motion_phase_timeout_ms=args.motion_phase_timeout_ms if args.lcdm_motion_phase_test else None, r01_lcd_only_test=args.r01_lcd_only_test, r01_touch_jog=args.r01_touch_jog, r01_touch_jog_target_step_adc=args.r01_touch_jog_target_step_adc if args.r01_touch_jog else None, r01_touch_jog_brake_lead_adc=args.r01_touch_jog_brake_lead_adc if args.r01_touch_jog else None, r01_touch_jog_max_duty=args.r01_touch_jog_max_duty if args.r01_touch_jog else None, r01_touch_jog_position_limit_adc=args.r01_touch_jog_position_limit_adc if args.r01_touch_jog else None, r01_touch_jog_max_ms=args.r01_touch_jog_max_ms if args.r01_touch_jog else None, r01_touch_jog_max_drive_ms=args.r01_touch_jog_max_drive_ms if args.r01_touch_jog else None, tjc_soft_tx=args.tjc_soft_tx, r01_center_return_test=args.r01_center_return_test, r01_test_staircase=args.r01_test_staircase, r01_staircase_hold_endpoint=args.r01_staircase_hold_endpoint, r01_staircase_stop_on_motion=args.r01_staircase_stop_on_motion, r01_motion_confirm_adc=args.r01_motion_confirm_adc, r01_motion_confirm_samples=args.r01_motion_confirm_samples, internal_step_test=(args.internal_step_test or args.production_loop_r01_test), r01_explicit_arm=(args.r01_explicit_arm or args.production_loop_r01_test), r01_test_step_us=args.r01_test_step_us, r01_staircase_range_us=args.r01_staircase_range_us, r01_staircase_hold_ms=args.r01_staircase_hold_ms, r01_test_timeout_ms=args.r01_test_timeout_ms, r01_test_max_duty=args.r01_test_max_duty, r01_test_dwell_ms=args.r01_test_dwell_ms, r01_test_reverse_pause_ms=args.r01_test_reverse_pause_ms, r01_position_limit_adc=args.r01_position_limit_adc, r01_absolute_anchor_adc=args.r01_absolute_anchor_adc, r01_anchor_pulse_us=args.r01_anchor_pulse_us, r04_ui_redraw_stress=args.r04_ui_redraw_stress, adc_subsample_diagnostic=args.adc_subsample_diagnostic, adc_vdd_each_batch=args.adc_vdd_each_batch, r01_adc_capture_on_output=args.r01_adc_capture_on_output, adc_long_sample_diagnostic=args.adc_long_sample_diagnostic, force_coast=args.force_coast, direction_probe=args.direction_probe, probe_pulse_us=args.probe_pulse_us if args.direction_probe else None,
+    report = dict(version=args.pa6_single_pulse and 'V10.6_SIMB2PA6P' or version, profile=args.profile, pa6_single_pulse=args.pa6_single_pulse, pa6_pulse_width_us=100 if args.pa6_single_pulse else None, production_lcdm=(args.production_lcdm or args.production_loop_r01_test), production_loop_r01_test=args.production_loop_r01_test, r01_external_input_test=args.r01_external_input_test, r01_direct_micro_sensitivity=args.r01_direct_micro_sensitivity, r01_micro_counterdrive_ms=args.r01_micro_counterdrive_ms, r01_counterdrive_duty=args.r01_counterdrive_duty, r01_test_deadband_count=args.r01_test_deadband_count, r01_test_close_boost_duty=args.r01_test_close_boost_duty, r01_active_brake_lead_adc=args.r01_active_brake_lead_adc, r01_active_brake_duty=args.r01_active_brake_duty, r01_high_res_trace=args.r01_high_res_trace, r01_adc_filter_shift=args.r01_filter_shift, r01_adc_jump_limit_count=args.r01_adc_jump_limit_count, lcdm_motion_phase_test=args.lcdm_motion_phase_test, motion_phase_duty_permille=args.motion_phase_duty if args.lcdm_motion_phase_test else None, motion_phase_timeout_ms=args.motion_phase_timeout_ms if args.lcdm_motion_phase_test else None, r01_lcd_only_test=args.r01_lcd_only_test, r01_touch_jog=args.r01_touch_jog, r01_touch_jog_target_step_adc=args.r01_touch_jog_target_step_adc if args.r01_touch_jog else None, r01_touch_jog_brake_lead_adc=args.r01_touch_jog_brake_lead_adc if args.r01_touch_jog else None, r01_touch_jog_max_duty=args.r01_touch_jog_max_duty if args.r01_touch_jog else None, r01_touch_jog_position_limit_adc=args.r01_touch_jog_position_limit_adc if args.r01_touch_jog else None, r01_touch_jog_max_ms=args.r01_touch_jog_max_ms if args.r01_touch_jog else None, r01_touch_jog_max_drive_ms=args.r01_touch_jog_max_drive_ms if args.r01_touch_jog else None, tjc_soft_tx=args.tjc_soft_tx, r01_center_return_test=args.r01_center_return_test, r01_test_staircase=args.r01_test_staircase, r01_staircase_hold_endpoint=args.r01_staircase_hold_endpoint, r01_staircase_stop_on_motion=args.r01_staircase_stop_on_motion, r01_motion_confirm_adc=args.r01_motion_confirm_adc, r01_motion_confirm_samples=args.r01_motion_confirm_samples, internal_step_test=(args.internal_step_test or args.production_loop_r01_test), r01_explicit_arm=(args.r01_explicit_arm or args.production_loop_r01_test), r01_test_step_us=args.r01_test_step_us, r01_staircase_range_us=args.r01_staircase_range_us, r01_staircase_hold_ms=args.r01_staircase_hold_ms, r01_test_timeout_ms=args.r01_test_timeout_ms, r01_test_max_duty=args.r01_test_max_duty, r01_test_dwell_ms=args.r01_test_dwell_ms, r01_test_reverse_pause_ms=args.r01_test_reverse_pause_ms, r01_position_limit_adc=args.r01_position_limit_adc, r01_absolute_anchor_adc=args.r01_absolute_anchor_adc, r01_anchor_pulse_us=args.r01_anchor_pulse_us, r04_ui_redraw_stress=args.r04_ui_redraw_stress, adc_subsample_diagnostic=args.adc_subsample_diagnostic, adc_vdd_each_batch=args.adc_vdd_each_batch, r01_adc_capture_on_output=args.r01_adc_capture_on_output, adc_long_sample_diagnostic=args.adc_long_sample_diagnostic, force_coast=args.force_coast, direction_probe=args.direction_probe, probe_pulse_us=args.probe_pulse_us if args.direction_probe else None,
                   r01_staircase_micro_60ms=args.r01_staircase_micro_60ms,
                   r01_staircase_micro_window_ms=expected_micro_window,
                   r01_stop_brake_ms=args.r01_stop_brake_ms,

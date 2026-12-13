@@ -207,6 +207,9 @@ static int16_t s_r01_prod_center_offset_adc;
 static uint16_t s_r01_prod_anchor_feedback_adc;
 static uint16_t s_r01_prod_anchor_raw_adc;
 static uint8_t s_r01_prod_anchor_seeded;
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U
+static uint8_t s_r01_diag_preload_active;
+#endif
 static uint8_t s_r01_prod_lock_telemetry_captured;
 static uint8_t s_r01_prod_raw_guard_samples;
 static uint32_t s_r01_prod_raw_guard_last_sample_ms;
@@ -581,6 +584,9 @@ void Servo_Control_Init(void)
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
   s_r01_prod_anchor_seeded = 0U;
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U
+  s_r01_diag_preload_active = 0U;
+#endif
   g_r01_prod_motion_locked = 0U;
   g_r01_prod_motion_lock_reason = 0U;
   g_r01_prod_nonzero_duty_count = 0U;
@@ -823,6 +829,9 @@ void Servo_Control_Update1ms(void)
     }
     int32_t displacement = (int32_t)feedback - (int32_t)s_r01_prod_anchor_feedback_adc;
     int32_t guard_displacement =
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U
+        s_r01_diag_preload_active ? displacement :
+#endif
         (SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC != 0U) ?
         ((int32_t)feedback - (int32_t)SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) :
         displacement;
@@ -994,6 +1003,7 @@ void Servo_Control_Update1ms(void)
       ((int32_t)input_us == preload_pulse);
   if (diagnostic_preload_reference)
   {
+    s_r01_diag_preload_active = 1U;
     /* Let the diagnostic preload take up same-direction backlash through the
      * guarded production loop. Do not consume it as the one-shot measured
      * microstep; the following 1..8 us change is measured from this reference. */
@@ -1001,6 +1011,12 @@ void Servo_Control_Update1ms(void)
     s_r01_micro_direction = 0;
     s_r01_micro_request_dir = 0;
     s_r01_micro_phase = 0U;
+    s_r01_prod_anchor_feedback_adc = feedback;
+    s_r01_prod_anchor_raw_adc = R01RawAnchor_Get();
+    g_r01_prod_anchor_adc = feedback;
+    g_r01_prod_anchor_raw_adc = s_r01_prod_anchor_raw_adc;
+    g_r01_prod_max_displacement_adc = 0U;
+    g_r01_prod_max_raw_displacement_adc = 0U;
   }
   else
 #endif
@@ -1011,17 +1027,35 @@ void Servo_Control_Update1ms(void)
     s_r01_micro_request_dir = 0;
     s_r01_micro_phase = 0U;
   }
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+  /* The explicitly selected R01 sensitivity diagnostic must observe each
+   * one-microsecond command, whether supplied by its internal simulator or
+   * by the later external-input confirmation run. */
+  else if (abs_i16((int16_t)((int32_t)input_us - s_r01_micro_reference_us)) >= 1U)
+#else
   else if (abs_i16((int16_t)((int32_t)input_us - s_r01_micro_reference_us)) >= 3U)
+#endif
   {
     uint16_t reference = s_r01_micro_reference_us;
     uint16_t delta_us = abs_i16((int16_t)((int32_t)input_us - reference));
-    s_r01_micro_reference_us = input_us;
     int32_t delta_adc = (int32_t)Servo_Control_MapPulseToAdc(input_us) -
                         Servo_Control_MapPulseToAdc(reference);
     if (delta_us >= 8U || delta_adc * s_r01_micro_direction < 0)
     {
+      s_r01_micro_reference_us = input_us;
       s_r01_micro_direction = 0;
       s_r01_micro_phase = 0U;
+    }
+    else
+    {
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+      /* Hold the reference while one bounded response is in flight. The
+       * command is consumed when the pulse/coast/brake window completes. */
+      if (s_r01_micro_phase == 0U)
+        s_r01_micro_reference_us = input_us;
+#else
+      s_r01_micro_reference_us = input_us;
+#endif
     }
     s_r01_micro_request_dir = 0;
     if (delta_us < 8U && delta_adc != 0 && s_r01_micro_direction == 0)
@@ -1040,7 +1074,11 @@ void Servo_Control_Update1ms(void)
       g_r01_prod_fine_exit = 4U;
     }
     else if (effective_target == target &&
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+             (int32_t)error * s_r01_micro_request_dir >= 1)
+#else
              (int32_t)error * s_r01_micro_request_dir >= 2)
+#endif
     {
       s_r01_micro_start_feedback = feedback;
       s_r01_micro_start_raw = R01RawAnchor_Get();
@@ -1147,7 +1185,12 @@ void Servo_Control_Update1ms(void)
          * Return now so normal PID duty cannot restart in this same update. */
         s_r01_micro_phase = 0U;
         s_r01_micro_direction = 0;
-#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_STAIRCASE
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+        /* A no-motion 1-us trial is not the end of the same-direction
+         * sensitivity check. Coast this bounded pulse and consume it so a
+         * subsequent +1-us input can continue through +2/+3 us. */
+        s_r01_micro_reference_us = input_us;
+#elif SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_STAIRCASE
         /* In the cumulative-input bench run, a single 3-us breakaway pulse
          * timing out is not failure of the whole accumulated command. Coast
          * this pulse and let the commanded staircase continue; the global
@@ -1188,6 +1231,11 @@ void Servo_Control_Update1ms(void)
     {
       s_r01_micro_phase = 0U;
       s_r01_micro_direction = 0;
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+      s_r01_micro_reference_us = input_us;
+      /* Keep the bounded sensitivity diagnostic armed for the next distinct
+       * 1..3 us command. Global position and time guards remain. */
+#else
 #if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_TEST_STAIRCASE
       /* A completed 3-us production microstep is one segment of the armed
        * cumulative staircase. Coast between segments, but keep the overall
@@ -1197,6 +1245,7 @@ void Servo_Control_Update1ms(void)
        * normal PID and silently re-energize after its coast/brake window. */
       g_r01_production_test_active = 0U;
       g_r01_active_test_arm_request = 2U;
+#endif
 #endif
       HBridge_Coast();
       s_status.state = SERVO_STATE_HOLD;

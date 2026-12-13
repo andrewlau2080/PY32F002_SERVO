@@ -340,6 +340,32 @@ try:
     for sample in range(cfg["samples"]):
         out = {"sample": sample, "monotonic_s": time.monotonic(),
                "core": str(target.get_state()), "symbols": {}}
+        if cfg.get("pwm_capture"):
+            gpio_moder = target.read32(0x50000000)
+            gpio_idr = target.read32(0x50000010)
+            gpio_afrl = target.read32(0x50000020)
+            tim1 = 0x40012C00
+            tim_cr1 = target.read32(tim1 + 0x00)
+            tim_dier = target.read32(tim1 + 0x0C)
+            tim_sr = target.read32(tim1 + 0x10)
+            tim_ccmr1 = target.read32(tim1 + 0x18)
+            tim_ccer = target.read32(tim1 + 0x20)
+            out["pwm_capture_hw"] = {
+                "gpioa_pa3_level": (gpio_idr >> 3) & 1,
+                "gpioa_pa3_mode": (gpio_moder >> 6) & 3,
+                "gpioa_pa3_af": (gpio_afrl >> 12) & 15,
+                "gpioa_moder": hex(gpio_moder),
+                "gpioa_afrl": hex(gpio_afrl),
+                "tim1_cr1": hex(tim_cr1),
+                "tim1_dier": hex(tim_dier),
+                "tim1_sr": hex(tim_sr),
+                "tim1_ccmr1": hex(tim_ccmr1),
+                "tim1_ccer": hex(tim_ccer),
+                "cc1_input_selection": tim_ccmr1 & 3,
+                "cc1_interrupt_enabled": (tim_dier >> 1) & 1,
+                "cc1_capture_enabled": tim_ccer & 1,
+                "tim1_counter_enabled": tim_cr1 & 1,
+            }
         if cfg["adc_snapshot"]:
             required = ("g_adc_diag_snapshot_request", "g_adc_diag_snapshot_ack",
                         "g_r01_production_test_active", "s_duty")
@@ -499,7 +525,7 @@ def main():
     parser.add_argument("--watch-r01-ms", type=int, default=0,
                         help="after arming, collect compact live ADC/command/sweep samples for 100..10000 ms")
     parser.add_argument("--pwm-capture", action="store_true",
-                        help="read the external PWM input and controller status without motion commands")
+                        help="read external PWM telemetry plus PA3/TIM1 register configuration, without motion commands")
     parser.add_argument("--motion-phase", action="store_true",
                         help="read only the limited LCDM motion-phase telemetry symbols")
     parser.add_argument("--arm-motion-phase", action="store_true",
@@ -809,6 +835,7 @@ def main():
                "arm_motion_phase": args.arm_motion_phase,
                "motion_phase_arm_from_us": args.motion_phase_arm_from_us,
                "enable_motion_phase_input": args.enable_motion_phase_input,
+               "pwm_capture": args.pwm_capture,
                "samples": 0 if (args.arm_motion_phase_only or args.arm_r01_motion_only) else args.samples,
                "interval_ms": args.interval_ms,
                "symbols": {name: [addresses.get(name), size, signed]
