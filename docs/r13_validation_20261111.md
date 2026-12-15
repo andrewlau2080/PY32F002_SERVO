@@ -53,3 +53,10 @@ R01–R12 未通过项留待后续统一复核，本轮未重跑。
 
 - 源码复核发现加载端会拒绝`model_id=0`，但没有拒绝`profile_id=0`；保存端也允许零profile，可能让未指定工况的记录被当成有效身份。已在`src/servo_model_store.c`补上读写两端的非零profile要求。
 - 修改后运行`git diff --check`通过；Ubuntu TSSOP20生产LCDM构建通过，归档`build/releases/V10.6_TSSOP20_R13_R21_PROFILE_GUARD_20261121/`，BIN 16,240B，SHA256=`9a6d151bfbdf7df2ec61039727a38c79dc5e0744bbe277228dea627de06f50f4`。未运行测试、未下载。该改动不能替代生产Save调用、运行时资格状态机及Flash板测；R13仍未通过。
+
+## 2026-12-15 R13/R14双槽存储复核
+
+- 当前生产`src/servo_model_store.c`通过mock Flash回归33/33；报告`firmware/evidence/r13_review_20261215/model_store/report.json`，SHA256=`bbef6da1690ed8ccaa6eeb6afcc1766815154d157727944a99d9c8dac4e98c67`。覆盖槽代次、身份/质量拒绝、资格false、擦除/写入失败回退、CRC和IRQ状态恢复。
+- 存储源码SHA256=`b4b3d6de4e9a6f2dbb0a1ddb2542d1fe4e2a2df68a614c1c79040a3c80c0ec78`；头文件SHA256=`beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561`。
+- 本轮搜索仍只发现`Servo_ModelStore_Save()`声明和定义，没有生产调用；启动默认model/profile均为0，供电身份也fail-closed为0。未构建、下载或写入实板Flash。
+- 结果只复核存储层。R13仍缺可信模型快照生成、资格状态机、运行身份配置、生产提交调用、实板读回/复位/掉电验证；R14仍缺静止维护窗口、保存节流与实体Flash忙时控制验证。不可因mock测试通过而开启自动保存。
