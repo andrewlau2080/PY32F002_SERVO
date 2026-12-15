@@ -299,3 +299,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 使用R451A相同源码和220‰残差SETTLE下限，方向改为正向1500→1600µs。BIN18,416B SHA256=`6ac9f20219823512a4e4baccb2de124bb16741002d5b0de5eb67febf41a50a48`，manifest=`build/releases/V10.6_R452A_FORWARD100_STRONG_RESIDUAL_GUARD240_20261215/manifest.json`；2MHz under-reset下载，动作前反馈3463ADC、active=0、duty=0、core Running。
 - 起点3462ADC、目标3655，峰值3672，最终3653ADC、目标误差+2ADC；位移峰值210ADC，未触发240ADC位移保护。stop_flags=1，残差校正启动后将反馈拉回目标附近，但500ms硬截止到时仍未COAST，exit reason16=10+TIMEOUT，故**不能判通过**。正/反向PWM tick2772/1067，pad mismatch0；结束active=0、duty=0、core Running。完整轨迹见`firmware/evidence/r10_r16_motion_phase_20261215/r452a_forward100_strong_residual_posttest_telemetry.json`。
 - 本轮表明220‰校正将先前−20ADC终点误差改善到+2ADC，但需要超过500ms才能完成静稳判定。当前板R452A停机、反馈约3653ADC。下一步先回到低反馈区，再以相同占空/行程保护只延长硬截止，检查是否能稳定COAST；不能把TIMEOUT下的位置接近目标计为通过。
+
+### 2026-12-15 诊断截止扩展及R453A回程
+
+- `tools/build_v10_ubuntu.py`将仅用于LCDM motion-phase诊断的最大硬截止从500ms扩到800ms（默认仍500ms），便于区分近目标但尚未静稳与真正位置失败；源码SHA256=`ea95f139563840e098c6f4c9b681e5fb342100c0e16e1ddcb3af95d9dd7c3e88`。不改变产品控制配置。R453A使用800ms、220‰、240ADC保护、反向100µs；BIN18,420B SHA256=`79e043d3c4d6ef90ae2f6b1b07ea88b9ecd41f83561524bfd8ddc59637a691b9`，manifest=`build/releases/V10.6_R453A_REVERSE100_STRONG_RESIDUAL_T800_GUARD240_20261215/manifest.json`，2MHz under-reset下载。
+- 起点3639ADC、目标3446，最低3459、最终3461ADC，目标误差−15ADC；位移峰值180ADC。约389ms起SETTLE持续输出−100‰但反馈停留在3459–3461，直到800ms TIMEOUT；stop_flags=0，未触发残差修正或240ADC保护；反/正向PWM tick5067/332、pad mismatch0，最终active=0、duty=0、core Running。完整轨迹`firmware/evidence/r10_r16_motion_phase_20261215/r453a_reverse100_strong_residual_t800_posttest_telemetry.json`。
+- **延长截止仍失败**：末段100‰输出未克服机械空隙/负载，增加静止等待时间不能代替breakaway输出。当前板R453A停机、反馈约3461ADC；下一候选只提高诊断SETTLE最低输出，硬位移保护仍为240ADC。

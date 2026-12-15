@@ -49,7 +49,7 @@ def main():
     parser.add_argument('--motion-phase-duty', type=int, default=200,
                         help='motion-phase test drive/brake cap in permille (180..300; default 200; 180 is the reversal gate)')
     parser.add_argument('--motion-phase-timeout-ms', type=int, default=500,
-                        help='motion-phase test hard cutoff in ms (60..500; default 500)')
+                        help='motion-phase test hard cutoff in ms (60..800; default 500)')
     parser.add_argument('--motion-phase-step-us', type=int, default=50,
                         help='internal motion-phase PWM offset from 1500 us (10..300; default 50)')
     parser.add_argument('--motion-phase-direction', choices=['forward', 'reverse'], default='forward',
@@ -595,8 +595,8 @@ def main():
         parser.error('--lcdm-motion-phase-test requires the LCDM runtime feedback loop and cannot combine with other motion diagnostics')
     if not 180 <= args.motion_phase_duty <= 300:
         parser.error('--motion-phase-duty must be in 180..300 permille to pass the H-bridge reversal gate')
-    if not 60 <= args.motion_phase_timeout_ms <= 500:
-        parser.error('--motion-phase-timeout-ms must be in 60..500 ms')
+    if not 60 <= args.motion_phase_timeout_ms <= 800:
+        parser.error('--motion-phase-timeout-ms must be in 60..800 ms')
     if not 10 <= args.motion_phase_step_us <= 300:
         parser.error('--motion-phase-step-us must be in 10..300 us')
     if (not 500 <= args.motion_phase_base_pulse_us <= 2500 or
