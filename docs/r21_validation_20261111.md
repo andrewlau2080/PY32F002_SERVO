@@ -26,3 +26,8 @@
 
 - `src/servo_model_store.c` 加载时现在拒绝`expected_profile_id=0`，保存时拒绝`model->profile_id=0`。这样未配置工况不能被存档或匹配为有效模型；不会伪造电机供电电压，也不改变已知的4.8–8.4V项目范围。
 - 修改后Ubuntu TSSOP20生产LCDM构建通过，归档`build/releases/V10.6_TSSOP20_R13_R21_PROFILE_GUARD_20261121/`，BIN 16,240B，SHA256=`9a6d151bfbdf7df2ec61039727a38c79dc5e0744bbe277228dea627de06f50f4`；manifest含完整源码/SDK/flags哈希，`flashed=false`。未运行测试、未下载。仍需定义实际profile编码（型号、供电使用档、马达/齿轮箱/负载），并接通可信模型快照/资格/保存调用；R21未通过。
+
+## 2026-12-15 身份筛选现状复核
+
+- 当前`Servo_Params_Init()`默认model/profile ID仍为0，生产`app_model_store_init_context()`把expected motor supply传0；`Servo_ModelStore_InitFor()`因此继续拒绝所有存储模型。该行为保持fail-closed，不用MCU VDD伪造电机供电身份。
+- 当前双槽store mock Flash回归33/33，见`firmware/evidence/r13_review_20261215/model_store/report.json`。R21仍缺非零model/profile档案、可信电机供电身份、首台建档/安全保存和多马达/齿轮箱/负载工况数据；没有改配置或启用学习模型。
