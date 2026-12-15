@@ -63,6 +63,17 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 结论：反向制动确实发生，但峰值和终点均越过±8ADC目标窗，**R10/R16未通过**。固件计数及pad mismatch=0不等同于外部PA6/PB0波形测量。完整记录：`firmware/evidence/r10_r16_motion_phase_20261215/r426a_step50_result.json`。
 - 下一步：结合轨迹提前预刹触发，再做同样的受限单方向阶跃；若不能压进8ADC窗，继续调整前先定位制动启动延迟与反向占空实际波形。当前板R426A已停机，active=0、duty=0。
 
+### R427A源码调整（待构建/上板）
+
+- R426A在SWD轨迹采样中从+2ADC预触发阈值到反桥输出可见的遥测间隔较长，最终越过8ADC硬保护。只将诊断软触发提前量由6提高到7ADC（8ADC上限下阈值由2降到1）；驱动、反向制动限幅、500ms截止及其它算法保持不变。
+- 涉及`src/app_entry.c`，SHA256=`c46b86c45b3cf3780e034f891f6c8ce3efdfa0b4cf906102d753070b46ec8f24`。R427A构建通过，BIN 18,288B，SHA256=`c20951a787403c629debb720274862031c59e92115ae9cdf31ab7980467c0b0c`；manifest在`build/releases/V10.6_R427A_STEP50_GUARDLEAD7_20261215/manifest.json`。尚未下载或触发动作；下一步只做一次内部1500→1550µs受限阶跃并读取阶段轨迹。
+
+### R427A实板结果
+
+- R427A已2MHz under-reset下载运行，未做整片Flash回读。内部1500→1550µs单次阶跃；起点3584ADC、峰值/终点3585（+1），正向PWM计数4、反向0；21ms因1ADC软触发进入COAST，active0/duty0、core Running。
+- 结论：**无有效位移，R10/R16未通过**。把提前量从6改到7导致8-count窗内阈值降为1ADC，动作刚开始即被锁住。证据`firmware/evidence/r10_r16_motion_phase_20261215/r427a_step50_result.json`。当前板R427A已停机。
+- 下一轮恢复6ADC提前量，采用20µs内部阶跃、48ADC硬位移限额及500ms截止，确认阶段器能否完成有意义的短目标动作；不会重复+50µs/8ADC组合。
+
 ## 2026-11-25 离板进展
 
 - 新增的`inc/lcdm_motion_phase.h`把反向制动开始/结束从customer profile固定阶段时间改为决策接口：由signed位置误差、反馈速度、qualified stopping distance/保守回退距离选择阶段，并在速度进入停止带前锁住BRAKE阶段；硬超时独立coast。该层尚未接入生产路径。

@@ -1,0 +1,32 @@
+{
+  "candidate": "R427A",
+  "test": "internal 1500 to 1550 us forward step",
+  "bin_sha256": "c20951a787403c629debb720274862031c59e92115ae9cdf31ab7980467c0b0c",
+  "limits": {
+    "requested_duty_permille": 220,
+    "position_guard_adc": 8,
+    "timeout_ms": 500,
+    "soft_guard_threshold_adc": 1
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3584,
+    "peak_feedback_adc": 3585,
+    "peak_displacement_adc": 1,
+    "final_feedback_adc": 3585,
+    "final_displacement_adc": 1,
+    "target_adc": 3680,
+    "forward_pwm_ticks": 4,
+    "reverse_pwm_ticks": 0,
+    "pad_mismatch_ticks": 0,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 21,
+    "exit_phase": "COAST",
+    "active": 0,
+    "hbridge_duty": 0,
+    "stop_flags": 2,
+    "vdd_mv": 3306
+  },
+  "result": "FAIL_NO_USEFUL_MOTION",
+  "notes": "The 1-count soft guard latched after the first count of travel. Output stopped before meaningful motion or counter-braking; final displacement remained 1 ADC count."
+}
