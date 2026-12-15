@@ -719,3 +719,4 @@ TSSOP20配置中PA0给电位器供电，ADC参考为同源VDDA，位置ADC为比
 - **R15长调度间隔冻结复核（2026-12-15）**：R04 scheduler现于elapsed>4ms coasts、通知adaptive learner样本无效并重置LCDM运动估计状态；纯scheduler边界5/5，force-coast构建通过未下载。R15其他故障覆盖及板测仍缺；当前R413C idle/coast。详见`docs/r15_validation_20261111.md`。
 - **R02当前源码回归与静止只读复核（2026-12-15）**：生产ADC模拟HAL回归TSSOP20 59/59；匹配R413C ELF只读12帧，raw3487–3490、filtered3488–3490、VDD3293–3318mV，active0/duty0。未改补偿算法；R02仍缺PA4/VDDA/PA0同刻电压及负载瞬态证据。详见`docs/r02_validation_20261110.md`和`firmware/evidence/r02_review_20261215/`。
 - **R08旧slew测试入口修正（2026-12-15）**：旧脚本引用已迁移的`app_entry.c`函数并在测试前报错；现直接测生产`lcdm_output_guard.h`。轨迹17/17、R08 slew 7/7、完整输出guard C99/C11 + UBSan各9/9。未改固件/未板测；R08仍缺实体运动。详见`docs/r08_validation_20261111.md`和`firmware/evidence/r08_review_20261215/`。
+- **R09停车距离算术边界复核（2026-12-15）**：生产预测器限幅/单位复核未发现新算法缺陷；新增最大速度、减速度和延迟边界后10/10通过。无固件改动/板上动作；实测速度、制动减速度及停车点仍缺。详见`docs/r09_validation_20261111.md`和`firmware/evidence/r09_review_20261215/`。

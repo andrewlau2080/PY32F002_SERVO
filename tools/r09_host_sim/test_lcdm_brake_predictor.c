@@ -25,6 +25,12 @@ int main(void)
   check("caps corrupted velocity input",
         LcdmBrakePredictor_StoppingDistanceQ4(65535U, 128U, 8U, 8U, 0U),
         LcdmBrakePredictor_StoppingDistanceQ4(2048U, 128U, 8U, 8U, 0U));
+  check("maximum bounded speed and latency stay in range",
+        LcdmBrakePredictor_StoppingDistanceQ4(2048U, 1U, 65535U, 8U, 255U),
+        34076672U);
+  check("maximum deceleration and latency round safely",
+        LcdmBrakePredictor_StoppingDistanceQ4(2048U, 65535U, 8U, 8U, 255U),
+        522753U);
   check("test harness clean", failures, 0U);
   return failures ? 1 : 0;
 }

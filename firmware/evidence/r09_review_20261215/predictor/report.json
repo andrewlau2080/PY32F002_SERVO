@@ -1,0 +1,14 @@
+{
+  "files_sha256": {
+    "inc/lcdm_brake_predictor.h": "ca097b0342400cca3eea8b6a7cbe83d9e54ec8548ffc83b6bcb96186bfadabf5",
+    "tools/r09_host_sim/test_lcdm_brake_predictor.c": "0a8c8df183873e7bec10b67cc8854e8e7144017c482b000b20c828e90eae4690",
+    "tools/r09_host_sim/run_lcdm_brake_predictor_test.py": "0d4855b0ce240d9e932e8a8b14589451d6115d1de14c9ec58c597691cda2b982",
+    "inc/servo_adaptive.h": "fd7c0c15fa84fd41ef108d0e5c1c778da7fb697c242db8ad1360768030927e16",
+    "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+    "src/app_entry.c": "a6dc3a5791eb12e8c25194b7ecfeb444a4d08c29719c0b8db622cd494c777788"
+  },
+  "pass_count": 10,
+  "fail_count": 0,
+  "exit_code": 0,
+  "scope": "Production LCDM braking-distance arithmetic; sample qualification, Q4/Q8 conversion, rounding, latency margin, and monotonic response. No motor, ADC, or physical braking evidence."
+}
