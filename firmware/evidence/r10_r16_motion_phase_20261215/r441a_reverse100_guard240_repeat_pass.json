@@ -1,0 +1,37 @@
+{
+  "candidate": "R441A (same BIN as R439A)",
+  "test": "repeat internal 1600 to 1500 us reverse step after paired round trip",
+  "bin_sha256": "4c74a24a4c5547da9bed2253b198f41b52c659e465b521e8f2883251e6f2c204",
+  "limits": {
+    "requested_drive_duty_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3555,
+    "target_adc": 3362,
+    "minimum_feedback_adc": 3364,
+    "exit_feedback_adc": 3364,
+    "peak_displacement_adc": 191,
+    "final_target_error_adc": -2,
+    "reverse_pwm_ticks": 2727,
+    "forward_pwm_ticks": 282,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 356,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3315
+  },
+  "comparison_to_r439a": {
+    "peak_displacement_difference_adc": -8,
+    "final_target_error_difference_adc": -4
+  },
+  "result": "PASS_FOR_REPEATED_GUARDED_REVERSE_100US_SUBTEST",
+  "notes": "Reverse repeat remains within the protected window; external bridge waveform and complete R10/R16 customer profile remain unverified.",
+  "raw_readback": "r441a_reverse100_posttest_telemetry.json"
+}
