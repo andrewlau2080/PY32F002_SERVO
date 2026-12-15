@@ -1,0 +1,33 @@
+{
+  "candidate": "R436A",
+  "test": "internal 1550 to 1500 us reverse step",
+  "bin_sha256": "fc3c90c2686079eb29bd90acddb7c539d2fc7312fd6fd505abbb27cf59e0e129",
+  "limits": {
+    "requested_drive_duty_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 112,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3625,
+    "target_adc": 3529,
+    "minimum_feedback_adc": 3534,
+    "peak_displacement_adc": 91,
+    "exit_feedback_adc": 3534,
+    "final_target_error_adc": -5,
+    "reverse_pwm_ticks": 1806,
+    "forward_pwm_ticks": 167,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 266,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "servo_current_duty_after_exit": 0,
+    "hbridge_duty_at_profile_clear": -100,
+    "vdd_mv": 3311
+  },
+  "result": "PASS_FOR_GUARDED_REVERSE_50US_SUBTEST",
+  "notes": "The motion stopped 5 ADC counts beyond target within the +/-8 window, without reaching the 112-count guard or 500ms timeout. Profile-clear telemetry sampled HBridge duty before the subsequent coast publish; servo duty after exit is zero. No external pin waveform capture was made."
+}

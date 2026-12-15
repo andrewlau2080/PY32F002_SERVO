@@ -4121,7 +4121,7 @@ static int16_t lcdm_servo_loop_update_fast(void)
     /* The 8-count travel guard was crossed before the measured brake began.
      * Advance predicted braking substantially; the directional guard below
      * prevents any post-latch re-acceleration. */
-    phase_config.brake_margin_q4 = 24U * 16U;
+    phase_config.brake_margin_q4 = 32U * 16U;
     phase_config.fallback_brake_distance_q4 = (uint16_t)fallback_brake_distance_q4;
     phase_config.max_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
     {
