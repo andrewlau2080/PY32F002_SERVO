@@ -1,0 +1,1 @@
+fault telemetry: ADC low/high, debounce, input lost and range release passed

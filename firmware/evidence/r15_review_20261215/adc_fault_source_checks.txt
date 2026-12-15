@@ -1,0 +1,14 @@
+PASS: invalid ADC coasts H-bridge
+PASS: invalid ADC invalidates learner sample seed
+PASS: invalid ADC resets LCDM observer seed
+PASS: invalid ADC returns before closed-loop continuation
+PASS: undervoltage coast guard is TSSOP20-only
+PASS: low VDD resets learner sample seed
+PASS: low VDD publishes dedicated fault state and event
+PASS: low VDD fault coasts H-bridge
+PASS: production generic VDD guard is TSSOP20-only
+PASS: generic low VDD resets learner and coasts
+PASS: generic controller reports VDD_LOW with zero duty
+PASS: generic low VDD exits before drive continuation
+PASS: TJC LCDM displays the VDD-low state
+R15 ADC fault-path checks: 13 passed, 0 failed

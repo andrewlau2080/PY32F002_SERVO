@@ -57,7 +57,7 @@ typedef struct { uint16_t pulse_us; uint32_t edge_count; } Sample;
 static void HBridge_Coast(void) { coast_calls++; }
 static void Servo_Adaptive_Update(uint32_t t, int a, int b, bool valid) { (void)t; (void)a; (void)b; if (!valid) invalid_calls++; }
 static void lcdm_servo_clear_output_guard(void) {}
-static void lcdm_servo_customer_profile_clear(void) {}
+static void lcdm_servo_customer_profile_clear(uint8_t reason) { (void)reason; }
 static bool lcdm_servo_adc_is_valid(uint16_t raw) { return raw > 30 && raw < 4065; }
 static void lcdm_servo_curve_publish(uint16_t pwm, uint16_t raw, uint16_t target, uint16_t feedback, int16_t error, int16_t duty, uint8_t event)
 { (void)pwm; publish_calls++; pub_event=event; pub_duty=duty; pub_error=error; pub_feedback=feedback; pub_raw=raw; pub_state=s_lcdm_servo_current_state; assert(error == (int)target - feedback); }
