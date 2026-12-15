@@ -17,7 +17,7 @@ static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
 {
   if (elapsed_ms < 5U)
   {
-    return 330U;
+    return 350U;
   }
   if (elapsed_ms < 9U)
   {
@@ -25,7 +25,7 @@ static inline uint16_t R01BreakawayPulse_GetDuty(uint32_t elapsed_ms,
   }
   if (!motion_seen && (elapsed_ms == 9U))
   {
-    return 330U;
+    return 350U;
   }
   if (elapsed_ms < 13U)
   {

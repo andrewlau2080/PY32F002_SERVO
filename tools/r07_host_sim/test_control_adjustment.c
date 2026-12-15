@@ -94,10 +94,15 @@ int main(void)
   g_servo_adaptive_snapshot.speed_gain_q8_forward = 1600U;
   check("feedforward is capped at maximum duty",
         Servo_Adaptive_GetFeedForwardDuty(160, 200U, 500U), 500);
+  g_servo_adaptive_snapshot.confidence_permille = 0U;
   check("zero reference velocity returns fallback",
         Servo_Adaptive_GetFeedForwardDuty(0, 200U, 500U), 200);
-  check("zero max duty returns fallback",
-        Servo_Adaptive_GetFeedForwardDuty(160, 200U, 0U), 200);
+  check("fallback duty is capped when model confidence is zero",
+        Servo_Adaptive_GetFeedForwardDuty(160, 700U, 500U), 500);
+  check("fallback duty is capped at zero reference velocity",
+        Servo_Adaptive_GetFeedForwardDuty(0, 200U, 100U), 100);
+  check("zero max duty returns zero",
+        Servo_Adaptive_GetFeedForwardDuty(160, 200U, 0U), 0);
 
   g_servo_adaptive_snapshot.speed_gain_q8_forward = 12800U;
   g_servo_adaptive_snapshot.reference_speed_gain_q8_forward = 12800U;

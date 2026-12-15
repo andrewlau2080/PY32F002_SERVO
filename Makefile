@@ -82,6 +82,7 @@ SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC ?= 0
 SERVO_R01_TEST_ACTIVE_BRAKE_DUTY ?= 0
 SERVO_R01_TEST_POSITION_LIMIT_ADC ?= 16
 SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC ?= 0
+SERVO_R01_TEST_FIXED_FEEDBACK_ORIGIN ?= 0
 SERVO_R01_TEST_ANCHOR_PULSE_US ?= 1500
 SERVO_R01_TEST_STEP_US ?= 1
 SERVO_R01_TEST_DWELL_MS ?= 1000
@@ -105,10 +106,20 @@ SERVO_R01_TEST_DIRECT_HOLD_MS ?= 300
 SERVO_R01_TEST_DIRECT_PREHOLD_MS ?= 250
 SERVO_R01_TEST_PRELOAD_STEP_US ?= 0
 SERVO_R01_TEST_PRELOAD_HOLD_MS ?= 0
+SERVO_R01_TEST_PRELOAD_FORCE_RAMP ?= 0
 SERVO_R01_TEST_MICRO_KICK_MS ?= 0
 SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS ?= 60
 SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC ?= 3
 SERVO_R01_TEST_TIMEOUT_MS ?= 1000
+ifeq ($(SERVO_R01_TEST_FIXED_FEEDBACK_ORIGIN),1)
+ifneq ($(shell test $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a \
+    $(SERVO_R01_EXPLICIT_ARM) -eq 1 -a \
+    $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \
+    $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 212 -a \
+    $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000 && echo yes),yes)
+$(error fixed R01 feedback origin requires explicit guarded production-loop R01 with an absolute ADC anchor, <=212 ADC travel, and <=6s timeout)
+endif
+endif
 SERVO_PA6_SINGLE_PULSE_TEST ?= 0
 SERVO_PA6_SINGLE_PULSE_WIDTH_US ?= 100
 SERVO_ENABLE_COMM ?= 1
@@ -247,15 +258,28 @@ endif
 ifneq ($(shell test $(SERVO_R01_TEST_MAX_DUTY) -le 500 && echo yes),yes)
 $(error SERVO_R01_EXPLICIT_ARM duty limit must be <=500 permille)
 endif
+ifeq ($(SERVO_R01_TEST_PRELOAD_FORCE_RAMP),1)
+ifneq ($(shell test $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a $(SERVO_R01_EXPLICIT_ARM) -eq 1 -a $(SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY) -eq 1 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -ne 0 -a $(SERVO_R01_TEST_PRELOAD_HOLD_MS) -ge 20 -a $(SERVO_R01_TEST_PRELOAD_HOLD_MS) -le 1000 -a $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 32 -a $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000 -a $(SERVO_R01_TEST_MAX_DUTY) -ge 400 -a $(SERVO_R01_TEST_MAX_DUTY) -le 500 && echo yes),yes)
+$(error PRELOAD_FORCE_RAMP requires an armed, anchored direct microstep with preload, <=32 ADC guard, 400..500 permille cap, and <=6s timeout)
+endif
+endif
 ifneq ($(shell test $(SERVO_R01_TEST_MAX_DUTY) -le 220 && echo yes),yes)
-ifneq ($(shell if test $(SERVO_R01_TEST_MAX_DUTY) -le 260 && { \
+ifneq ($(shell if { test $(SERVO_R01_TEST_MAX_DUTY) -le 350 || test $(SERVO_R01_TEST_PRELOAD_FORCE_RAMP) -eq 1 -a $(SERVO_R01_TEST_MAX_DUTY) -le 500 -a $(SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY) -eq 1 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -ne 0 -a $(SERVO_R01_TEST_PRELOAD_HOLD_MS) -ge 20 -a $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 32 -a $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000; } && { \
     { test $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a \
       $(SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY) -eq 1 -a \
       $(SERVO_R01_TEST_STEP_US) -ge -3 -a $(SERVO_R01_TEST_STEP_US) -le 3 -a $(SERVO_R01_TEST_STEP_US) -ne 0 -a \
       $(SERVO_R01_TEST_MICRO_KICK_MS) -le 10 -a \
       $(SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS) -le 250 -a \
       $(SERVO_R01_TEST_PRELOAD_STEP_US) -eq 0 -a \
+      $(SERVO_R01_TEST_MAX_DUTY) -le 260 -a \
       $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 24 -a \
+      $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \
+      $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000; } || \
+    { test $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a \
+      $(SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY) -eq 1 -a \
+      $(SERVO_R01_TEST_STEP_US) -ge -3 -a $(SERVO_R01_TEST_STEP_US) -le 3 -a $(SERVO_R01_TEST_STEP_US) -ne 0 -a \
+      $(SERVO_R01_TEST_PRELOAD_STEP_US) -ne 0 -a \
+      $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 32 -a \
       $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \
       $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000; } || \
     { test $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a \
@@ -278,7 +302,7 @@ ifneq ($(shell if test $(SERVO_R01_TEST_MAX_DUTY) -le 260 && { \
        $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 212 -a \
        $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \
        $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000; then echo yes; fi),yes)
-$(error R01 duty above 220 requires a bounded diagnostic: <=260‰ micro/clearance, or <=350‰ absolute-anchor staircase <=120us with <=212 ADC position guard and <=6s timeout)
+$(error R01 duty above 220 requires a bounded diagnostic: <=260‰ direct micro without preload, <=350‰ direct micro with preload (or staged 400..500‰ ramp) and <=32 ADC guard, clearance, or <=350‰ absolute-anchor staircase <=120us with <=212 ADC guard and <=6s timeout)
 endif
 endif
 ifeq ($(SERVO_R01_TEST_STAIRCASE),1)
@@ -291,8 +315,11 @@ ifneq ($(shell test $(SERVO_R01_TEST_STEP_US) -ge -8 -a $(SERVO_R01_TEST_STEP_US
 $(error R01 direct micro-sensitivity characterization requires SERVO_R01_TEST_STEP_US in -8..-1 or 1..8)
 endif
 else
-ifneq ($(shell test $(SERVO_R01_TEST_STEP_US) -ge 10 -a $(SERVO_R01_TEST_STEP_US) -le 100 && echo yes),yes)
-$(error Explicitly armed R01 test requires SERVO_R01_TEST_STEP_US in 10..100)
+ifeq ($(shell test $(SERVO_R01_TEST_STEP_US) -ge 10 -a $(SERVO_R01_TEST_STEP_US) -le 100 && echo yes),yes)
+else
+ifneq ($(shell test $(SERVO_R01_TEST_STEP_US) -gt 100 -a $(SERVO_R01_TEST_STEP_US) -le 200 -a $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 64 -a $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000 && echo yes),yes)
+$(error Direct R01 step >100 requires <=200 us, absolute anchor, <=64 ADC guard and <=6s timeout)
+endif
 endif
 endif
 endif
@@ -311,12 +338,14 @@ endif
 C_DEFS += -DSERVO_R01_PRODUCTION_LOOP_TEST=1
 C_DEFS += -DSERVO_R01_TEST_POSITION_LIMIT_ADC=$(SERVO_R01_TEST_POSITION_LIMIT_ADC)
 C_DEFS += -DSERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC=$(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC)U
+C_DEFS += -DSERVO_R01_TEST_FIXED_FEEDBACK_ORIGIN=$(SERVO_R01_TEST_FIXED_FEEDBACK_ORIGIN)
 C_DEFS += -DSERVO_R01_TEST_ANCHOR_PULSE_US=$(SERVO_R01_TEST_ANCHOR_PULSE_US)U
 C_DEFS += -DSERVO_R01_TEST_TIMEOUT_MS=$(SERVO_R01_TEST_TIMEOUT_MS)U
 C_DEFS += -DSERVO_R01_TEST_DIRECT_HOLD_MS=$(SERVO_R01_TEST_DIRECT_HOLD_MS)U
 C_DEFS += -DSERVO_R01_TEST_DIRECT_PREHOLD_MS=$(SERVO_R01_TEST_DIRECT_PREHOLD_MS)U
 C_DEFS += -DSERVO_R01_TEST_PRELOAD_STEP_US=$(SERVO_R01_TEST_PRELOAD_STEP_US)
 C_DEFS += -DSERVO_R01_TEST_PRELOAD_HOLD_MS=$(SERVO_R01_TEST_PRELOAD_HOLD_MS)U
+C_DEFS += -DSERVO_R01_TEST_PRELOAD_FORCE_RAMP=$(SERVO_R01_TEST_PRELOAD_FORCE_RAMP)
 C_DEFS += -DSERVO_R01_TEST_MICRO_KICK_MS=$(SERVO_R01_TEST_MICRO_KICK_MS)U
 C_DEFS += -DSERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS=$(SERVO_R01_TEST_DIRECT_MICRO_WINDOW_MS)U
 C_DEFS += -DSERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC=$(SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC)U
@@ -337,8 +366,8 @@ $(error SERVO_R01_TEST_MICRO_PREBRAKE_LEAD_ADC must be in 0..16)
 endif
 ifeq ($(shell test $(SERVO_R01_TEST_PRELOAD_STEP_US) -eq 0 -a $(SERVO_R01_TEST_PRELOAD_HOLD_MS) -eq 0 && echo yes),yes)
 else
-ifneq ($(shell test $(SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY) -eq 1 -a $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 32 -a $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 && echo yes),yes)
-$(error R01 preload requires guarded direct micro-sensitivity mode)
+ifneq ($(shell test $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a $(SERVO_R01_EXPLICIT_ARM) -eq 1 -a $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 212 -a $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \( $(SERVO_R01_TEST_MAX_DUTY) -le 220 -o $(SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY) -eq 1 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -ne 0 -a \( $(SERVO_R01_TEST_MAX_DUTY) -le 350 -o $(SERVO_R01_TEST_PRELOAD_FORCE_RAMP) -eq 1 -a $(SERVO_R01_TEST_MAX_DUTY) -le 500 \) -a $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 32 \) -a $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000 -a $(SERVO_R01_TEST_STEP_US) -ne 0 -a \( $(SERVO_R01_TEST_STAIRCASE) -eq 0 -a \( $(SERVO_R01_TEST_STEP_US) -gt 0 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -gt 0 -o $(SERVO_R01_TEST_STEP_US) -lt 0 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -lt 0 \) -o $(SERVO_R01_TEST_STAIRCASE) -eq 1 -a $(SERVO_R01_TEST_STAIRCASE_HOLD_ENDPOINT) -eq 1 -a $(SERVO_R01_TEST_STEP_US) -eq 1 -a $(SERVO_R01_TEST_STAIRCASE_RANGE_US) -le 120 -a \( $(SERVO_R01_TEST_STAIRCASE_DIRECTION) -gt 0 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -gt 0 -o $(SERVO_R01_TEST_STAIRCASE_DIRECTION) -lt 0 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -lt 0 -o $(SERVO_R01_TEST_STAIRCASE_DIRECTION) -eq 0 -a $(SERVO_R01_TEST_ANCHOR_PULSE_US) -le 1500 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -gt 0 -o $(SERVO_R01_TEST_STAIRCASE_DIRECTION) -eq 0 -a $(SERVO_R01_TEST_ANCHOR_PULSE_US) -gt 1500 -a $(SERVO_R01_TEST_PRELOAD_STEP_US) -lt 0 \) \) && echo yes),yes)
+$(error R01 preload requires an explicitly armed, guarded direct test with matching direction; >220 permille is limited to direct micro sensitivity with <=32 ADC protection)
 endif
 endif
 C_DEFS += -DSERVO_R01_TEST_STAIRCASE_RANGE_US=$(SERVO_R01_TEST_STAIRCASE_RANGE_US)U
@@ -531,7 +560,16 @@ ifneq ($(shell test $(SERVO_R01_TEST_CLOSE_BOOST_DUTY) -le 260 -a \
     $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 24 -a \
     $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \
     $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000 && echo yes),yes)
-ifneq ($(shell test $(SERVO_R01_TEST_CLOSE_BOOST_DUTY) -le 260 -a \
+ifneq ($(shell if test $(SERVO_R01_TEST_CLOSE_BOOST_DUTY) -le 350 -a \
+    $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a \
+    $(SERVO_R01_EXPLICIT_ARM) -eq 1 -a \
+    $(SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY) -eq 1 -a \
+    $(SERVO_R01_TEST_PRELOAD_STEP_US) -ne 0 -a \
+    $(SERVO_R01_TEST_STEP_US) -ge -3 -a $(SERVO_R01_TEST_STEP_US) -le 3 -a $(SERVO_R01_TEST_STEP_US) -ne 0 -a \
+    $(SERVO_R01_TEST_MAX_DUTY) -le 350 -a \
+    $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 32 -a \
+    $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \
+    $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000; then echo yes; elif test $(SERVO_R01_TEST_CLOSE_BOOST_DUTY) -le 350 -a \
     $(SERVO_R01_PRODUCTION_LOOP_TEST) -eq 1 -a \
     $(SERVO_R01_EXPLICIT_ARM) -eq 1 -a \
     $(SERVO_R01_TEST_STAIRCASE) -eq 1 -a \
@@ -542,7 +580,7 @@ ifneq ($(shell test $(SERVO_R01_TEST_CLOSE_BOOST_DUTY) -le 260 -a \
     $(SERVO_R01_TEST_MAX_DUTY) -le 350 -a \
     $(SERVO_R01_TEST_POSITION_LIMIT_ADC) -le 212 -a \
     $(SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) -gt 0 -a \
-    $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000 && echo yes),yes)
+    $(SERVO_R01_TEST_TIMEOUT_MS) -le 6000; then echo yes; fi),yes)
 $(error Close boost above 220 permille requires guarded clearance or absolute-anchor course diagnostics)
 endif
 endif

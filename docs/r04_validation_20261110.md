@@ -75,3 +75,15 @@
 - 以首末SWD样本差分：快环间隔计数增加39,907、HAL tick增加39,904；scheduler丢失tick=0，最大执行时间574µs，>1000µs执行=0。快环计数与HAL tick仅差3，支持本窗口约1kHz运行且无累计漏tick。计数器在arm写入后、首个SWD行形成前已运行约250次，因此不把绝对计数直接当作CSV窗口长度。
 - 子毫秒直方图仍不可信：窗口档位计数`<500/500–899/900–1100/1101–1500/1501–2000/2001–4000/>4000µs`约为`13889/2843/1845/16815/4480/35/0`，其形状与1ms主循环不一致；最大测得间隔2,519µs也未经独立时间基准校准。不能以此验收逐周期抖动。H桥处于force-coast，实际引脚输出及命令到引脚延迟未测。
 - 采后under-reset恢复R6 force-coast并整片读回：SHA256=`89600fe63b3212efd5eaaf69503f06b06012296aae36e3cceef357b343098826`，核心Running。R10 CSV/JSON在`firmware/evidence/r04_timing_trace_window_20261115/`；R04继续保持部分通过。
+
+## 2026-12-15 单帧调度审查及force-coast候选
+
+- 源码审查发现旧runtime调度器在落后1–3ms时会连续补调fast loop；fast loop内部读取的是当前`HAL_GetTick()`，因此连续补调可能共享同一真实tick，形成瞬时输出更新串，而不是按实际时间运行。`src/app_entry.c`现改为每次服务最多调用一次fast loop：1–4ms间隔只按当前真实时间计算一帧；间隔超过4ms则不补播陈旧帧，立即coast并重置速度、轨迹、反向等待和customer-profile状态。新增`inc/lcdm_runtime_scheduler.h`承载无符号elapsed消费逻辑。
+- 新增host边界回归：同tick不调度、单tick调度一帧、2/3ms迟到只消费一次并保留实际elapsed、>4ms由调用方触发安全恢复，以及32bit tick回绕；5/5通过。证据`firmware/evidence/r04_review_20261215/scheduler/`。这只覆盖纯时间门控，不是目标板调度/硬件验证。
+- force-coast构建首次被版本字符串错误拒绝：`SERVO_ENABLE_INTERNAL_STEP_TEST`分支遮住`SERVO_HBRIDGE_FORCE_COAST`标签。已调整`LCDM_SERVO_FW_TAG`优先级；本次最终Ubuntu build通过，配置含R04 250ms UI redraw stress、R04 timing trace、RX关闭、force-coast；BIN18,932B SHA256=`5261736158025653b6a1a52c18d4692fd912fd5400ae859f8db481b07232d6a1`，manifest `build/releases/V10.6_R04_SINGLE_FRAME_SCHEDULER_B_20261215/manifest.json`，`flashed=false`。第一次构建未生成可验收候选；更正后版本字符串和编译宏均通过构建器核验。
+- **R04仍未通过**：未下载候选，未采集实体周期/命令到桥脚延迟；SysTick子毫秒直方图仍未校准。当前板R413C，不是本R04候选；core Running、active0、duty0。下一步需在force-coast候选上核对调度/屏幕压力，再用独立时间基准或逻辑分析仪验证逐周期时序；真实桥输出延迟需在受限驱动条件下单独验收。
+# 2026-12-15 R07限幅修复并入后的force-coast重建
+
+- R04候选在R07 `Servo_Adaptive_GetFeedForwardDuty()` fallback限幅修正后重建，避免R04压力候选与当前源码不同步。路径：`build/releases/V10.6_R04_SINGLE_FRAME_SCHEDULER_R07_CLAMP_20261215/`；BIN 18,936B，SHA256=`3c197e010bc66edaf2ee1dd1b80e1de749038c4932b1f337b9a774f904f1865f`。
+- manifest确认R04 timing trace、250ms UI redraw stress、`SERVO_HBRIDGE_FORCE_COAST=1`、`built=true`、`flashed=false`。编译通过；未下载、未驱动。当前板仍R413C idle/coast。
+- 本次不增加R04板上时基证据；仍需独立时基/逻辑分析仪核验实际服务节奏，压力候选不能代表已完成硬件验收。

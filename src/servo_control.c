@@ -28,6 +28,9 @@
 #ifndef SERVO_R01_TEST_PRELOAD_HOLD_MS
 #define SERVO_R01_TEST_PRELOAD_HOLD_MS 0U
 #endif
+#ifndef SERVO_R01_TEST_DIRECT_PREHOLD_MS
+#define SERVO_R01_TEST_DIRECT_PREHOLD_MS 250U
+#endif
 #ifndef SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS
 #define SERVO_R01_TEST_MICRO_COUNTERDRIVE_MS 0U
 #endif
@@ -45,6 +48,9 @@
 #endif
 #ifndef SERVO_R01_TEST_CLOSE_BOOST_DUTY
 #define SERVO_R01_TEST_CLOSE_BOOST_DUTY 0U
+#endif
+#ifndef SERVO_R01_TEST_PRELOAD_FORCE_RAMP
+#define SERVO_R01_TEST_PRELOAD_FORCE_RAMP 0
 #endif
 #ifndef SERVO_R01_TEST_MICRO_KICK_MS
 #define SERVO_R01_TEST_MICRO_KICK_MS 0U
@@ -76,8 +82,8 @@
 #if SERVO_R01_TEST_DEADBAND_COUNT > 8U
 #error R01 diagnostic deadband override must not exceed 8 ADC counts
 #endif
-#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 260U
-#error R01 diagnostic close boost must not exceed 260 permille
+#if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 500U
+#error R01 diagnostic close boost must not exceed 500 permille
 #endif
 #if SERVO_R01_TEST_CLOSE_BOOST_DUTY > 240U && \
     !(SERVO_R01_EXPLICIT_ARM && SERVO_R01_PRODUCTION_LOOP_TEST && \
@@ -93,6 +99,15 @@
       SERVO_R01_TEST_STAIRCASE_RANGE_US <= 120U && \
       SERVO_R01_TEST_POSITION_LIMIT_ADC <= 212U && \
       SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 0U && \
+      SERVO_R01_TEST_TIMEOUT_MS <= 6000U) && \
+    !(SERVO_R01_EXPLICIT_ARM && SERVO_R01_PRODUCTION_LOOP_TEST && \
+      SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
+      SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U && \
+      SERVO_R01_TEST_STEP_US >= -3 && SERVO_R01_TEST_STEP_US <= 3 && \
+      SERVO_R01_TEST_STEP_US != 0 && \
+      SERVO_R01_TEST_POSITION_LIMIT_ADC <= 32U && \
+      SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 0U && \
+      SERVO_R01_TEST_MAX_DUTY <= 500U && \
       SERVO_R01_TEST_TIMEOUT_MS <= 6000U)
 #error R01 close boost above 240 permille requires guarded clearance or absolute-anchor course staircase
 #endif
@@ -107,6 +122,9 @@
 #endif
 #ifndef SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC
 #define SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC 0U
+#endif
+#ifndef SERVO_R01_TEST_FIXED_FEEDBACK_ORIGIN
+#define SERVO_R01_TEST_FIXED_FEEDBACK_ORIGIN 0
 #endif
 #ifndef SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC
 #define SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC 8U
@@ -196,6 +214,8 @@ static uint32_t s_r01_test_active_brake_last_sample_ms;
 #if SERVO_R01_PRODUCTION_LOOP_TEST
 extern volatile uint8_t g_r01_production_test_active;
 extern volatile uint32_t g_r01_active_test_arm_request;
+extern volatile uint8_t g_r01_test_preload_motion_confirmed;
+extern volatile uint8_t g_r01_test_preload_micro_ready;
 #if SERVO_R01_TEST_STAIRCASE
 extern volatile uint8_t g_r01_test_sweep_stage;
 extern volatile uint8_t g_r01_test_sweep_result;
@@ -207,6 +227,9 @@ static int16_t s_r01_prod_center_offset_adc;
 static uint16_t s_r01_prod_anchor_feedback_adc;
 static uint16_t s_r01_prod_anchor_raw_adc;
 static uint8_t s_r01_prod_anchor_seeded;
+#if SERVO_R01_TEST_PRELOAD_FORCE_RAMP
+static uint32_t s_r01_prod_test_start_ms;
+#endif
 #if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U
 static uint8_t s_r01_diag_preload_active;
 #endif
@@ -234,6 +257,8 @@ __attribute__((used)) volatile int16_t g_r01_prod_precoast_velocity_q4;
 __attribute__((used)) volatile uint16_t g_r01_prod_fine_pwm_samples;
 __attribute__((used)) volatile uint16_t g_r01_prod_fine_pwm_longest_ms;
 __attribute__((used)) volatile uint8_t g_r01_prod_fine_exit;
+__attribute__((used)) volatile uint8_t g_r01_prod_micro_motion_seen;
+__attribute__((used)) volatile uint8_t g_r01_prod_micro_motion_samples;
 static uint32_t s_r01_prod_fine_pwm_last_ms;
 static uint16_t s_r01_prod_fine_pwm_run_ms;
 #if BOARD_TSSOP20_DEBUG_PINS
@@ -584,6 +609,9 @@ void Servo_Control_Init(void)
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
   s_r01_prod_anchor_seeded = 0U;
+#if SERVO_R01_TEST_PRELOAD_FORCE_RAMP
+  s_r01_prod_test_start_ms = HAL_GetTick();
+#endif
 #if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U
   s_r01_diag_preload_active = 0U;
 #endif
@@ -646,6 +674,9 @@ void Servo_Control_Update1ms(void)
   uint32_t us_span = params->pulse_high_us - params->pulse_lower_us;
   uint16_t deadband_count = params->deadband_count_min;
   uint16_t hold_limit;
+#if SERVO_R01_TEST_PRELOAD_FORCE_RAMP
+  uint16_t preload_force_duty = 0U;
+#endif
 
 #if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
     SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && \
@@ -657,6 +688,44 @@ void Servo_Control_Update1ms(void)
       SERVO_R01_TEST_MAX_DUTY > control_max_duty)
   {
     control_max_duty = SERVO_R01_TEST_MAX_DUTY;
+  }
+#endif
+
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
+    SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U && \
+    SERVO_R01_TEST_POSITION_LIMIT_ADC <= 32 && \
+    SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC > 0U && \
+    SERVO_R01_TEST_TIMEOUT_MS <= 6000U && BOARD_TSSOP20_DEBUG_PINS
+  /* A preloaded direct-micro characterization may raise the controller cap
+   * only inside its absolute 32-count window and explicit one-shot timeout.
+   * Product operation and unpreloaded microsteps keep params->max_duty. */
+  if (g_r01_production_test_active != 0U &&
+      SERVO_R01_TEST_MAX_DUTY > control_max_duty)
+  {
+    control_max_duty = SERVO_R01_TEST_MAX_DUTY;
+  }
+#endif
+
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    SERVO_R01_TEST_PRELOAD_FORCE_RAMP && SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
+    SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U && BOARD_TSSOP20_DEBUG_PINS
+  if (g_r01_production_test_active != 0U)
+  {
+    uint32_t elapsed_ms = (uint32_t)(now_ms - s_r01_prod_test_start_ms);
+    uint32_t preload_ms = (elapsed_ms > SERVO_R01_TEST_DIRECT_PREHOLD_MS) ?
+        elapsed_ms - SERVO_R01_TEST_DIRECT_PREHOLD_MS : 0U;
+    if (elapsed_ms >= SERVO_R01_TEST_DIRECT_PREHOLD_MS &&
+        preload_ms < SERVO_R01_TEST_PRELOAD_HOLD_MS)
+    {
+      /* Increase same-direction take-up force in 200 ms, 50-permille stages.
+       * The fresh-sample motion gate still blocks the following microstep. */
+      uint32_t stage = preload_ms / 200U;
+      uint32_t force = 400U + stage * 50U;
+      if (force > SERVO_R01_TEST_MAX_DUTY) force = SERVO_R01_TEST_MAX_DUTY;
+      preload_force_duty = (uint16_t)force;
+      control_max_duty = preload_force_duty;
+    }
   }
 #endif
 
@@ -808,14 +877,25 @@ void Servo_Control_Update1ms(void)
   {
     if (s_r01_prod_anchor_seeded == 0U)
     {
+#if SERVO_R01_TEST_FIXED_FEEDBACK_ORIGIN
+      /* Paired internal trials must return to the same physical feedback
+       * origin. Map the anchor pulse to the configured absolute ADC point;
+       * do not silently redefine that point from the current position. */
+      s_r01_prod_center_offset_adc = (int16_t)(
+          (int32_t)SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC -
+          (int32_t)Servo_Control_MapPulseToAdc(SERVO_R01_TEST_ANCHOR_PULSE_US));
+      s_r01_prod_anchor_feedback_adc =
+          SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC;
+#else
       s_r01_prod_center_offset_adc = (int16_t)((int32_t)feedback -
           (int32_t)Servo_Control_MapPulseToAdc(SERVO_R01_TEST_ANCHOR_PULSE_US));
       s_r01_prod_anchor_feedback_adc = feedback;
+#endif
       s_r01_prod_anchor_raw_adc = R01RawAnchor_Get();
       s_r01_prod_raw_guard_last_sample_ms = ADC_Feedback_GetRawSampleMs();
       s_r01_prod_raw_guard_samples = 0U;
       s_r01_prod_guard_brake_reason = 0U;
-      g_r01_prod_anchor_adc = feedback;
+      g_r01_prod_anchor_adc = s_r01_prod_anchor_feedback_adc;
       g_r01_prod_anchor_raw_adc = s_r01_prod_anchor_raw_adc;
       g_r01_prod_center_offset_adc = s_r01_prod_center_offset_adc;
       s_r01_prod_anchor_seeded = 1U;
@@ -828,15 +908,15 @@ void Servo_Control_Update1ms(void)
       g_r01_prod_raw_displacement_adc = 0;
     }
     int32_t displacement = (int32_t)feedback - (int32_t)s_r01_prod_anchor_feedback_adc;
-    int32_t guard_displacement =
-#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U
-        s_r01_diag_preload_active ? displacement :
-#endif
-        (SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC != 0U) ?
+    int32_t guard_displacement = (SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC != 0U) ?
         ((int32_t)feedback - (int32_t)SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) :
         displacement;
     int32_t raw_displacement = (int32_t)ADC_Feedback_GetRaw() -
                                (int32_t)s_r01_prod_anchor_raw_adc;
+    int32_t raw_guard_displacement =
+        (SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC != 0U) ?
+        ((int32_t)ADC_Feedback_GetRaw() -
+         (int32_t)SERVO_R01_TEST_ABSOLUTE_ANCHOR_ADC) : raw_displacement;
     g_r01_prod_signed_displacement_adc = (int16_t)displacement;
     g_r01_prod_raw_displacement_adc = (int16_t)raw_displacement;
     if (displacement < 0) displacement = -displacement;
@@ -844,10 +924,13 @@ void Servo_Control_Update1ms(void)
     if (abs_guard_displacement < 0) abs_guard_displacement = -abs_guard_displacement;
     int32_t raw_abs_displacement = raw_displacement;
     if (raw_abs_displacement < 0) raw_abs_displacement = -raw_abs_displacement;
-    if (displacement > g_r01_prod_max_displacement_adc)
-      g_r01_prod_max_displacement_adc = (uint16_t)displacement;
-    if (raw_abs_displacement > g_r01_prod_max_raw_displacement_adc)
-      g_r01_prod_max_raw_displacement_adc = (uint16_t)raw_abs_displacement;
+    int32_t raw_abs_guard_displacement = raw_guard_displacement;
+    if (raw_abs_guard_displacement < 0)
+      raw_abs_guard_displacement = -raw_abs_guard_displacement;
+    if (abs_guard_displacement > g_r01_prod_max_displacement_adc)
+      g_r01_prod_max_displacement_adc = (uint16_t)abs_guard_displacement;
+    if (raw_abs_guard_displacement > g_r01_prod_max_raw_displacement_adc)
+      g_r01_prod_max_raw_displacement_adc = (uint16_t)raw_abs_guard_displacement;
     uint8_t guard_reason = 0U;
     if ((uint32_t)abs_guard_displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
       guard_reason |= 1U;
@@ -855,7 +938,13 @@ void Servo_Control_Update1ms(void)
     if (raw_sample_ms != s_r01_prod_raw_guard_last_sample_ms)
     {
       s_r01_prod_raw_guard_last_sample_ms = raw_sample_ms;
-      if ((uint32_t)raw_abs_displacement >= SERVO_R01_TEST_POSITION_LIMIT_ADC)
+      uint32_t raw_guard_threshold =
+          (SERVO_R01_TEST_POSITION_LIMIT_ADC >
+           SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) ?
+          (SERVO_R01_TEST_POSITION_LIMIT_ADC -
+           SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) :
+          SERVO_R01_TEST_POSITION_LIMIT_ADC;
+      if ((uint32_t)raw_abs_guard_displacement >= raw_guard_threshold)
       {
         if (s_r01_prod_raw_guard_samples < 2U)
           s_r01_prod_raw_guard_samples++;
@@ -865,12 +954,6 @@ void Servo_Control_Update1ms(void)
         s_r01_prod_raw_guard_samples = 0U;
       }
     }
-    uint32_t raw_guard_filter_threshold =
-        (SERVO_R01_TEST_POSITION_LIMIT_ADC >
-         SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) ?
-        (SERVO_R01_TEST_POSITION_LIMIT_ADC -
-         SERVO_R01_TEST_RAW_GUARD_FILTER_MARGIN_ADC) :
-        SERVO_R01_TEST_POSITION_LIMIT_ADC;
     if (s_r01_prod_raw_guard_samples >= 2U)
     {
       /* Two distinct raw conversions beyond an inner guard are sufficient.
@@ -996,6 +1079,17 @@ void Servo_Control_Update1ms(void)
 #if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
     SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U && \
     SERVO_R01_TEST_PRELOAD_STEP_US != 0
+  if ((g_r01_test_preload_motion_confirmed != 0U) &&
+      (g_r01_test_preload_micro_ready == 0U))
+  {
+    /* Freeze the one-shot at the first confirmed same-direction take-up.
+     * After a short coast, the independent microstep starts from this point. */
+    HBridge_Coast();
+    s_status.state = SERVO_STATE_HOLD;
+    s_status.motor_duty = 0;
+    s_last_feedback = feedback;
+    return;
+  }
   int32_t preload_pulse = (int32_t)SERVO_R01_TEST_ANCHOR_PULSE_US +
                           (int32_t)SERVO_R01_TEST_PRELOAD_STEP_US;
   bool diagnostic_preload_reference =
@@ -1003,20 +1097,22 @@ void Servo_Control_Update1ms(void)
       ((int32_t)input_us == preload_pulse);
   if (diagnostic_preload_reference)
   {
-    s_r01_diag_preload_active = 1U;
-    /* Let the diagnostic preload take up same-direction backlash through the
-     * guarded production loop. Do not consume it as the one-shot measured
-     * microstep; the following 1..8 us change is measured from this reference. */
-    s_r01_micro_reference_us = input_us;
-    s_r01_micro_direction = 0;
-    s_r01_micro_request_dir = 0;
-    s_r01_micro_phase = 0U;
-    s_r01_prod_anchor_feedback_adc = feedback;
-    s_r01_prod_anchor_raw_adc = R01RawAnchor_Get();
-    g_r01_prod_anchor_adc = feedback;
-    g_r01_prod_anchor_raw_adc = s_r01_prod_anchor_raw_adc;
-    g_r01_prod_max_displacement_adc = 0U;
-    g_r01_prod_max_raw_displacement_adc = 0U;
+    if (s_r01_diag_preload_active == 0U)
+    {
+      s_r01_diag_preload_active = 1U;
+      /* Capture the same-direction take-up start once. Keep absolute-position
+       * protection independent so preload cannot walk its guard forward. */
+      s_r01_micro_reference_us = input_us;
+      s_r01_micro_direction = 0;
+      s_r01_micro_request_dir = 0;
+      s_r01_micro_phase = 0U;
+      s_r01_prod_anchor_feedback_adc = feedback;
+      s_r01_prod_anchor_raw_adc = R01RawAnchor_Get();
+      g_r01_prod_anchor_adc = feedback;
+      g_r01_prod_anchor_raw_adc = s_r01_prod_anchor_raw_adc;
+      g_r01_prod_max_displacement_adc = 0U;
+      g_r01_prod_max_raw_displacement_adc = 0U;
+    }
   }
   else
 #endif
@@ -1088,6 +1184,8 @@ void Servo_Control_Update1ms(void)
       s_r01_micro_request_dir = 0;
       s_r01_micro_motion_samples = 0U;
       s_r01_micro_motion_seen = 0U;
+      g_r01_prod_micro_motion_samples = 0U;
+      g_r01_prod_micro_motion_seen = 0U;
       s_r01_micro_motion_seen_ms = 0U;
       s_r01_micro_arrival_samples = 0U;
       R01RawPrebrakeVote_Reset(&s_r01_micro_prebrake_vote);
@@ -1119,12 +1217,26 @@ void Servo_Control_Update1ms(void)
       bool raw_motion_confirmed = R01RawMotionVote_Update(
           &s_r01_micro_raw_motion_vote, s_r01_micro_direction,
           raw_feedback, s_r01_micro_start_raw);
+#if SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY
+      /* Sensitivity acceptance starts only after a measurable same-direction
+       * movement. A 1..2 ADC change is within the observed static noise and
+       * must not authorize reverse counter-drive. Require three distinct
+       * filtered samples, each at least 3 counts beyond the microstep anchor. */
+      (void)raw_motion_confirmed;
+      s_r01_micro_motion_samples =
+          (feedback_travel >= 3) ?
+          (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
+      g_r01_prod_micro_motion_samples = s_r01_micro_motion_samples;
+      if ((s_r01_micro_motion_samples >= 3U) &&
+#else
       s_r01_micro_motion_samples = (feedback_travel >= 2) ?
           (uint8_t)(s_r01_micro_motion_samples + 1U) : 0U;
       if (((s_r01_micro_motion_samples >= 2U) || raw_motion_confirmed) &&
+#endif
           (s_r01_micro_motion_seen == 0U))
       {
         s_r01_micro_motion_seen = 1U;
+        g_r01_prod_micro_motion_seen = 1U;
         s_r01_micro_motion_seen_ms = now_ms;
       }
       /* A 2-of-3 directional raw-motion vote can confirm motion sooner than
@@ -1448,6 +1560,14 @@ void Servo_Control_Update1ms(void)
     boost_duty = SERVO_R01_TEST_CLOSE_BOOST_DUTY;
   }
 #endif
+#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
+    SERVO_R01_TEST_PRELOAD_FORCE_RAMP && SERVO_R01_TEST_DIRECT_MICRO_SENSITIVITY && \
+    SERVO_R01_TEST_PRELOAD_HOLD_MS > 0U && BOARD_TSSOP20_DEBUG_PINS
+  if ((preload_force_duty > 0U) && (abs_error > deadband_count))
+  {
+    boost_duty = preload_force_duty;
+  }
+#endif
 
   /* 近目标、中距离、大误差分段增益，避免到位附近嗞嗞声和反复抖动。 */
   int32_t calc = (((int32_t)abs_error * (int32_t)gain_q8) >> 8);
@@ -1692,34 +1812,23 @@ void Servo_Control_Update1ms(void)
 #endif
 
 #if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
-    SERVO_R01_TEST_STAIRCASE && !SERVO_R01_CENTER_RETURN_TEST && \
-    SERVO_R01_TEST_STAIRCASE_RANGE_US <= 120U && \
-    SERVO_R01_TEST_POSITION_LIMIT_ADC <= 212U && \
-    SERVO_R01_TEST_TIMEOUT_MS <= 6000U && \
-    BOARD_TSSOP20_DEBUG_PINS
-  /* Explicitly armed course tests may use full diagnostic torque while the
-   * cumulative command is still ramping. Disable it at the final target so
-   * it cannot fight the endpoint velocity-gated brake or create a limit cycle. */
-  bool r01_course_ramp_active =
-      (g_r01_test_sweep_stage <
-       (SERVO_R01_TEST_STAIRCASE_RANGE_US / SERVO_R01_TEST_STEP_US));
-  if (g_r01_production_test_active != 0U && input_valid &&
-      r01_course_ramp_active && abs_error > 20U && abs_error <= 120U)
-  {
-    duty = (int16_t)((error > 0) ? control_max_duty : -(int16_t)control_max_duty);
-    fine_boost_requested = true;
-  }
-#endif
-
-#if SERVO_R01_PRODUCTION_LOOP_TEST && SERVO_R01_EXPLICIT_ARM && \
     BOARD_TSSOP20_DEBUG_PINS && \
     SERVO_R01_TEST_ACTIVE_BRAKE_LEAD_ADC > 0U && \
     SERVO_R01_TEST_ACTIVE_BRAKE_DUTY > 0U
-  /* Brake motion toward the current reference even during a staircase.
-   * Latch the motion direction so crossing the reference cannot turn the
-   * counter-drive into acceleration in the original direction. */
+  bool r01_active_brake_window = true;
+#if SERVO_R01_TEST_STAIRCASE
+  /* Intermediate staircase targets move continuously in one direction.
+   * Braking each intermediate point caused repeated direction changes. Wait
+   * until the final target is latched, then use active braking to settle. */
+  r01_active_brake_window =
+      (g_r01_test_sweep_stage >=
+       (SERVO_R01_TEST_STAIRCASE_RANGE_US / SERVO_R01_TEST_STEP_US));
+#endif
+  /* Latch the motion direction so crossing the final reference cannot turn
+   * the counter-drive into acceleration in the original direction. */
   if (g_r01_production_test_active != 0U && input_valid &&
-      abs_error > deadband_count && !s_r01_test_active_brake_used)
+      r01_active_brake_window && abs_error > deadband_count &&
+      !s_r01_test_active_brake_used)
   {
     int32_t velocity_toward_q4 = (error > 0) ? velocity_q4 : -velocity_q4;
     if (velocity_valid && velocity_toward_q4 > 4 &&

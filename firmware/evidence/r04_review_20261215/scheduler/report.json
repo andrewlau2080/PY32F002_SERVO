@@ -1,0 +1,11 @@
+{
+  "files_sha256": {
+    "inc/lcdm_runtime_scheduler.h": "377c7de7be5e8eefcc80a0de6ddd563e360479e219a0de9b3254f01d5240172c",
+    "tools/r04_host_sim/test_runtime_scheduler.c": "9e4b1089bce6ef165c2236882c5cfa031f4b903da0b65609b1ad48d2607a74d8",
+    "tools/r04_host_sim/run_runtime_scheduler_tests.py": "2a4434bea984e298ef000572f3c5a857169989787ea7dd839e4a8768be13cbc3"
+  },
+  "pass_count": 5,
+  "fail_count": 0,
+  "exit_code": 0,
+  "scope": "Pure scheduler elapsed-time gate; no UI, timer, UART, or motor hardware."
+}

@@ -46,3 +46,12 @@
 - 复核R07生产C模块回归仍为22/22通过（结果见`firmware/evidence/r07_control_adjustment_20261115_ratelimit_final/results.txt`）。这验证边界和每周期增益变化率，不代表板上增益/置信度/前馈实际生效。
 - 当前板仍为R6 force-coast诊断固件，整片Flash读回SHA256=`89600fe63b3212efd5eaaf69503f06b06012296aae36e3cceef357b343098826`。R07尚未下载和实机测试；方向映射沿用此前定论。正式驱动固件仍需同版构建、备份及安全下载流程，实测需同步采集当前输出和反馈。
 - R07尚缺：正反向实际增益/置信度与最终duty同步记录、不同响应/负载的现场效果、customer profile绕过策略的产品决定。当前无需用户额外操作；离板独立工作继续，实机驱动测试前再确认机构观察和方向安全。
+
+## 2026-12-15 fallback duty 上限修正
+
+- 源码复核发现`Servo_Adaptive_GetFeedForwardDuty()`在模型未就绪、参考速度为零或`max_duty=0`时直接返回fallback，未保证结果不超过调用者提供的上限。若参数组合异常，这条返回路径会越过当前输出限幅。
+- 现先将fallback限制到`max_duty`，再走上述早退分支；因此零上限必定返回0，模型失效/零速时仍用fallback但不越上限。修改只影响前馈返回边界，不改变学习公式或正常限幅内结果。
+- 生产模块回归扩为**24/24通过**；新增fallback超上限、零速超上限及零上限检查。受影响的R05 adaptive quality **15/15**、R06合成对象响应**10/10**复跑通过。证据：`firmware/evidence/r07_review_20261215/`。
+- 源码SHA256：`src/servo_adaptive.c`=`f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861`；控制测试=`1e508e0beb05836cfb3f008fa0299156992ab48fa5e3365af63f2df5b27bb0e2`；控制报告=`04d10f71d297ecada477323e3e70eb3854d850b114911b182c808503f3242b2c`。
+- 未构建、未下载、未做实板动作。R07整项仍未通过：正反向物理增益/置信度和负载效果未测，customer profile仍绕过普通自适应路径；当前板保持R413C idle/coast。
+- 将上述fallback限幅修复并入最新R04 force-coast/UI压力候选构建：`build/releases/V10.6_R04_SINGLE_FRAME_SCHEDULER_R07_CLAMP_20261215/`，BIN 18,936B，SHA256=`3c197e010bc66edaf2ee1dd1b80e1de749038c4932b1f337b9a774f904f1865f`。manifest=`built:true`、`flashed:false`，包含R04调度跟踪/UI重绘压力，编译强制H桥coast；板未改动。

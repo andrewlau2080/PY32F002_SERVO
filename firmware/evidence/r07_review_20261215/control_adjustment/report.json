@@ -1,0 +1,30 @@
+{
+  "requirement": "R07",
+  "created_utc": "2026-12-15T06:42:29.926796+00:00",
+  "compile_command": [
+    "cc",
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-I",
+    "/Users/andrewlau/qtprj/Steering Engine/MOTOR/PY32F002_SERVO/inc",
+    "/Users/andrewlau/qtprj/Steering Engine/MOTOR/PY32F002_SERVO/tools/r07_host_sim/test_control_adjustment.c",
+    "/Users/andrewlau/qtprj/Steering Engine/MOTOR/PY32F002_SERVO/src/servo_adaptive.c",
+    "-o",
+    "firmware/evidence/r07_review_20261215/control_adjustment/r07_control_adjustment"
+  ],
+  "test_command": [
+    "firmware/evidence/r07_review_20261215/control_adjustment/r07_control_adjustment"
+  ],
+  "passed": 24,
+  "failed": 0,
+  "return_code": 0,
+  "source_sha256": {
+    "tools/r07_host_sim/test_control_adjustment.c": "1e508e0beb05836cfb3f008fa0299156992ab48fa5e3365af63f2df5b27bb0e2",
+    "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+    "inc/servo_adaptive.h": "fd7c0c15fa84fd41ef108d0e5c1c778da7fb697c242db8ad1360768030927e16",
+    "src/app_entry.c": "a6dc3a5791eb12e8c25194b7ecfeb444a4d08c29719c0b8db622cd494c777788"
+  },
+  "scope": "Production adaptive gain/feedforward helpers and one-step EMA/confidence update with synthetic data; no board or physical plant."
+}

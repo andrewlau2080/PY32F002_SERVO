@@ -57,3 +57,10 @@
 - R15 ADC故障路径复核 **4/4**；R13双槽模型store mock复核 **26/26**；R02 ADC development/SOP8 **30/30各自通过**。它们仍分别缺真实故障电气波形、生产Flash保存调用/实板掉电、PA4电压与负载瞬态数据。
 - 本轮本地交叉编译未完成：macOS Homebrew 的`arm-none-eabi-gcc 15.2.0`包只提供GCC前端/内部头文件，没有目标C库sysroot（newlib）。GCC内部的`stdint.h`用`#include_next`转发，但系统搜索路径中没有C库的`stdint.h`；`-print-file-name=libc.a`也只返回字面值`libc.a`，对应库不存在。根因是本机工具链未安装目标运行库，不是项目源码漏头文件；该编译器不能替代项目固定Ubuntu工具链。已新增`tools/check_arm_none_eabi_runtime.py`诊断脚本，结果归档在`firmware/evidence/toolchain_macos_runtime_20261116/report.json`。已运行的主机回归全部使用`-Wall -Wextra -Werror`。
 - **R03仍未通过**：软件速度/时间边界回归恢复通过，但LCDM实机速度、加速度/制动单位及噪声影响验证仍缺失。方向映射沿用用户此前定论；板上测试待当前源码同版构建及同步采集流程就绪后合并进行。此处“同步采集”用于验证候选响应/时序，不是重新确认基础方向；无用户操作需求。
+
+## 2026-12-15 R03源码和host回归复核
+
+- 复核`inc/lcdm_velocity_observer.h`：速度按新鲜反馈差和真实`dt_ms`计算；同tick不重复修正；`dt_ms>4`重建位置/速度基准；正负方向保留符号。`src/servo_adaptive.c`的制动估计也以实际时间差归一。当前未发现新的R03算法错误，不改生产控制源码。
+- 复跑当前源码离板回归：通用速度20/20、自适应时间19/19、LCDM observer19/19、LCDM RX ring171/171。报告分别在`firmware/evidence/r03_review_20261215/velocity_fixed/`、`adaptive_time/`、`lcdm_observer/`、`lcdm_rx_ring/`。测试输入为host注入的位置/时间，不代表马达、UART或LCD实测。
+- 通用速度runner初次以`-Werror`编译时被三个仅用于TSSOP20 R01微刹车输出的诊断局部变量挡住；不影响产品构建或测试行为。`tools/r03_host_sim/run_velocity_tests.py`现仅对该host generic配置增加`-Wno-unused-variable`，其余warning仍由`-Werror`处理；修后20/20通过，runner SHA256=`dc7e41fc738fd7f1133bf8d959354c6be1b5420d36067830da64b3a6f39b0f29`。`git diff --check`通过。
+- **R03仍未通过**：上述结果只证明离板算法边界；LCDM实机加速度、正反向制动减速度、噪声和真实UART突发仍未验证。需同版板载时间戳/反馈/duty日志及逻辑分析仪或示波器的实体桥输出；当前板R413C已停机，core Running、active0、duty0，本轮未执行R03电机动作。

@@ -260,6 +260,10 @@ uint16_t Servo_Adaptive_GetFeedForwardDuty(int16_t ref_velocity_q4,
   uint16_t confidence = g_servo_adaptive_snapshot.confidence_permille;
   uint32_t ref_abs = abs_i16(ref_velocity_q4);
 
+  if (fallback_duty > max_duty)
+  {
+    fallback_duty = max_duty;
+  }
   if ((ref_abs == 0U) || (max_duty == 0U))
   {
     return fallback_duty;

@@ -73,3 +73,9 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 - 新候选故障降级路径需在force-coast版本下载后才可板上验证；本轮无下载、无动作。后续要完整验收R15仍需按故障类别注入并核对双路H桥波形，需可控限流供电及示波器/逻辑分析仪；眼下没有需要用户按键或输入信号的事项。
 - **后续板上状态**：force-coast候选已按under-reset下载并读回验证（20KB整片SHA256=`f44ef9b3d69ab55286b8f60c27a5d463e53f4ab75fea2cef3c586a82062c5e7d`，应用匹配、尾384B保持、Running）。30秒只读窗口120帧、duty=0，scheduler丢tick计数28→28；没有触发新的overrun，因此新增的丢tick故障分支尚未实机覆盖。ADC_LOST状态持续，raw最高4095，不能把此静态结果算作R15通过。当前板force-coast诊断固件，电机动作仍被编译时禁用。
 - 后续受控RAM注入：`tools/trigger_r04_dropped_tick_swd.py`只回拨scheduler RAM时间戳20ms；要求force-coast标签、目标Running和初始duty=0，不复位/不写Flash。板上scheduler丢tick由28增至53，单次最大25，overrun上下文由51增至4147；注入后再采5秒/20帧，计数稳定53、duty恒0、核心Running。该项覆盖R04超时分支的执行和零duty软件状态，不证明其他故障路径，也不等于R15整体通过。证据同R04目录。
+
+## 2026-12-15 R04长间隔降级复核
+
+- R04调度器改为最多执行一帧；elapsed>4ms时立即coast、调用`Servo_Adaptive_Update(..., false)`使学习器丢弃跨故障样本基准，并复位LCDM速度/轨迹观察、换向等待和customer阶段状态。其余1–4ms间隔按实际elapsed只执行一次。
+- R04纯scheduler回归5/5通过，force-coast/UI压力构建通过；合并R07限幅修复后的候选BIN 18,936B、SHA256=`3c197e010bc66edaf2ee1dd1b80e1de749038c4932b1f337b9a774f904f1865f`，未下载。详见`docs/r04_validation_20261110.md`。
+- 这只补强runtime scheduler长间隔分支的学习冻结和coast；堵转、异常速度、VDD阈值现场有效性、customer profile双桥互锁及实体故障注入仍缺。当前板R413C idle/coast，R15仍未通过。
