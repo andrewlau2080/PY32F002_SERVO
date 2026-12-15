@@ -1,0 +1,50 @@
+{
+  "candidate": "R470A",
+  "date": "2026-12-15",
+  "bin_bytes": 20028,
+  "bin_sha256": "046cc4693fdeade793cb1527e1e088d912281a7c0510613143f4e6b6fab92863",
+  "flash_readback": {
+    "bytes": 20480,
+    "sha256": "9dbf0f67f2c2cbbc7d59b8f7e5d444b0c662a3d1f38ccd9d3dda1ad1f645ad61",
+    "application_matches_candidate": true,
+    "reserved_tail_384_bytes_unchanged": true,
+    "core": "Running"
+  },
+  "test": {
+    "direction": "forward",
+    "pulse_step_us": 100,
+    "duty_cap_permille": 300,
+    "hard_timeout_ms": 800,
+    "position_guard_adc": 240,
+    "start_adc": 3048,
+    "target_adc": 3242,
+    "exit_feedback_adc": 3238,
+    "exit_error_adc": 4,
+    "exit_reason": "COAST",
+    "exit_elapsed_ms": 310,
+    "peak_feedback_adc": 3243,
+    "feedback_range_during_motion_adc": [3046, 3243],
+    "forward_pwm_ticks": 2454,
+    "reverse_pwm_ticks": 697,
+    "active": 0,
+    "duty": 0,
+    "core": "Running"
+  },
+  "phase_trace": [
+    {"ms": 40, "feedback_adc": 3048, "velocity_q4_per_ms": 0, "duty": 300, "phase": "DRIVE"},
+    {"ms": 78, "feedback_adc": 3084, "velocity_q4_per_ms": 19, "duty": -80, "phase": "REVERSE_BRAKE"},
+    {"ms": 116, "feedback_adc": 3108, "velocity_q4_per_ms": 4, "duty": 300, "phase": "DRIVE"},
+    {"ms": 154, "feedback_adc": 3142, "velocity_q4_per_ms": 28, "duty": -300, "phase": "REVERSE_BRAKE"},
+    {"ms": 192, "feedback_adc": 3154, "velocity_q4_per_ms": 7, "duty": 300, "phase": "DRIVE"},
+    {"ms": 230, "feedback_adc": 3191, "velocity_q4_per_ms": 23, "duty": 300, "phase": "DRIVE"},
+    {"ms": 268, "feedback_adc": 3232, "velocity_q4_per_ms": 11, "duty": -160, "phase": "REVERSE_BRAKE"},
+    {"ms": 310, "feedback_adc": 3238, "velocity_q4_per_ms": 2, "duty": -11, "phase": "COAST_CAPTURE"},
+    {"ms": 800, "feedback_adc": 3238, "velocity_q4_per_ms": -1, "duty": 0, "phase": "COAST_CAPTURE"}
+  ],
+  "interpretation": "The forward step moved about 190 ADC and reached target error +4 ADC with COAST at 310 ms, but the controller alternated DRIVE and REVERSE_BRAKE multiple times. Endpoint alone is insufficient for R10; classify this forward trial as a phase-transition failure, not a pass.",
+  "limits": [
+    "R469F/R470A motion-phase diagnostic GPIO IDR counters were removed to fit Flash; these zero counters provide no pad-level electrical evidence.",
+    "External bridge waveform and motor-terminal voltage/current were not measured.",
+    "R10/R16 complete customer profile remains unverified."
+  ]
+}

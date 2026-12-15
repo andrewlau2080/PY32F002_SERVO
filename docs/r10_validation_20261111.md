@@ -362,3 +362,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R469F Ubuntu构建通过；BIN 20,028B SHA256=`0034188b452b4c4bb3e6e4116da56c36c808a92db833430bb3920fbb5923c8d7`，源码`src/app_entry.c` SHA256=`e269a04231d02889bde9b9166a58b1bb100022e7ee6bf60875696320bc935834`，`src/hbridge.c` SHA256=`7f2d659ebb9f24e106223a5e60f70d86fe56a15c19f3f35fce55f6f3a6f732ba`。2MHz under-reset下载后整片20,480B SHA256=`500829b3ee0f9d48e7d0e82cf38e9035adc558b4bf2bbc143f3ea342c36cf5ea`，应用逐字节匹配BIN、尾384B未变，core Running。
 - 在同向反向设置、300‰、100µs阶跃、240ADC行程保护、800ms截止下做两次内部PWM单步。第1次3436→目标3243ADC，COAST于276ms，反馈3245（误差−2），之后约9秒反馈3245–3248，active=0/duty=0。第2次3245→目标3052ADC，COAST于216ms，反馈3048（误差+4），800ms轨迹末反馈3048，未触发位置保护/超时，active=0/duty=0。轨迹摘要见`firmware/evidence/r10_r16_motion_phase_20261215/r469f_postcoast_target_latch_summary.json`。
 - **这两次带电的反向100µs局部动作均达到±8ADC并COAST，支持目标锁存/滑行后保持修正。R10/R16仍不通过**：尚无R469F正向配对、持续100µs与一次100µs角度等效验证、默认customer完整曲线接入或外部双桥端电气波形；5–8V范围也未验证。R469F只移除GPIO采样计数，故本版读取到的pad计数为零且不代表脚位电气状态。当前板R469F idle/coast，最后反馈约3048ADC。
+
+### 2026-12-15 R470A正向100µs配对及阶段切换失败
+
+- R470A沿用R469F目标锁存、300‰上限、240ADC位移保护和800ms截止，仅将内部测试方向改为1500→1600µs。BIN20,028B SHA256=`046cc4693fdeade793cb1527e1e088d912281a7c0510613143f4e6b6fab92863`；2MHz under-reset下载并读回，整片SHA256=`9dbf0f67f2c2cbbc7d59b8f7e5d444b0c662a3d1f38ccd9d3dda1ad1f645ad61`，应用匹配、尾384B未变，core Running。
+- 从3048ADC起步，目标3242ADC，峰值3243，310ms进入COAST，退出反馈3238、误差+4ADC；运动区间3046–3243ADC，未触发240ADC保护或800ms截止，结束active=0、duty=0。正/反向PWM tick=2454/697。轨迹证据`firmware/evidence/r10_r16_motion_phase_20261215/r470a_forward100_phase_chatter.json`。
+- **正向端点进入±8ADC，但本轮不通过R10阶段行为**：轨迹在78ms进入反向制动，116ms又正向驱动，154ms再次反向制动，192ms再次正向驱动，268ms又反向制动，最后310ms COAST。这个驱动/制动来回切换违反客户要求的阶段顺序，不能仅凭终点误差放行。下一步把一次反向制动后的再加速/相位抖动作为独立缺陷修复，再以240ADC/800ms保护复测；不提高占空或靠近端点。当前板R470A coast，反馈约3238ADC。
