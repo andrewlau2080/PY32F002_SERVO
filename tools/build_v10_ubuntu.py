@@ -52,6 +52,8 @@ def main():
                         help='motion-phase test hard cutoff in ms (60..500; default 500)')
     parser.add_argument('--motion-phase-step-us', type=int, default=50,
                         help='internal motion-phase PWM offset from 1500 us (10..300; default 50)')
+    parser.add_argument('--motion-phase-direction', choices=['forward', 'reverse'], default='forward',
+                        help='direction of the internal motion-phase PWM step (default forward)')
     parser.add_argument('--motion-phase-base-pulse-us', type=int, default=1500,
                         help='first internal command pulse (500..2200 us; default 1500)')
     parser.add_argument('--motion-phase-position-limit-adc', type=int, default=8,
@@ -597,8 +599,12 @@ def main():
         parser.error('--motion-phase-timeout-ms must be in 60..500 ms')
     if not 10 <= args.motion_phase_step_us <= 300:
         parser.error('--motion-phase-step-us must be in 10..300 us')
-    if not 500 <= args.motion_phase_base_pulse_us <= 2200 or args.motion_phase_base_pulse_us + args.motion_phase_step_us > 2500:
-        parser.error('--motion-phase-base-pulse-us plus step must stay within 500..2500 us')
+    if (not 500 <= args.motion_phase_base_pulse_us <= 2500 or
+            (args.motion_phase_direction == 'forward' and
+             args.motion_phase_base_pulse_us + args.motion_phase_step_us > 2500) or
+            (args.motion_phase_direction == 'reverse' and
+             args.motion_phase_base_pulse_us - args.motion_phase_step_us < 500)):
+        parser.error('motion-phase base and signed step must stay within 500..2500 us')
     if not 8 <= args.motion_phase_position_limit_adc <= 500:
         parser.error('--motion-phase-position-limit-adc must be in 8..500 counts')
     if args.production_loop_r01_test and (args.profile != 'lcdm' or args.internal_step_test or args.production_lcdm or args.r04_ui_redraw_stress):
@@ -747,6 +753,7 @@ def main():
                   f'SERVO_LCDM_MOTION_PHASE_TIMEOUT_MS={args.motion_phase_timeout_ms}',
                   f'SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE={args.motion_phase_duty}',
                   f'SERVO_LCDM_MOTION_PHASE_STEP_US={args.motion_phase_step_us}',
+                  f'SERVO_LCDM_MOTION_PHASE_DIRECTION={1 if args.motion_phase_direction == "reverse" else 0}',
                   f'SERVO_LCDM_MOTION_PHASE_BASE_PULSE_US={args.motion_phase_base_pulse_us}',
                   f'SERVO_LCDM_MOTION_PHASE_POSITION_LIMIT_ADC={args.motion_phase_position_limit_adc}']
     if args.pa6_single_pulse:
@@ -858,6 +865,7 @@ def main():
         raise SystemExit('Motion-phase candidate is missing its feature, timeout, duty cap, or runtime-feedback macro; candidate rejected')
     if args.lcdm_motion_phase_test and (
             f'-DSERVO_LCDM_MOTION_PHASE_STEP_US={args.motion_phase_step_us}U' not in build_log or
+            f'-DSERVO_LCDM_MOTION_PHASE_DIRECTION={1 if args.motion_phase_direction == "reverse" else 0}' not in build_log or
             f'-DSERVO_LCDM_MOTION_PHASE_BASE_PULSE_US={args.motion_phase_base_pulse_us}U' not in build_log or
             f'-DSERVO_LCDM_MOTION_PHASE_POSITION_LIMIT_ADC={args.motion_phase_position_limit_adc}U' not in build_log):
         raise SystemExit('Motion-phase candidate is missing its PWM step or ADC travel guard; candidate rejected')

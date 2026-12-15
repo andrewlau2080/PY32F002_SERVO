@@ -1,0 +1,29 @@
+{
+  "candidate": "R433A_R2",
+  "test": "internal 1520 to 1500 us reverse step",
+  "bin_sha256": "d4ac7a3cac4a44b94b46d53cb02a9256977202f00fa4363e5aadbd8f67ef8add",
+  "limits": {
+    "requested_drive_duty_permille": 180,
+    "position_guard_adc": 48,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3763,
+    "target_adc": 3725,
+    "feedback_min_adc": 3761,
+    "feedback_max_adc": 3768,
+    "peak_displacement_adc": 5,
+    "exit_feedback_adc": 3763,
+    "reverse_pwm_ticks": 4485,
+    "forward_pwm_ticks": 0,
+    "exit_reason": 16,
+    "exit_elapsed_ms": 500,
+    "exit_phase": "TIMEOUT",
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3309
+  },
+  "result": "FAIL_NO_MOTION_AT_180_PERMILLE",
+  "notes": "The reverse bridge output remained at -180 permille for the guarded interval, while feedback stayed within a 7-count range around the anchor. No useful displacement was observed."
+}
