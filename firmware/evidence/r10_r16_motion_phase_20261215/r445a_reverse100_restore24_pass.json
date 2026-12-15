@@ -1,0 +1,33 @@
+{
+  "candidate": "R445A",
+  "test": "internal 1600 to 1500 us reverse step after restoring 24 ms brake hold",
+  "bin_sha256": "4c74a24a4c5547da9bed2253b198f41b52c659e465b521e8f2883251e6f2c204",
+  "source_sha256": "758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "position_guard_adc": 240,
+    "timeout_ms": 500,
+    "fixed_brake_hold_ms": 24
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3592,
+    "target_adc": 3399,
+    "minimum_feedback_adc": 3404,
+    "exit_feedback_adc": 3405,
+    "peak_displacement_adc": 188,
+    "final_target_error_adc": -6,
+    "reverse_pwm_ticks": 2681,
+    "forward_pwm_ticks": 221,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 376,
+    "exit_phase": "COAST",
+    "stop_flags": 1,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3313
+  },
+  "result": "PASS_FOR_GUARDED_REVERSE_100US_SUBTEST",
+  "notes": "Restored the baseline source and BIN used for R437/R439. The residual-correction flag set, but the test ended within the +/-8 ADC target window and without hard guard or timeout.",
+  "raw_readback": "r445a_reverse100_posttest_telemetry.json"
+}

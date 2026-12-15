@@ -251,3 +251,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R444A沿用R443A源码和20ms总固定保持（换向空档8ms+12ms最低输出）；BIN SHA256=`ce0f4c24704f4f7b8b3207d7fa04adfee30cf700ed1b95be6b508211948e389a`，manifest=`build/releases/V10.6_R444A_FORWARD100_BRAKEHOLD20_GUARD240_20261215/manifest.json`。2MHz under-reset下载；动作前反馈约3377ADC、active=0、duty=0。
 - 单次正向1500→1600µs：起点3377、目标3570、峰值3593、终点3592ADC，峰值位移216ADC，终点误差−22ADC；395ms结束coast，未触发240ADC保护或500ms超时。正/反向PWM计数3203/255，PA6/PB0 mismatch=0；active=0、duty=0、core Running，VDD约3313mV。证据`firmware/evidence/r10_r16_motion_phase_20261215/r444a_forward100_brakehold20_overshoot.json`及raw遥测。
 - **20ms总保持呈方向不对称**：R443A反向+3ADC，本轮正向−22ADC，故不放行为通用设置。当前板R444A idle/coast，反馈约3592ADC，接近已报告高端方向；停止向高端测试。下一步恢复有正反向证据的24ms设置，并只向低端方向验证。
+
+### 2026-12-15 R445A恢复24ms保持
+
+- `src/app_entry.c`已恢复`LCDM_SERVO_REVERSE_DEAD_MS+16ms`（总24ms）设置，源码SHA256=`758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb`，与R437/R439基线源码一致。R445A BIN18,420B SHA256=`4c74a24a4c5547da9bed2253b198f41b52c659e465b521e8f2883251e6f2c204`，manifest=`build/releases/V10.6_R445A_REVERSE100_RESTORE_BRAKEHOLD24_GUARD240_20261215/manifest.json`；under-reset下载成功。
+- 从反馈3592ADC执行反向100µs，目标3399、最低3404、终点3405ADC，峰值位移188ADC、终点误差−6ADC；376ms coast，未触发240ADC硬位移保护或500ms超时。反/正向PWM计数2681/221，pad mismatch=0；stop_flags=1（残差修正标志），active=0、HBridge duty=0、core Running，VDD约3313mV。摘要和raw遥测见`firmware/evidence/r10_r16_motion_phase_20261215/r445a_reverse100_restore24_pass.json`及对应telemetry文件。
+- **24ms基线反向100µs子测通过**。R442/R444的12/20ms缩短配置分别出现+11/−22ADC失败，因此本诊断候选保留24ms；R10/R16完整客户曲线、供电跨度和外部桥脚仍未验。当前板R445A停机，反馈约3405ADC，远离报告高端，active=0、duty=0。
