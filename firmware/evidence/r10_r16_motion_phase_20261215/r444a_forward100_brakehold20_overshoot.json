@@ -1,0 +1,32 @@
+{
+  "candidate": "R444A",
+  "test": "internal 1500 to 1600 us forward step with 20 ms minimum brake hold",
+  "bin_sha256": "ce0f4c24704f4f7b8b3207d7fa04adfee30cf700ed1b95be6b508211948e389a",
+  "source_sha256": "d95a96e2127bae47c4a922bcf7517c47dddaeb48a7ce67f90d3446218a58b135",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3377,
+    "target_adc": 3570,
+    "peak_feedback_adc": 3593,
+    "peak_displacement_adc": 216,
+    "exit_feedback_adc": 3592,
+    "final_target_error_adc": -22,
+    "forward_pwm_ticks": 3203,
+    "reverse_pwm_ticks": 255,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 395,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3313
+  },
+  "result": "FAIL_TARGET_WINDOW_MINUS_22_ADC",
+  "notes": "No position guard or timeout trip. The same total hold had passed in reverse R443A but fails forward here, demonstrating direction asymmetry; restore the previously observed 24 ms configuration before more testing.",
+  "raw_readback": "r444a_forward100_posttest_telemetry.json"
+}
