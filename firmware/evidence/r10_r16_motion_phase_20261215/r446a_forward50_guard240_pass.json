@@ -1,0 +1,35 @@
+{
+  "candidate": "R446A",
+  "test": "internal 1500 to 1550 us forward step with restored 24 ms brake hold",
+  "bin_sha256": "c8324b610f73138f19e801c9c760141d7a382457ce0faa65191abddba15325b9",
+  "source_sha256": "758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 240,
+    "timeout_ms": 500,
+    "fixed_brake_hold_ms": 24
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3406,
+    "target_adc": 3502,
+    "peak_feedback_adc": 3506,
+    "exit_feedback_adc": 3504,
+    "peak_displacement_adc": 100,
+    "final_target_error_adc": -2,
+    "forward_pwm_ticks": 2269,
+    "reverse_pwm_ticks": 216,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 325,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3315
+  },
+  "result": "PASS_FOR_GUARDED_FORWARD_50US_SUBTEST",
+  "notes": "Within +/-8 ADC. Prior R436A reverse 50 us result was +5 ADC. This does not pass full R10/R16 or verify external bridge waveforms.",
+  "raw_readback": "r446a_forward50_posttest_telemetry.json"
+}
