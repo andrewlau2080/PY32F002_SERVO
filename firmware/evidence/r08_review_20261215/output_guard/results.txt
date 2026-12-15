@@ -1,0 +1,11 @@
+R08 current production-path review, 2026-12-15
+
+Trajectory helper: 17 passed, 0 failed.
+R08 slew wrapper against production lcdm_output_guard.h: 7 checks passed.
+Output guard C99 + UBSan: 9 passed, 0 failed.
+Output guard C11 + UBSan: 9 passed, 0 failed.
+
+The old R08 test_slew.py failed before test execution because it tried to extract
+lcdm_servo_apply_slew() from app_entry.c after that helper had moved to
+lcdm_output_guard.h. The test now includes and calls the production helper.
+No motor firmware source was changed and no board action was performed.

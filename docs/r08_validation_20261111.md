@@ -31,3 +31,9 @@
 - 当前没有需要用户立即操作的事项；方向沿用用户此前定论。R08实测需在同版固件下同步采集轨迹、输出和反馈，核验运动曲线。
 - 后续板测需要 DAPLink 接入 Ubuntu、机构可观察且行程安全；采用此前确认的驱动/电位器方向映射。
 - 安全门槛解除后用内部 PWM 覆盖低→中→高及短行程，同步采集命令、反馈、轨迹位置/速度、速度估计、signed duty、阶段和时间戳；记录起动/行程时间及反向输出。端点测试留到最后并逐步逼近。
+
+## 2026-12-15 当前测试入口修正
+
+- 当前生产轨迹 helper复跑**17/17通过**，证据`firmware/evidence/r08_review_20261215/trajectory/`。
+- 旧`tools/r08_host_sim/test_slew.py`因从`app_entry.c`抽取`lcdm_servo_apply_slew()`而失效；该函数已迁移到`inc/lcdm_output_guard.h`。现将R08 slew检查改为直接编译调用生产输出guard helper，**7/7通过**。完整输出guard C99/C11 + UBSan各**9/9通过**，结果见`firmware/evidence/r08_review_20261215/output_guard/results.txt`。
+- 本次只修测试入口，未改运动控制固件、未构建/下载、未驱动机构。R08仍缺当前固件下真实行程、反向运动、输出时序及物理PWM波形，因此整项不通过。
