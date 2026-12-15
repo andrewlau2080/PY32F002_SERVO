@@ -287,3 +287,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 源码根因修正：此前诊断控制仅在`remaining_along > 5`（尚未越过目标）时启动COAST后的残差修正；现改为目标绝对误差大于5ADC即可触发，并在误差回到±5ADC前继续让阶段器按有符号误差决定方向。仅影响SWD单次运动诊断分支；240ADC行程保护和500ms硬截止不变。源码SHA256=`8ccf9f17486f37e0301a8cfe501b7c379c865226655f8e135fd2e0baaaafa9bf`。Ubuntu构建通过，BIN18,392B SHA256=`0d4617d221afc6fca5fcd478964ce8c84d043237b7b955f0594253f8e939089a`，manifest=`build/releases/V10.6_R450A_FORWARD100_BIDIRECTIONAL_CORRECTION_GUARD240_20261215/manifest.json`；2MHz under-reset下载。
 - 从起点3438ADC执行正向1500→1600µs，目标3631；轨迹最高3654，退出3651ADC，目标误差−20ADC，位移峰值216ADC。500ms TIMEOUT退出，未触发240ADC位移保护；stop_flags=1证明过目标后启动了残差修正，但后段目标方向输出约−100‰，反馈从约3644缓慢到3651，没有进入±8ADC。正/反向PWM tick2946/952，pad mismatch0；active=0、duty=0、core Running，VDD约3311mV。原始轨迹`firmware/evidence/r10_r16_motion_phase_20261215/r450a_forward100_bidirectional_correction_posttest_telemetry.json`。
 - **双向修正入口有效，但100‰残差驱动未克服机构空隙/负载，本次子测失败。**当前板R450A停机、反馈约3651ADC。此结果支持下一步只提高诊断残差修正的最小输出，不改产品默认值；测试方向须朝低反馈方向，避开报告高端。
+
+### 2026-12-15 R451A反向100µs强残差候选回程
+
+- 仅当诊断残差修正已启动时，将SETTLE最小输出提高到当前220‰上限；普通SETTLE仍为100‰。源码SHA256=`5c47c1486f3b0931b383535f694de36f2bdf11242ff2f0fe37d981bf50c634e6`，Ubuntu构建通过，BIN18,416B SHA256=`2dfbd518c6230d0c4705ada97ecede68841ae6c1fb98c19e3b228e3b16d44426`，manifest=`build/releases/V10.6_R451A_REVERSE100_STRONG_RESIDUAL_GUARD240_20261215/manifest.json`。板上2MHz under-reset写入后Running。
+- 反向1600→1500µs：起点3651、目标3458、最低/终点3461ADC，目标误差−3ADC，位移峰值190ADC；327ms coast，未触发240ADC位移保护或500ms截止；反/正PWM tick2649/305，pad mismatch0，stop_flags=0（本次未进入残差修正），active=0、duty=0、core Running。遥测`firmware/evidence/r10_r16_motion_phase_20261215/r451a_reverse100_strong_residual_posttest_telemetry.json`。
+- **反向100µs回程子测通过±8ADC**，但不能作为强残差设置的验证，因为stop_flags=0。当前板R451A停机、反馈约3461ADC；下一步在安全反馈方向复测正向100µs，让较强残差分支实际接受验证。

@@ -4186,6 +4186,10 @@ static int16_t lcdm_servo_loop_update_fast(void)
     {
       int16_t settle_min = (int16_t)(SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE < 100U ?
                                      SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE : 100U);
+      if (s_lcdm_motion_phase_corrected)
+      {
+        settle_min = (int16_t)SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
+      }
       int16_t requested_duty = phase_output.signed_duty_permille;
       if ((requested_duty > 0) && (requested_duty < settle_min))
       {
