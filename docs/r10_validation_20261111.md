@@ -93,6 +93,7 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 
 - R429A under-reset下载运行后执行内部1500→1520µs阶跃。起点3636ADC、目标3674；峰值3669（+33）、193ms退出COAST反馈3665（+29），目标差9ADC。正向/反向PWM tick计数762/7；经过DRIVE、SETTLE、REVERSE_BRAKE、COAST，未触发48ADC硬保护或500ms超时，active0/duty0、core Running。
 - 纠偏限幅修复后未见SETTLE duty被放大，R428A的+50ADC过冲没有重现；但终点误差9ADC，比±8要求多1ADC，**只能记作明显改善，R10/R16仍未通过**。软件tick与pad mismatch不是外部引脚波形。证据`firmware/evidence/r10_r16_motion_phase_20261215/r429a_step20_clamp48_result.json`；当前板R429A停机。
+- 同镜像第二次20µs动作作为重复性检查，从3666ADC向3704ADC移动；峰值3689（+23）、500ms截止反馈3687，仍差目标17ADC。正向tick2151、反向7，stop flags=0，末段SETTLE请求仅29–41‰且几乎不再推进；退出后active0/duty0、core Running。此次超时，不能把首轮结果视为可重复通过。证据`firmware/evidence/r10_r16_motion_phase_20261215/r429a_repeat20_timeout.json`。下一步处理低速SETTLE输出不足/静摩擦，先做受限的最低驱动门槛验证。
 
 ## 2026-11-25 离板进展
 

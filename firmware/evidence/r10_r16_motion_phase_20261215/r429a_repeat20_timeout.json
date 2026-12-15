@@ -1,0 +1,32 @@
+{
+  "candidate": "R429A",
+  "test": "second internal 20 us step from the post-step position",
+  "bin_sha256": "5882ff4da3a41134d598bcc5bf32b5f4cb000aa00f82c7c89dba11b9e89e38ca",
+  "limits": {
+    "requested_duty_permille": 220,
+    "position_guard_adc": 48,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3666,
+    "target_adc_at_motion_exit": 3704,
+    "peak_feedback_adc": 3689,
+    "peak_displacement_adc": 23,
+    "exit_feedback_adc": 3687,
+    "exit_displacement_adc": 21,
+    "target_error_adc": 17,
+    "forward_pwm_ticks": 2151,
+    "reverse_pwm_ticks": 7,
+    "exit_reason": 16,
+    "exit_elapsed_ms": 500,
+    "exit_phase": "TIMEOUT",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "last_control_pulse_after_exit_us": 1500,
+    "vdd_mv": 3309
+  },
+  "result": "FAIL_TIMEOUT_SETTLE_STALL",
+  "notes": "The move entered DRIVE and SETTLE but remained about 17 ADC counts short at the 500ms cutoff. Late trace shows only 29-41 permille SETTLE requests with little further progress."
+}
