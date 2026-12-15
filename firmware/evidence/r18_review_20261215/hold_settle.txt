@@ -1,0 +1,7 @@
+PASS: segment 0 stable candidate to HOLD = 26 ms (minimum 20 ms)
+PASS: segment 1 stable candidate to HOLD = 26 ms (minimum 20 ms)
+PASS: segment 2 stable candidate to HOLD = 26 ms (minimum 20 ms)
+PASS: segment 3 stable candidate to HOLD = 20 ms (minimum 20 ms)
+PASS: segment 4 stable candidate to HOLD = 26 ms (minimum 20 ms)
+PASS: segment 5 stable candidate to HOLD = 20 ms (minimum 20 ms)
+R11 production hold-settle simulation: 6 passed, 0 failed

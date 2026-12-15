@@ -22,3 +22,9 @@ R01–R17 未通过项留待后续统一复核，本轮未重跑。
 
 - 用当前`src/servo_control.c`和`src/servo_adaptive.c`重新编译运行`tools/servo_control_host_sim.c`；六段输入模型全部进入HOLD，随后用R11 CSV门槛复核6/6段均满足稳定时间。CSV临时保存在`/tmp`并已清理。
 - 这是通用闭环的一阶合成对象测试，不代表当前TSSOP20 LCDM程序或真实机构六段动作。R18仍未通过整机验收；板测需后续安全动作窗口和同步采集。
+
+## 2026-12-15 通用六段模型复跑
+
+- 使用当前`tools/servo_control_host_sim.c`、`src/servo_control.c`和`src/servo_adaptive.c`重编并运行六段。所有段进入HOLD，R11稳定门槛脚本再次6/6通过：稳定候选至HOLD分别26/26/26/20/26/20ms。
+- CSV=`firmware/evidence/r18_review_20261215/servo_control_host_sim.csv`，SHA256=`fa86aacd84a3636535ab12012e0891f8fb89038988e37791ad3dfc047a9fca8e`；HOLD复核SHA256=`e916edf1d6c8a41037693dfab601bc1bad41677150810acca61f2bed55170913`。测试源SHA256=`91a6f82380b1a3343e4e63dd1d840be43f98290c8c723e408d6f6d959537393e`；控制器SHA256=`e371d1541a3fb00640576dddb767bc1b7bc9f1e6108cb6e366f22e8f8b825bd5`。
+- 这是通用闭环与简化一阶对象的离板结果；不代表LCDM、当前机构或真实双路桥输出。未构建/下载或驱动；R18仍需目标板重复六段的实体反馈与波形验收。
