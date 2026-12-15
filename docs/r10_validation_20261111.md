@@ -263,3 +263,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R446A使用恢复的24ms保持基线，源码SHA256=`758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb`；BIN18,240B SHA256=`c8324b610f73138f19e801c9c760141d7a382457ce0faa65191abddba15325b9`；manifest=`build/releases/V10.6_R446A_FORWARD50_BRAKEHOLD24_GUARD240_20261215/manifest.json`。下载先因本机DAPLink中转延迟未确认完成，随后确认无活动SWD进程、只读检查板处于core Running/active0/duty0后重跑under-reset成功；未并行访问DAPLink。
 - 单次1500→1550µs：起点3406ADC、目标3502、峰值3506、终点3504ADC；位移100ADC、目标误差−2ADC。325ms后coast；未触发240ADC位置保护或500ms截止。正/反向PWM计数2269/216，PA6/PB0 mismatch=0；active=0、HBridge duty=0、core Running，VDD约3315mV。证据`firmware/evidence/r10_r16_motion_phase_20261215/r446a_forward50_guard240_pass.json`及raw遥测。
 - **正向50µs受限子测通过**；与R436A反向50µs误差+5ADC同属±8ADC窗口，但两轮保护窗和起点不同，不能当成严格成对误差统计。当前板R446A停机、反馈约3504ADC。R10/R16全曲线及外部电气波形仍未验。
+
+### 2026-12-15 R447A反向50µs配对子测
+
+- R447A与R446A使用同一24ms保持基线和源码（`src/app_entry.c` SHA256=`758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb`），BIN18,420B SHA256=`18d62b6cccc70442fefe3bcf34467b69f19eafa58ae59892584e082dd30a7f58`；manifest=`build/releases/V10.6_R447A_REVERSE50_BRAKEHOLD24_GUARD240_20261215/manifest.json`。DAPLink在2MHz首次连接重试时日志报`index out of range`，随后自动降到1MHz under-reset下载并恢复，核心Running。
+- 单次反向1600→1550µs：起点3503、目标3406、最低3400、终点3402ADC，峰值位移103ADC，目标误差+4ADC；223ms结束coast，无240ADC保护或500ms超时。反/正向PWM计数1657/84，PA6/PB0 mismatch=0；active=0、HBridge duty=0、core Running，VDD约3302mV。证据`firmware/evidence/r10_r16_motion_phase_20261215/r447a_reverse50_guard240_pass.json`及raw遥测。
+- **正反50µs受限配对子测通过**：R446A正向误差−2ADC，R447A反向误差+4ADC，两次均在±8ADC窗内并结束coast。当前板R447A停机、反馈约3402ADC。仍是内部PWM、单次短段；R10/R16完整客户曲线与外部双桥波形未验。

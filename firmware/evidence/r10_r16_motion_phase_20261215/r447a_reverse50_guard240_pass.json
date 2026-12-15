@@ -1,0 +1,35 @@
+{
+  "candidate": "R447A",
+  "test": "internal 1600 to 1550 us reverse step with restored 24 ms brake hold",
+  "bin_sha256": "18d62b6cccc70442fefe3bcf34467b69f19eafa58ae59892584e082dd30a7f58",
+  "source_sha256": "758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 240,
+    "timeout_ms": 500,
+    "fixed_brake_hold_ms": 24
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3503,
+    "target_adc": 3406,
+    "minimum_feedback_adc": 3400,
+    "exit_feedback_adc": 3402,
+    "peak_displacement_adc": 103,
+    "final_target_error_adc": 4,
+    "reverse_pwm_ticks": 1657,
+    "forward_pwm_ticks": 84,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 223,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3302
+  },
+  "result": "PASS_FOR_GUARDED_REVERSE_50US_SUBTEST",
+  "notes": "Paired with R446A forward 50 us; terminal errors are -2 and +4 ADC. This is a guarded internal-pulse subtest only; external bridge waveforms and full R10/R16 remain open.",
+  "raw_readback": "r447a_reverse50_posttest_telemetry.json"
+}
