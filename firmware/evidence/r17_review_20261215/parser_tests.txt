@@ -1,0 +1,11 @@
+test_csv_microsecond_symbol_unit (__main__.CompareInputTests.test_csv_microsecond_symbol_unit) ... ok
+test_csv_ns_unit_and_channel_mapping (__main__.CompareInputTests.test_csv_ns_unit_and_channel_mapping) ... ok
+test_csv_rejects_missing_channel (__main__.CompareInputTests.test_csv_rejects_missing_channel) ... ok
+test_csv_rejects_unsupported_time_unit (__main__.CompareInputTests.test_csv_rejects_unsupported_time_unit) ... ok
+test_vcd_channel_mapping_and_unknown_level (__main__.CompareInputTests.test_vcd_channel_mapping_and_unknown_level) ... ok
+test_vcd_rejects_missing_channel (__main__.CompareInputTests.test_vcd_rejects_missing_channel) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.003s
+
+OK
