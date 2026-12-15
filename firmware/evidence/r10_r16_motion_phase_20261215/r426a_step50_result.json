@@ -1,0 +1,33 @@
+{
+  "candidate": "R426A",
+  "test": "internal 1500 to 1550 us forward step",
+  "bin_sha256": "857174d921b08360d9ba95e2ea225a0a01fa9060fc76a9f15dd808f5086b31ce",
+  "limits": {
+    "requested_duty_permille": 220,
+    "position_guard_adc": 8,
+    "timeout_ms": 500,
+    "reverse_direction_drive_cap_permille": 180,
+    "prebrake_lead_adc": 6
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3574,
+    "peak_feedback_adc": 3585,
+    "peak_displacement_adc": 11,
+    "final_feedback_adc": 3584,
+    "final_displacement_adc": 10,
+    "target_adc": 3670,
+    "forward_pwm_ticks": 394,
+    "reverse_pwm_ticks": 18,
+    "pad_mismatch_ticks": 0,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 141,
+    "exit_phase": "COAST",
+    "active": 0,
+    "hbridge_duty": 0,
+    "stop_flags": 2,
+    "vdd_mv": 3311
+  },
+  "result": "FAIL_POSITION_WINDOW",
+  "notes": "The 8-count guard fired, but peak and final displacement exceeded the +/-8-count target window. Reverse braking occurred. Pad counters are firmware observations, not an external pin waveform capture."
+}
