@@ -1,0 +1,9 @@
+PASS: 1000->1500, just before predicted stop boundary remains DRIVE
+PASS: 1000->1500, at predicted stop boundary reverses duty
+PASS: 1500->2000, just before predicted stop boundary remains DRIVE
+PASS: 1500->2000, at predicted stop boundary reverses duty
+PASS: 2000->1000, just before predicted stop boundary remains DRIVE
+PASS: 2000->1000, at predicted stop boundary reverses duty
+PASS: 1000->2000, just before predicted stop boundary remains DRIVE
+PASS: 1000->2000, at predicted stop boundary reverses duty
+USBee normalized brake-boundary vectors: 8 checks, 0 failures

@@ -1,0 +1,26 @@
+PASS: invalid feedback fails closed (phase=0 duty=0 expected_phase=0 expected_duty=0)
+PASS: hard timeout coasts (phase=6 duty=0 expected_phase=6 expected_duty=0)
+PASS: settled position coasts (phase=5 duty=0 expected_phase=5 expected_duty=0)
+PASS: far target drives toward error (phase=1 duty=400 expected_phase=1 expected_duty=400)
+PASS: drive tapers with remaining distance (phase=1 duty=250 expected_phase=1 expected_duty=250)
+PASS: approach taper never exceeds full requested drive (phase=1 duty=194 expected_phase=1 expected_duty=194)
+PASS: learned stopping distance starts reverse brake (phase=2 duty=-133 expected_phase=2 expected_duty=-133)
+PASS: brake phase remains active while moving (phase=2 duty=-33 expected_phase=2 expected_duty=-33)
+PASS: settle duty tapers with residual error (phase=4 duty=44 expected_phase=4 expected_duty=44)
+PASS: settle taper keeps nonzero request above stop band (phase=4 duty=1 expected_phase=4 expected_duty=1)
+PASS: untrained fallback brakes inside configured distance (phase=2 duty=-133 expected_phase=2 expected_duty=-133)
+PASS: untrained model drives outside fallback distance (phase=1 duty=200 expected_phase=1 expected_duty=200)
+PASS: near-target moving-away velocity is opposed (phase=2 duty=-133 expected_phase=2 expected_duty=-133)
+PASS: zero error still brakes residual motion (phase=2 duty=133 expected_phase=2 expected_duty=133)
+PASS: moving away from a far target is first decelerated (phase=2 duty=133 expected_phase=2 expected_duty=133)
+PASS: duty is capped at full scale (phase=1 duty=1000 expected_phase=1 expected_duty=1000)
+PASS: zero untrained drive allowance remains coasted (phase=5 duty=0 expected_phase=5 expected_duty=0)
+PASS: invalid band configuration fails closed (phase=0 duty=0 expected_phase=0 expected_duty=0)
+PASS: INT32_MIN velocity magnitude remains bounded (phase=2 duty=300 expected_phase=2 expected_duty=300)
+PASS: speed reversal after braking releases reverse duty (phase=3 duty=0 expected_phase=3 expected_duty=0)
+PASS: brake coast persists until speed falls (phase=3 duty=0 expected_phase=3 expected_duty=0)
+PASS: position drive resumes after brake coast (phase=1 duty=200 expected_phase=1 expected_duty=200)
+PASS: drive→brake→settle→coast sequence
+PASS: increasing stop estimate cannot revert brake to drive
+PASS: reverse-brake duty falls monotonically with speed
+PASS: 25 checks, 0 failures

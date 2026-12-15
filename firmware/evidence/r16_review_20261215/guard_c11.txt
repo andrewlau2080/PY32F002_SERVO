@@ -1,0 +1,19 @@
+PASS: sub-step input edge does not consume the one-shot arm
+PASS: neutral error does not consume the one-shot arm
+PASS: error at the position guard remains coasted
+PASS: meaningful target step may consume the one-shot arm
+PASS: moving-away phase requests reverse braking
+PASS: phase reversal starts 8ms blanking
+PASS: reverse output remains coasted before deadline
+PASS: reverse braking resumes after blanking
+PASS: absolute phase timeout returns zero duty
+PASS: invalid feedback fails closed before output guard
+PASS: below position guard keeps normal drive phase
+PASS: position guard changes drive to active reverse braking
+PASS: guarded brake releases torque after speed crosses zero
+PASS: latched guard stays coasted after speed falls below limit
+PASS: latched guard still reports invalid feedback as fault
+PASS: latched guard still reports hard timeout
+PASS: position guard uses observed low-speed peak to brake before nominal stop band
+PASS: guard coasts when speed falls below one quarter of observed peak
+Motion phase + output guard: 18 checks, 0 failures
