@@ -84,6 +84,16 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R428A under-reset下载后核心Running。内部1500→1520µs目标阶跃，起点反馈3584ADC、目标3622ADC；峰值反馈3634（+50），402ms退出COAST时反馈3633（+49），终点比目标高11ADC。正向/反向PWM tick计数1188/96；阶段包括DRIVE、SETTLE、REVERSE_BRAKE，position guard和correction标志均置位，active0/duty0，VDD估值3313mV。
 - **R10/R16未通过**：峰值越过48ADC硬限额2ADC，最终相对目标超11ADC。trace在REVERSE_BRAKE阶段出现+220‰请求，显示阶段内存在反向后重新正向加力，需要先审查`app_entry.c`的soft-brake/correction覆盖顺序和方向锁存，再决定下轮动作。证据`firmware/evidence/r10_r16_motion_phase_20261215/r428a_step20_guard48_result.json`。当前板R428A已停机，active0/duty0。
 
+### R429A纠偏限幅修复（待构建）
+
+- R428A源码检查发现，`s_lcdm_motion_phase_corrected`分支把DRIVE和SETTLE请求都直接赋值为220‰。这会将SETTLE原本较小的请求（例如80‰）反向放大。修改为仅在请求绝对值超过上限时削顶，保留较低SETTLE duty与请求方向。
+- 只改`src/app_entry.c`该限幅语义；文件SHA256=`12be671d88d65e66388a510f26ad6ea5217bd718cb4811b2b3663dcbc38053f2`。R429A Ubuntu构建通过，BIN 18,344B SHA256=`5882ff4da3a41134d598bcc5bf32b5f4cb000aa00f82c7c89dba11b9e89e38ca`；manifest=`build/releases/V10.6_R429A_STEP20_CLAMP48_20261215/manifest.json`。沿用20µs阶跃、48ADC硬限额、220‰总上限及500ms截止。待under-reset下载及同条件单步复验；当前板R428A已停机，active0/duty0。
+
+### R429A实板结果
+
+- R429A under-reset下载运行后执行内部1500→1520µs阶跃。起点3636ADC、目标3674；峰值3669（+33）、193ms退出COAST反馈3665（+29），目标差9ADC。正向/反向PWM tick计数762/7；经过DRIVE、SETTLE、REVERSE_BRAKE、COAST，未触发48ADC硬保护或500ms超时，active0/duty0、core Running。
+- 纠偏限幅修复后未见SETTLE duty被放大，R428A的+50ADC过冲没有重现；但终点误差9ADC，比±8要求多1ADC，**只能记作明显改善，R10/R16仍未通过**。软件tick与pad mismatch不是外部引脚波形。证据`firmware/evidence/r10_r16_motion_phase_20261215/r429a_step20_clamp48_result.json`；当前板R429A停机。
+
 ## 2026-11-25 离板进展
 
 - 新增的`inc/lcdm_motion_phase.h`把反向制动开始/结束从customer profile固定阶段时间改为决策接口：由signed位置误差、反馈速度、qualified stopping distance/保守回退距离选择阶段，并在速度进入停止带前锁住BRAKE阶段；硬超时独立coast。该层尚未接入生产路径。

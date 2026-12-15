@@ -4166,7 +4166,16 @@ static int16_t lcdm_servo_loop_update_fast(void)
       {
         const uint16_t cap = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE < 220U ?
             SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE : 220U;
-        phase_output.signed_duty_permille = (int16_t)(cap * s_lcdm_servo_customer_dir);
+        int16_t requested_duty = phase_output.signed_duty_permille;
+        if (requested_duty > (int16_t)cap)
+        {
+          requested_duty = (int16_t)cap;
+        }
+        else if (requested_duty < -(int16_t)cap)
+        {
+          requested_duty = -(int16_t)cap;
+        }
+        phase_output.signed_duty_permille = requested_duty;
       }
     }
     if (phase_output.phase == LCDM_MOTION_PHASE_REVERSE_BRAKE)

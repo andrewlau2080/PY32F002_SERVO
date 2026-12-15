@@ -1,0 +1,33 @@
+{
+  "candidate": "R429A",
+  "test": "internal 1500 to 1520 us forward step",
+  "bin_sha256": "5882ff4da3a41134d598bcc5bf32b5f4cb000aa00f82c7c89dba11b9e89e38ca",
+  "limits": {
+    "requested_duty_permille": 220,
+    "position_guard_adc": 48,
+    "timeout_ms": 500,
+    "soft_guard_lead_adc": 6
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3636,
+    "target_adc": 3674,
+    "peak_feedback_adc": 3669,
+    "peak_displacement_adc": 33,
+    "exit_feedback_adc": 3665,
+    "exit_displacement_adc": 29,
+    "final_target_error_adc": 9,
+    "forward_pwm_ticks": 762,
+    "reverse_pwm_ticks": 7,
+    "pad_mismatch_ticks": 0,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 193,
+    "exit_phase": "COAST",
+    "stop_flags": 1,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3313
+  },
+  "result": "IMPROVED_BUT_OUTSIDE_8_COUNT_TARGET",
+  "notes": "The correction limiter no longer raises SETTLE output. The motion entered DRIVE, SETTLE, REVERSE_BRAKE and COAST without hitting the 48-count travel guard or 500ms timeout. Final feedback remained 9 ADC counts short of target, one count outside an +/-8 target window."
+}
