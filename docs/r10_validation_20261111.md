@@ -74,6 +74,16 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 结论：**无有效位移，R10/R16未通过**。把提前量从6改到7导致8-count窗内阈值降为1ADC，动作刚开始即被锁住。证据`firmware/evidence/r10_r16_motion_phase_20261215/r427a_step50_result.json`。当前板R427A已停机。
 - 下一轮恢复6ADC提前量，采用20µs内部阶跃、48ADC硬位移限额及500ms截止，确认阶段器能否完成有意义的短目标动作；不会重复+50µs/8ADC组合。
 
+### R428A构建准备
+
+- 源码恢复R425A/R426A使用的6ADC提前量，并把单次内部阶跃降至20µs；位置硬限额扩至48ADC（当前反馈约3585，用户报告高端约3835，仍保留约200ADC余量），驱动上限220‰、500ms硬截止不变。目的是让目标本身落在保护窗内，验证完整短步到位与制动，而不是只测保护触发。
+- 涉及`src/app_entry.c` SHA256=`1d97c3982018c42102e7548665938351f04d8cbdc2cc31901ba26394fac8b60a`。R428A Ubuntu构建通过，BIN 18,332B SHA256=`eaa623823fe074838969de5e50c5417e3f50076784bdda9b013a011774addd0c`；manifest=`build/releases/V10.6_R428A_STEP20_GUARD48_20261215/manifest.json`。下一步under-reset下载，仅运行一轮内部阶跃；动作后只读遥测。当前板仍R427A停机，active0/duty0。
+
+### R428A实板结果
+
+- R428A under-reset下载后核心Running。内部1500→1520µs目标阶跃，起点反馈3584ADC、目标3622ADC；峰值反馈3634（+50），402ms退出COAST时反馈3633（+49），终点比目标高11ADC。正向/反向PWM tick计数1188/96；阶段包括DRIVE、SETTLE、REVERSE_BRAKE，position guard和correction标志均置位，active0/duty0，VDD估值3313mV。
+- **R10/R16未通过**：峰值越过48ADC硬限额2ADC，最终相对目标超11ADC。trace在REVERSE_BRAKE阶段出现+220‰请求，显示阶段内存在反向后重新正向加力，需要先审查`app_entry.c`的soft-brake/correction覆盖顺序和方向锁存，再决定下轮动作。证据`firmware/evidence/r10_r16_motion_phase_20261215/r428a_step20_guard48_result.json`。当前板R428A已停机，active0/duty0。
+
 ## 2026-11-25 离板进展
 
 - 新增的`inc/lcdm_motion_phase.h`把反向制动开始/结束从customer profile固定阶段时间改为决策接口：由signed位置误差、反馈速度、qualified stopping distance/保守回退距离选择阶段，并在速度进入停止带前锁住BRAKE阶段；硬超时独立coast。该层尚未接入生产路径。

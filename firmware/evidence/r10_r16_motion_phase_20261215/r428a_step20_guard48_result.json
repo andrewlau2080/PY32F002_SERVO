@@ -1,0 +1,33 @@
+{
+  "candidate": "R428A",
+  "test": "internal 1500 to 1520 us forward step",
+  "bin_sha256": "eaa623823fe074838969de5e50c5417e3f50076784bdda9b013a011774addd0c",
+  "limits": {
+    "requested_duty_permille": 220,
+    "position_guard_adc": 48,
+    "timeout_ms": 500,
+    "soft_guard_lead_adc": 6
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3584,
+    "target_adc": 3622,
+    "peak_feedback_adc": 3634,
+    "peak_displacement_adc": 50,
+    "exit_feedback_adc": 3633,
+    "exit_displacement_adc": 49,
+    "final_target_error_adc": 11,
+    "forward_pwm_ticks": 1188,
+    "reverse_pwm_ticks": 96,
+    "pad_mismatch_ticks": 0,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 402,
+    "exit_phase": "COAST",
+    "stop_flags": 3,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3313
+  },
+  "result": "FAIL_OVERSHOOT_AND_GUARD",
+  "notes": "The servo moved and entered drive, settle and reverse-brake phases, but feedback exceeded the target by 11 counts and the 48-count travel guard by 2 counts. Trace shows positive requested duty while phase remained REVERSE_BRAKE; investigate before another motion trial."
+}
