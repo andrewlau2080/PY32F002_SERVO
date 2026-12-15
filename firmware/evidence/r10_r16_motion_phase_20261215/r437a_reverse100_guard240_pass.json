@@ -1,0 +1,32 @@
+{
+  "candidate": "R437A",
+  "test": "internal 1600 to 1500 us reverse step",
+  "bin_sha256": "4c74a24a4c5547da9bed2253b198f41b52c659e465b521e8f2883251e6f2c204",
+  "limits": {
+    "requested_drive_duty_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3535,
+    "target_adc": 3342,
+    "minimum_feedback_adc": 3349,
+    "exit_feedback_adc": 3350,
+    "peak_displacement_adc": 186,
+    "final_target_error_adc": -8,
+    "reverse_pwm_ticks": 2728,
+    "forward_pwm_ticks": 181,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 375,
+    "exit_phase": "COAST",
+    "stop_flags": 1,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3302
+  },
+  "result": "PASS_FOR_GUARDED_REVERSE_100US_SUBTEST",
+  "notes": "The 100-us reverse command completed within the +/-8 ADC target window without reaching the 240-count displacement guard or 500ms timeout. No external PA6/PB0 waveform capture was made; this does not pass full R10/R16."
+}
