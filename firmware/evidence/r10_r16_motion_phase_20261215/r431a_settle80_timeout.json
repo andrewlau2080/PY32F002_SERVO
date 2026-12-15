@@ -1,0 +1,32 @@
+{
+  "candidate": "R431A",
+  "test": "internal 1500 to 1520 us forward step",
+  "bin_sha256": "2528a98027e36e606cd9a3f03420bbac87ad51c2b61b590d3e6b4ee08c1237e5",
+  "limits": {
+    "requested_duty_permille": 220,
+    "settle_floor_permille": 80,
+    "position_guard_adc": 48,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3711,
+    "target_adc": 3749,
+    "peak_feedback_adc": 3738,
+    "peak_displacement_adc": 27,
+    "exit_feedback_adc": 3732,
+    "exit_displacement_adc": 21,
+    "target_error_adc": 17,
+    "forward_pwm_ticks": 921,
+    "reverse_pwm_ticks": 184,
+    "exit_reason": 16,
+    "exit_elapsed_ms": 500,
+    "exit_phase": "TIMEOUT",
+    "stop_flags": 1,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3315
+  },
+  "result": "FAIL_TIMEOUT_SETTLE_STALL",
+  "notes": "The 80 permille floor increased forward progress and produced reverse-brake ticks, but final error remained 17 ADC counts at the 500ms cutoff. No 48-count guard trip occurred."
+}

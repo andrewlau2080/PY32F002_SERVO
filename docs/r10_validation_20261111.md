@@ -101,6 +101,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 涉及`src/app_entry.c`，SHA256=`d588e173b9a207c237472fc8120542576dacdd05023a2846fed1289a2fd19fd7`。R430A_R2 Ubuntu构建通过，BIN 18,436B SHA256=`d9e2b06e5dac7ca32e279dff7e5c594d1f8261d10d97bda82654f1cd6d3cc8d0`；manifest=`build/releases/V10.6_R430A_STEP20_SETTLE55_20261215_R2/manifest.json`。
 - 实板：起点3688ADC、目标3726，峰值3715（+27），500ms停机前反馈3712，差目标14ADC；正向/反向ticks=1957/0，未进入反向制动，超时后active0/duty0、core Running。55‰输出虽推动一段，但无法完成目标，**R10/R16仍未通过**。证据`firmware/evidence/r10_r16_motion_phase_20261215/r430a_settle55_result.json`，当前板R430A停机。
 - 下一步把诊断SETTLE最低输出从55提高到80‰（仍受220‰总限幅与48ADC/500ms保护），验证剩余误差是否能完成纠偏；本轮失败构建`build/releases/V10.6_R430A_STEP20_SETTLE55_20261215/`和`..._R1/`未下载，仅R2构建已上板。
+- R431A仅将上述诊断SETTLE下限从55改为80‰。`src/app_entry.c` SHA256=`b7e1e98d3587d0983aff8bd8829057325a6ecdb69945d0b234acd1777125e288`；Ubuntu构建通过，BIN 18,436B SHA256=`2528a98027e36e606cd9a3f03420bbac87ad51c2b61b590d3e6b4ee08c1237e5`，manifest=`build/releases/V10.6_R431A_STEP20_SETTLE80_20261215/manifest.json`。当前板仍R430A已停机，接下来under-reset下载并进行一次受限20µs阶跃。
+- R431A实测：起点3711ADC、目标3749，峰值3738（+27），500ms退出时反馈3732（+21），目标差17ADC；正/反向ticks=921/184，stop flags=1，未触发48ADC硬保护，超时后active0/duty0、core Running。80‰比55‰产生更多动作并进入反向制动，但仍停在目标前，**R10/R16未通过**。证据`firmware/evidence/r10_r16_motion_phase_20261215/r431a_settle80_timeout.json`；当前板R431A停机。
+- 下一步基于“SETTLE剩余17ADC、低速停滞”的观测，增加受限breakaway补偿前先比较同向输出是否达到真实起动阈值；当前证据只说明80‰不足，不能继续直接放大到无上限。
 - 首次构建失败：在快环中引用了不存在的`abs_error_q4`局部变量。已改用该函数现有的`abs_error`换算Q4比较；失败构建未下载，板况不变。重建产物使用独立R430A_R2目录，保留失败日志便于追查。
 
 ## 2026-11-25 离板进展
