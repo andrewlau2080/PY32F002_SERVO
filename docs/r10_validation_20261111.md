@@ -221,3 +221,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R439A使用与R437A相同BIN（18,420B，SHA256=`4c74a24a4c5547da9bed2253b198f41b52c659e465b521e8f2883251e6f2c204`）：1600→1500µs反向100µs，220‰上限、100‰SETTLE下限、32ADC制动余量、240ADC保护、500ms截止。构建清单在`build/releases/V10.6_R439A_REVERSE100_GUARD240_20261215/manifest.json`；2MHz under-reset下载，动作前反馈约3549ADC、active=0、duty=0。
 - 配对结果：起点3552ADC、目标3359ADC、最低3353ADC、终点3357ADC，目标误差+2ADC、峰值位移199ADC；395ms结束coast，无位置保护或超时。反/正向PWM计数2949/201，PA6/PB0 pad mismatch=0；active=0、HBridge duty=0、核心Running，VDD约3313mV。原始快照`firmware/evidence/r10_r16_motion_phase_20261215/r439a_reverse100_posttest_telemetry.json`，摘要`r439a_reverse100_guard240_pass.json`。
 - **反向100µs配对子测通过**：与R438A正向100µs终点约3549ADC相比，本轮回到3357ADC，距R438A原始起点3351ADC约6ADC。该往返只验证内部命令下的单次短段位置响应和软件停机，不代表外部桥脚波形或客户完整曲线通过。当前板R439A idle/coast。下一步用同样正向100µs再重复一轮，评估往返重复性；保持240ADC保护和500ms截止。
+
+### 2026-12-15 R440A正向100µs重复性
+
+- R440A使用与R438A相同镜像（BIN SHA256=`7d8f25f49196f5ffe3270209672cb9b6f771b751411dee23da7b4d0578cf8f4f`），正向1500→1600µs，220‰上限、240ADC位移保护和500ms截止。构建manifest：`build/releases/V10.6_R440A_FORWARD100_REPEAT_GUARD240_20261215/manifest.json`；2MHz under-reset下载，动作前反馈3357ADC、active=0、duty=0。
+- 遥测：起点3356ADC，目标3549ADC，峰值3554ADC、终点3552ADC，终点误差−3ADC，峰值位移198ADC；406ms结束coast，未触发位置保护或超时。正/反向PWM计数3331/388，PA6/PB0 pad mismatch=0；active=0、HBridge duty=0、核心Running，VDD约3311mV。原始快照`firmware/evidence/r10_r16_motion_phase_20261215/r440a_forward100_posttest_telemetry.json`，摘要`r440a_forward100_guard240_repeat_pass.json`。
+- 与R438A首测相比，峰值位移差3ADC、终点目标误差差2ADC；两次正向100µs受限动作在当前板和供电下表现接近。该小样本重复性仅支持此诊断工况，不代表全曲线/全电压重复性。当前板R440A idle/coast；R10/R16仍未通过完整客户波形验收。

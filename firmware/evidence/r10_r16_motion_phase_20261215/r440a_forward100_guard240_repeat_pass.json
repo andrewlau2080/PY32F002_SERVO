@@ -1,0 +1,39 @@
+{
+  "candidate": "R440A (same BIN as R438A)",
+  "test": "repeat internal 1500 to 1600 us forward step after paired round trip",
+  "bin_sha256": "7d8f25f49196f5ffe3270209672cb9b6f771b751411dee23da7b4d0578cf8f4f",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3356,
+    "target_adc": 3549,
+    "peak_feedback_adc": 3554,
+    "peak_displacement_adc": 198,
+    "exit_feedback_adc": 3552,
+    "final_target_error_adc": -3,
+    "forward_pwm_ticks": 3331,
+    "reverse_pwm_ticks": 388,
+    "forward_pa6_high_ticks": 3331,
+    "forward_pb0_high_ticks": 3331,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 406,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3311
+  },
+  "comparison_to_r438a": {
+    "peak_displacement_difference_adc": -3,
+    "final_target_error_difference_adc": 2
+  },
+  "result": "PASS_FOR_REPEATED_GUARDED_FORWARD_100US_SUBTEST",
+  "notes": "Motion repeatability is within 3 ADC peak displacement and 2 ADC terminal-error difference for these two trials. Does not pass the full R10/R16 customer motion profile or external bridge-waveform criteria.",
+  "raw_readback": "r440a_forward100_posttest_telemetry.json"
+}
