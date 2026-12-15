@@ -208,3 +208,10 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 重新编译并运行阶段器+输出guard联合测试（C11、UBSan）：18/18通过，输出`firmware/evidence/r10_review_20261215/motion_phase_guard`，SHA256=`a1fa654951763d1bebdd0c017a5462f5264cbabcb6a54857fb7ea0cc0cb20b46`。覆盖换向前8ms coast、空档后反向输出、无效反馈/硬超时零输出、位置保护刹车及速度过零后撤掉反向转矩。
 - 源码复核：`SERVO_ENABLE_LCDM_MOTION_PHASE_TEST`候选分支可把规划器接进快环，并经过普通输出guard、slew、方向报警和500ms硬截止；它并非默认产品路径。默认customer固定时序分支仍直接驱动并绕过普通guard，且仍按固定时间切换阶段。
 - 本轮未构建、下载或驱动电机。没有与该候选匹配的板上速度、signed duty、阶段及双桥脚同步波形；零速附近切断时刻和反向再加速仍未验。R10保持未通过。
+
+### 2026-12-15 R438A正向100µs受限子测
+
+- 目标：从上一轮反向100µs停点附近执行正向100µs内部脉冲，确认大步在受限条件下可完成，并记录相对位移与停车误差。候选R438A配置驱动上限220‰、SETTLE下限100‰、制动余量32ADC、240ADC绝对位移保护和500ms硬截止。Ubuntu构建通过；BIN 18,420B，SHA256=`7d8f25f49196f5ffe3270209672cb9b6f771b751411dee23da7b4d0578cf8f4f`；`src/app_entry.c` SHA256=`758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb`。manifest：`build/releases/V10.6_R438A_FORWARD100_GUARD240_20261215/manifest.json`。
+- 下载前只读快照确认核心Running、反馈约3350ADC、active=0、bridge duty=0；R438A使用2MHz under-reset下载。启用内部PWM后，从1500µs锚定起点执行单次1500→1600µs阶跃，无外部PWM输入。
+- 结果：起点反馈3351ADC，目标3544ADC；峰值反馈3552ADC（相对起点+201），最终反馈3549ADC，目标误差−5ADC。动作431ms结束，未触发240ADC位置保护或500ms超时；正/反向PWM计数3145/195，PA6/PB0 MCU焊盘读回3145/3145，不匹配0；active=0、HBridge duty=0、核心Running，VDD遥测约3311mV。证据`firmware/evidence/r10_r16_motion_phase_20261215/r438a_forward100_posttest_telemetry.json`。
+- **正向100µs受限子测通过；R10/R16整项仍未通过。** MCU焊盘计数不是独立电气波形；客户整段曲线、多段重复性、零速附近真实桥脚同步波形及回程尾部对照尚缺。当前板R438A已停机，单次arm已消费。下一步优先完成同条件短段/长段对照或受保护的反向方向复核，并保留至少约240ADC位移保护；不触碰机构端点。

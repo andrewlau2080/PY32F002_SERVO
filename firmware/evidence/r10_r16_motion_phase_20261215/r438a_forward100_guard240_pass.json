@@ -1,0 +1,35 @@
+{
+  "candidate": "R438A",
+  "test": "internal 1500 to 1600 us forward step",
+  "bin_sha256": "7d8f25f49196f5ffe3270209672cb9b6f771b751411dee23da7b4d0578cf8f4f",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3351,
+    "target_adc": 3544,
+    "peak_feedback_adc": 3552,
+    "peak_displacement_adc": 201,
+    "exit_feedback_adc": 3549,
+    "final_target_error_adc": -5,
+    "forward_pwm_ticks": 3145,
+    "reverse_pwm_ticks": 195,
+    "forward_pa6_high_ticks": 3145,
+    "forward_pb0_high_ticks": 3145,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 431,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3311
+  },
+  "result": "PASS_FOR_GUARDED_FORWARD_100US_SUBTEST",
+  "notes": "Single internal pulse, no external PWM. This does not verify external bridge waveforms or pass the complete R10/R16 customer motion profile.",
+  "raw_readback": "r438a_forward100_posttest_telemetry.json"
+}
