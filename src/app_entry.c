@@ -4198,7 +4198,7 @@ static int16_t lcdm_servo_loop_update_fast(void)
       if (s_lcdm_motion_phase_brake_hold_until_ms == 0U)
       {
         s_lcdm_motion_phase_brake_hold_until_ms = now_ms +
-            LCDM_SERVO_REVERSE_DEAD_MS + 4U;
+            LCDM_SERVO_REVERSE_DEAD_MS + 12U;
         s_lcdm_motion_phase_brake_dir = (phase_output.signed_duty_permille > 0) ? 1 : -1;
       }
     }

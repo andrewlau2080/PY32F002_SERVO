@@ -1,0 +1,33 @@
+{
+  "candidate": "R443A",
+  "test": "internal 1600 to 1500 us reverse step with 20 ms minimum brake hold",
+  "bin_sha256": "ea9d24a92454a5467a260df17d649db8b38f0109ac47bc803207dac6708320b4",
+  "source_sha256": "d95a96e2127bae47c4a922bcf7517c47dddaeb48a7ce67f90d3446218a58b135",
+  "change": "Fixed motion-phase counterdrive hold is reverse deadtime 8 ms + 12 ms minimum output, then feedback planner resumes.",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3571,
+    "target_adc": 3378,
+    "minimum_feedback_adc": 3373,
+    "exit_feedback_adc": 3375,
+    "peak_displacement_adc": 198,
+    "final_target_error_adc": 3,
+    "reverse_pwm_ticks": 2782,
+    "forward_pwm_ticks": 232,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 339,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3313
+  },
+  "result": "PASS_FOR_GUARDED_REVERSE_100US_SUBTEST",
+  "notes": "The reverse subtest lands within +/-8 ADC. The 20 ms hold still requires forward confirmation; external bridge waveforms and full R10/R16 customer profile remain open.",
+  "raw_readback": "r443a_reverse100_posttest_telemetry.json"
+}

@@ -239,3 +239,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 源码修改：`src/app_entry.c` motion-phase诊断分支把反向输出最低保持由`换向空档8ms+16ms`缩至`8ms+4ms`，希望更早交回速度决策器；默认customer profile未改。源码SHA256=`0f103aec161bae8e48611818dc3e7081b84d05b78c685b0552776a48b6bfcc73`。Ubuntu构建通过，BIN18,420B SHA256=`441ba77194a06d9aded50af05fe851b57dd53ead4a4fa985a5ab63f4e1142244`，manifest=`build/releases/V10.6_R442A_FORWARD100_BRAKEHOLD12_GUARD240_20261215/manifest.json`；2MHz under-reset下载成功。
 - 在当前反馈3364ADC处单次正向1500→1600µs；起点3364、目标3557、峰值3571、终点3568ADC，目标误差+11ADC，峰值位移207ADC。379ms后coast；未触发240ADC保护或500ms超时；正/反向PWM计数3049/80，pad mismatch=0；结束active=0、duty=0、core Running，VDD约3309mV。
 - **该制动保持缩短方案失败并拒绝作为通过配置**：终点误差超出±8ADC窗；反向输出计数80，低于原24ms保持R438A/R440A的195/388，伴随过冲增大。证据`firmware/evidence/r10_r16_motion_phase_20261215/r442a_forward100_brakehold12_overshoot.json`及原始遥测。当前板R442A停机；不再向高端动作。下一步先回到更长保持配置或在安全方向尝试中间值，逐一比较反向制动量和终点误差，保留240ADC/500ms保护。
+
+### 2026-12-15 R443A中间保持反向100µs
+
+- 源码将固定反向保持改为`换向空档8ms+12ms最低输出`，之后交由反馈制动决策器继续判断。`src/app_entry.c` SHA256=`d95a96e2127bae47c4a922bcf7517c47dddaeb48a7ce67f90d3446218a58b135`；Ubuntu构建通过，BIN18,420B SHA256=`ea9d24a92454a5467a260df17d649db8b38f0109ac47bc803207dac6708320b`；manifest=`build/releases/V10.6_R443A_REVERSE100_BRAKEHOLD20_GUARD240_20261215/manifest.json`。2MHz under-reset下载前反馈约3571ADC、active=0、duty=0。
+- 单次反向1600→1500µs：起点3571、目标3378、最低3373、终点3375ADC，峰值位移198ADC、目标误差+3ADC；339ms后coast，未触发240ADC保护或500ms超时。反/正向PWM计数2782/232，PA6/PB0 mismatch=0；active=0、HBridge duty=0、核心Running，VDD约3313mV。证据`firmware/evidence/r10_r16_motion_phase_20261215/r443a_reverse100_brakehold20_pass.json`及raw遥测。
+- **20ms保持下反向100µs子测通过**；12ms配置的失败结果仍有效，20ms尚需正向复核后才可用于双向参数候选。当前板R443A idle/coast；R10/R16全曲线和外部波形仍未验。
