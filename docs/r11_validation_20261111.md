@@ -37,3 +37,9 @@
 
 - 重编译生产通用闭环六段host模型，并重跑`tools/r11_host_sim/verify_hold_settle.py`；稳定候选至HOLD为26/26/26/20/26/20ms，6/6达到至少20ms门槛。仿真CSV在`/tmp`完成检查后清理，未重复保存。
 - 这是通用生产控制路径和合成对象结果；TSSOP20 LCDM实板的长时HOLD与轻推释放仍未验证，R11继续部分通过。
+
+## 2026-12-15 R11计时器复核
+
+- 对生产共享helper `inc/servo_stability_timer.h`重跑C11 `-Wall -Wextra -Werror -fsanitize=undefined`回归，48/48通过。覆盖首样本只启动计时、同tick不累计、抖动间隔按dt累计、超过4ms重启、条件中断清零及8ms/30ms门槛。结果在`firmware/evidence/r11_review_20261215/test_stability_timer`。
+- helper SHA256=`fceab5465c8f824d55b41a28e58adb96fc9796110d861f5578c39045c2b5384a`；测试源码SHA256=`323b3ccde9edefdddc599d89accb928cbf1ad2e7391304bf9d5404545dd059a0`；回归可执行文件SHA256=`66111d4f24b790ab6a5a236dde63f10053a4f5e031ef7a13394f4921b3b214b3`。
+- 本轮未修改控制算法、未构建或下载。R11仍待同版目标板固定目标长时保持、外力偏移后松开、二次换向和桥输出验证；软件计时通过不代表机械静稳通过。
