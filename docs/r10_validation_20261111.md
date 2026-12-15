@@ -39,6 +39,14 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - **结论仍未通过**：参数变化显示步长、位置窗和预测模型资格会改变阶段路径；尚无一套配置同时做到稳定起动、及时反向制动、8-count内停止。R418B新增方向钳位和R419A早刹参数为诊断固件改动，不作为产品默认值。MCU pad计数匹配仅是内部GPIO读回，不代替双路外部波形。
 - R415A–R421A逐轮值、BIN SHA与结果见`firmware/evidence/r10_r16_motion_phase_20261215/r415_to_r421_summary.json`。当前板R421A，测试结束core Running、active=0、duty=0；下一步应先核明为什么20µs下预测分支未进REVERSE_BRAKE，再做一次同步短行程测试。同期scheduler dropped ticks仍数百至近千，R04时基需与SWD读遥测分离。
 
+## 2026-12-15 R422A/R423A保护制动调试
+
+- 将8-count保护触发点提前4 counts，并让保护层使用与阶段器一致的停速门槛。R422A在500ms内峰值仅+8、最终+2ADC，但−80‰输出一直维持到硬超时，仍不合格。
+- R423A停速门槛修正后，正向20µs步进峰值+4ADC、最终−4ADC；169ms进入coast，正桥/反桥tick=55/17，未到500ms超时。说明该方向的受限制动停位落在±8 ADC内。
+- 同一镜像反向20µs步进从3601ADC最低至3585ADC、最终3586ADC，净−15、峰值−16；反向tick 775、反向主动制动tick 266，138ms结束并coast，仍超过±8-count窗。当前制动效果方向不对称，**R10未通过**；不能将单方向成功外推到双向。
+- 两次均结束active=0、duty=0、core Running。模型读回显示正/反向制动样本3/13，accel Q8为65/30；MCU pad mismatch=0。计数不是外部引脚波形。逐项证据及BIN SHA见`firmware/evidence/r10_r16_motion_phase_20261215/r422_to_r423_summary.json`。
+- 当前板R423A，测试结束停机。下一步按方向降低反向运动的起始驱动或更早触发反向制动，并以相同8-count窗重测反向；保留正向成功参数作比较基线，不再重复正向测试。
+
 ## 2026-11-16 客户反向制动按实测速度收敛（TSSOP20源码）
 
 - 新增`inc/lcdm_customer_brake.h`，客户profile的2ms reverse-brake和3ms reverse-tail均按沿原运动方向的实测速度缩放。反馈速度进入`motion_hold_vel_q4`低速带后输出归零；若反馈速度已经变成反方向，也立即归零，避免固定尾段继续反向驱动。最大反向占空仍受既有profile duty和`loop_max_duty`双重限制。

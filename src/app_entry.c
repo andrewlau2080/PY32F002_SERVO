@@ -4053,6 +4053,8 @@ static int16_t lcdm_servo_loop_update_fast(void)
     uint32_t phase_velocity_limit;
 
     const uint16_t position_limit = SERVO_LCDM_MOTION_PHASE_POSITION_LIMIT_ADC;
+    const uint16_t guard_trigger_limit = (position_limit > 4U) ?
+        (uint16_t)(position_limit - 4U) : position_limit;
     const uint16_t displacement = (feedback >= s_lcdm_motion_phase_start_adc) ?
         (uint16_t)(feedback - s_lcdm_motion_phase_start_adc) :
         (uint16_t)(s_lcdm_motion_phase_start_adc - feedback);
@@ -4121,7 +4123,7 @@ static int16_t lcdm_servo_loop_update_fast(void)
     phase_config.approach_distance_q4 = (uint16_t)approach_distance_q4;
     phase_config.approach_min_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
 
-    if (displacement >= position_limit)
+    if (displacement >= guard_trigger_limit)
     {
       s_lcdm_motion_phase_position_guard_latched = 1U;
       g_lcdm_motion_phase_stop_flags |= 2U;
@@ -4191,8 +4193,12 @@ static int16_t lcdm_servo_loop_update_fast(void)
         phase_output.phase != LCDM_MOTION_PHASE_TIMEOUT &&
         phase_output.phase != LCDM_MOTION_PHASE_FAULT)
     {
+      uint16_t guard_stop_velocity_q4 = s_lcdm_motion_phase_peak_velocity_q4 / 4U;
+      if (guard_stop_velocity_q4 == 0U) guard_stop_velocity_q4 = 1U;
+      if (guard_stop_velocity_q4 > phase_config.stop_velocity_band_q4)
+        guard_stop_velocity_q4 = phase_config.stop_velocity_band_q4;
       bool braking = phase_output.phase == LCDM_MOTION_PHASE_REVERSE_BRAKE &&
-                     speed_along_q4 > 0 &&
+                     speed_along_q4 > (int32_t)guard_stop_velocity_q4 &&
                      (!s_lcdm_motion_phase_guard_waiting ||
                       now_ms - s_lcdm_motion_phase_guard_coast_ms >= LCDM_SERVO_REVERSE_DEAD_MS);
       if (braking)

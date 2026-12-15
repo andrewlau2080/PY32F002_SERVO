@@ -105,7 +105,7 @@ os.environ["PYOCD_USB_BACKEND"] = "hidapiusb"
 with patch("runpy.run_module"):
     runpy.run_path(cfg["compat"])
 from pyocd.core.helpers import ConnectHelper
-options = {"frequency": 1000000, "connect_mode": "attach", "pack": cfg["pack"],
+options = {"frequency": 500000, "connect_mode": "attach", "pack": cfg["pack"],
            "resume_on_disconnect": False, "cache.enable_memory": False,
            "cache.enable_register": False, "cmsis_dap.prefer_v1": True,
            "cmsis_dap.limit_packets": True, "cmsis_dap.deferred_transfers": False}
@@ -513,7 +513,7 @@ def main():
     parser.add_argument("--arm-r01-motion", action="store_true",
                         help="explicitly arm the preconfigured, limited R01 production motion test")
     parser.add_argument("--r01-step-us", type=int,
-                        help="select a signed production-loop step of 1..100 us")
+                        help="select a signed production-loop step of 1..200 us")
     parser.add_argument("--r01-ramp", action="store_true",
                         help="reach +/-3 us via three 1 us increases at 20 ms intervals")
     parser.add_argument("--arm-r01-motion-only", action="store_true",
@@ -545,8 +545,8 @@ def main():
     parser.add_argument("--compat", default="/home/andrew/.local/share/servo_swd/dq110_pyocd_hid_compat.py")
     args = parser.parse_args()
     if args.r01_step_us is not None and (
-            not args.arm_r01_motion_only or not 0 <= abs(args.r01_step_us) <= 100):
-        parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 0..100 us")
+            not args.arm_r01_motion_only or not 0 <= abs(args.r01_step_us) <= 200):
+        parser.error("--r01-step-us requires --arm-r01-motion-only and magnitude 0..200 us")
     if args.arm_expected_feedback_adc is not None and (
             not args.arm_r01_motion or not 0 <= args.arm_expected_feedback_adc <= 4095):
         parser.error("--arm-expected-feedback-adc requires R01 arm and a value in 0..4095")
@@ -588,6 +588,16 @@ def main():
         ("g_r01_prod_ramp_target_adc", 6, False),
         ("g_r01_prod_micro_trace_count", 1, False),
         ("g_r01_prod_micro_trace", 46 * 10, False),
+        ("g_r01_prod_micro_motion_seen", 1, False),
+        ("g_r01_prod_micro_motion_samples", 1, False),
+        ("s_r01_diag_preload_active", 1, False),
+        ("s_r01_micro_reference_us", 2, False),
+        ("s_r01_micro_direction", 1, True),
+        ("s_r01_micro_request_dir", 1, True),
+        ("s_r01_micro_phase", 1, False),
+        ("s_r01_micro_motion_samples", 1, False),
+        ("s_r01_micro_motion_seen", 1, False),
+        ("s_r01_micro_start_feedback", 2, False),
         ("g_r01_production_test_pulse_us", 2, False),
         ("g_r01_test_sweep_stage", 1, False),
         ("g_r01_test_sweep_result", 1, False),
@@ -682,6 +692,10 @@ def main():
         ("g_r01_bridge_reverse_pad_mismatch_ticks", 4, False),
         ("s_lcdm_servo_current_duty", 2, True),
         ("s_lcdm_servo_current_state", 1, False),
+        ("g_servo_adaptive_brake_accel_q8_forward", 2, False),
+        ("g_servo_adaptive_brake_accel_q8_reverse", 2, False),
+        ("g_servo_adaptive_brake_samples_forward", 2, False),
+        ("g_servo_adaptive_brake_samples_reverse", 2, False),
         ("g_lcdm_motion_phase_arm_request", 4, False),
         ("g_lcdm_motion_phase_use_internal_pwm", 1, False),
         ("g_lcdm_motion_phase_trace_count", 1, False),
@@ -768,6 +782,10 @@ def main():
     )
     if args.motion_phase or args.arm_motion_phase or args.enable_motion_phase_input or args.inject_touch_jog or args.redraw_r01_lcd:
         phase_names = {
+            "g_servo_adaptive_brake_accel_q8_forward",
+            "g_servo_adaptive_brake_accel_q8_reverse",
+            "g_servo_adaptive_brake_samples_forward",
+            "g_servo_adaptive_brake_samples_reverse",
             "g_lcdm_motion_phase_arm_request", "g_lcdm_motion_phase_use_internal_pwm",
             "g_lcdm_motion_phase_trace_count", "g_lcdm_motion_phase_trace",
             "g_lcdm_motion_phase_trace_start_ms",
@@ -889,6 +907,8 @@ def main():
                     "sweep_filtered_delta_adc_min_max": [min(series("g_r01_test_sweep_filtered_delta_adc")), max(series("g_r01_test_sweep_filtered_delta_adc"))] if series("g_r01_test_sweep_filtered_delta_adc") else [],
                     "sweep_peak_delta_adc_max": max(series("g_r01_test_sweep_peak_delta_adc"), default=0),
                     "sweep_confirm_counts": sorted(set(series("g_r01_test_sweep_confirm_count"))),
+                    "micro_motion_seen_values": sorted(set(series("g_r01_prod_micro_motion_seen"))),
+                    "micro_motion_sample_count_values": sorted(set(series("g_r01_prod_micro_motion_samples"))),
                     "feedback_adc_min_max": [min(series("s_last_raw")), max(series("s_last_raw"))] if series("s_last_raw") else [],
                     "filtered_feedback_min_max": [min(series("s_filtered")), max(series("s_filtered"))] if series("s_filtered") else [],
                     "control_status_feedback_min_max": [min(item.get("feedback_adc") for item in status), max(item.get("feedback_adc") for item in status)] if status else [],

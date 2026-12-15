@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-15",
+  "image": "V10.6_R423A_GUARD_STOPVELOCITY_20261215",
+  "bin_sha256": "c8e2700f43b64ff2a31d2ed272b387b494d385b3819ceaabd698c18813782ddb",
+  "settings": {"duty_limit_permille":220,"step_us":20,"position_limit_adc":8,"guard_trigger_lead_adc":4,"prediction_margin_adc":24,"timeout_ms":500},
+  "forward_step": {
+    "start_feedback_adc":3604,
+    "peak_feedback_adc":3608,
+    "exit_feedback_adc":3600,
+    "peak_displacement_adc":4,
+    "net_displacement_adc":-4,
+    "forward_ticks":55,
+    "reverse_ticks":17,
+    "exit_reason":15,
+    "exit_elapsed_ms":169,
+    "stop_flags":2,
+    "active":0,
+    "duty":0,
+    "core":"Running",
+    "result":"coasted before timeout; peak and final position stayed within 8 counts"
+  },
+  "reverse_step": {
+    "start_feedback_adc":3601,
+    "minimum_feedback_adc":3585,
+    "exit_feedback_adc":3586,
+    "peak_displacement_adc":16,
+    "net_displacement_adc":-15,
+    "reverse_ticks":775,
+    "forward_counter_brake_ticks":266,
+    "exit_reason":15,
+    "exit_elapsed_ms":138,
+    "stop_flags":2,
+    "active":0,
+    "duty":0,
+    "core":"Running",
+    "result":"counter-brake and coast observed, but reverse direction exceeded 8-count window"
+  },
+  "model_after_pair": {
+    "forward_brake_samples":3,
+    "reverse_brake_samples":13,
+    "forward_brake_accel_q8":65,
+    "reverse_brake_accel_q8":30
+  },
+  "shared": {
+    "pad_mismatch_ticks":0,
+    "note":"Counters are MCU-side GPIO readback, not an independent external waveform capture. Both motions ended with active=0 and H-bridge duty=0."
+  }
+}
