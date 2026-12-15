@@ -439,11 +439,6 @@ void HBridge_TickISR(void)
     apply_forward();
 #if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
     g_motion_phase_forward_pwm_ticks++;
-    uint8_t pa6_high = (GPIOA->IDR & GPIO_PIN_6) != 0U;
-    uint8_t pb0_high = (GPIOB->IDR & GPIO_PIN_0) != 0U;
-    g_motion_phase_forward_pa6_high_ticks += pa6_high;
-    g_motion_phase_forward_pb0_high_ticks += pb0_high;
-    g_motion_phase_forward_pad_mismatch_ticks += (pa6_high != pb0_high);
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
     g_r01_bridge_forward_on_ticks++;
@@ -463,17 +458,6 @@ void HBridge_TickISR(void)
     apply_reverse();
 #if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
     g_motion_phase_reverse_pwm_ticks++;
-    /* Reverse drives PA1/PA2 high while PA6/PB0 must stay low. Sample the
-     * actual GPIO input levels on the on-slot, matching the forward probe. */
-    uint8_t pa1_high = (GPIOA->IDR & GPIO_PIN_1) != 0U;
-    uint8_t pa2_high = (GPIOA->IDR & GPIO_PIN_2) != 0U;
-    uint8_t pa6_high = (GPIOA->IDR & GPIO_PIN_6) != 0U;
-    uint8_t pb0_high = (GPIOB->IDR & GPIO_PIN_0) != 0U;
-    g_motion_phase_reverse_pa1_high_ticks += pa1_high;
-    g_motion_phase_reverse_pa2_high_ticks += pa2_high;
-    g_motion_phase_reverse_pad_mismatch_ticks +=
-        (pa1_high == 0U) || (pa2_high == 0U) ||
-        (pa6_high != 0U) || (pb0_high != 0U);
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
     g_r01_bridge_reverse_on_ticks++;

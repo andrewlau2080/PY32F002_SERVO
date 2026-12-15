@@ -47,7 +47,7 @@ def main():
     parser.add_argument('--lcdm-motion-phase-test', action='store_true',
                         help='build a SWD-armed LCDM phase test, capped at 250 permille, 8 ADC counts, and 500 ms')
     parser.add_argument('--motion-phase-duty', type=int, default=200,
-                        help='motion-phase test drive/brake cap in permille (180..300; default 200; 180 is the reversal gate)')
+                        help='motion-phase test drive/brake cap in permille (180..450; default 200; 180 is the reversal gate)')
     parser.add_argument('--motion-phase-timeout-ms', type=int, default=500,
                         help='motion-phase test hard cutoff in ms (60..800; default 500)')
     parser.add_argument('--motion-phase-step-us', type=int, default=50,
@@ -593,8 +593,8 @@ def main():
                                         args.internal_step_test or args.production_loop_r01_test or
                                         args.force_coast or args.r01_touch_jog):
         parser.error('--lcdm-motion-phase-test requires the LCDM runtime feedback loop and cannot combine with other motion diagnostics')
-    if not 180 <= args.motion_phase_duty <= 300:
-        parser.error('--motion-phase-duty must be in 180..300 permille to pass the H-bridge reversal gate')
+    if not 180 <= args.motion_phase_duty <= 450:
+        parser.error('--motion-phase-duty must be in 180..450 permille to pass the H-bridge reversal gate')
     if not 60 <= args.motion_phase_timeout_ms <= 800:
         parser.error('--motion-phase-timeout-ms must be in 60..800 ms')
     if not 10 <= args.motion_phase_step_us <= 300:

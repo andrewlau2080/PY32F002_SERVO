@@ -1,0 +1,74 @@
+{
+  "candidate": "R469F",
+  "date": "2026-12-15",
+  "build": {
+    "bin_bytes": 20028,
+    "bin_sha256": "0034188b452b4c4bb3e6e4116da56c36c808a92db833430bb3920fbb5923c8d7",
+    "manifest": "V10.6_R469F_POSTCOAST_TARGET_LATCH_20261215/manifest.json",
+    "settings": {
+      "direction": "reverse",
+      "pulse_step_us": 100,
+      "duty_cap_permille": 300,
+      "hard_timeout_ms": 800,
+      "position_guard_adc": 240
+    }
+  },
+  "flash_readback": {
+    "bytes": 20480,
+    "sha256": "500829b3ee0f9d48e7d0e82cf38e9035adc558b4bf2bbc143f3ea342c36cf5ea",
+    "application_matches_candidate": true,
+    "reserved_tail_384_bytes_unchanged": true,
+    "core": "Running"
+  },
+  "motor_supply": "User confirmed restored before these tests; prior R459A-R463A no-motion rounds are invalid as powered-motor evidence.",
+  "test_1": {
+    "start_adc": 3436,
+    "target_adc": 3243,
+    "position_displacement_adc": 191,
+    "phase_exit_elapsed_ms": 276,
+    "phase_exit_feedback_adc": 3245,
+    "phase_exit_error_adc": -2,
+    "feedback_after_about_9s_adc": 3245,
+    "observed_live_feedback_range_adc": [3245, 3248],
+    "active": 0,
+    "duty": 0,
+    "core": "Running"
+  },
+  "test_2": {
+    "start_adc": 3245,
+    "target_adc": 3052,
+    "position_displacement_adc": 197,
+    "phase_exit_elapsed_ms": 216,
+    "phase_exit_feedback_adc": 3048,
+    "phase_exit_error_adc": -4,
+    "observed_feedback_range_adc": [3046, 3050],
+    "active": 0,
+    "duty": 0,
+    "core": "Running"
+  },
+  "trace_samples_test_1": [
+    {"ms": 0, "feedback_adc": 3436, "requested_duty": -300, "final_duty": -80, "phase": 1},
+    {"ms": 40, "feedback_adc": 3426, "requested_duty": -300, "final_duty": -300, "phase": 1},
+    {"ms": 78, "feedback_adc": 3399, "requested_duty": -300, "final_duty": -300, "phase": 1},
+    {"ms": 160, "feedback_adc": 3322, "requested_duty": -300, "final_duty": -300, "phase": 1},
+    {"ms": 198, "feedback_adc": 3277, "requested_duty": 300, "final_duty": 300, "phase": 2},
+    {"ms": 236, "feedback_adc": 3246, "requested_duty": 300, "final_duty": 300, "phase": 2},
+    {"ms": 276, "feedback_adc": 3245, "requested_duty": 0, "final_duty": 12, "phase": 5},
+    {"ms": 800, "feedback_adc": 3245, "requested_duty": 0, "final_duty": 0, "phase": 5}
+  ],
+  "trace_samples_test_2": [
+    {"ms": 0, "feedback_adc": 3245, "requested_duty": -300, "final_duty": -80, "phase": 1},
+    {"ms": 40, "feedback_adc": 3238, "requested_duty": -300, "final_duty": -300, "phase": 1},
+    {"ms": 78, "feedback_adc": 3205, "requested_duty": -300, "final_duty": -300, "phase": 1},
+    {"ms": 116, "feedback_adc": 3144, "requested_duty": -300, "final_duty": -300, "phase": 1},
+    {"ms": 154, "feedback_adc": 3077, "requested_duty": 300, "final_duty": 300, "phase": 2},
+    {"ms": 192, "feedback_adc": 3049, "requested_duty": 300, "final_duty": 300, "phase": 2},
+    {"ms": 800, "feedback_adc": 3048, "requested_duty": 0, "final_duty": 0, "phase": 5}
+  ],
+  "interpretation": "Two powered reverse 100us commands moved about 191 and 197 ADC and ended 2 and 4 ADC from target at the sampled endpoint. This supports the target-latch/post-coast hold fix for this direction and condition; it does not establish bidirectional repeatability or full R10/R16 acceptance.",
+  "limitations": [
+    "This build removed continuous MCU GPIO IDR pad sampling to fit Flash; the zero pad counters in R469F are not electrical evidence. Earlier R462A pin-level evidence remains separate.",
+    "No oscilloscope/logic-analyzer capture of motor-terminal voltage/current or external bridge waveform.",
+    "No forward paired test yet on R469F."
+  ]
+}

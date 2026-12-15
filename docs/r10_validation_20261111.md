@@ -354,3 +354,11 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R462A构建通过并以2MHz under-reset下载，BIN SHA256=`83525f35cc971c35e341593ca4cfa36c55b2f6d1398b03cd93948a6ae31ff73d`；`src/hbridge.c` SHA256=`456f58b539f3d40e9a5b93f5d65b00188b59949a3c5fd71cd7ab92d340e86a6b`；读取器SHA256=`ed112003fa29d9d762e7c2dd337b0c94d758e480d87459ba748ee132996048de`。
 - 反向100µs、300‰复测起点3641、目标3448，反馈3638–3643、结束3640ADC；11965个反向PWM导通样本中PA1/PA2都为高，PA6/PB0互锁不匹配为0。800ms TIMEOUT自动关断，active=0/duty=0、core Running，VDD约3324mV；未触发240ADC位置保护。证据`firmware/evidence/r10_r16_motion_phase_20261215/r462a_reverse100_duty300_padcheck.jsonl`。
 - 这证明MCU反向GPIO焊盘逻辑采样与请求一致，但不证明H桥MOSFET/马达端有电压或电流。**R10/R16仍未通过**；当前板R462A停机、反馈约3640ADC。下一步核对外部电机供电、H桥输出和机械传动状态，再继续客户曲线闭环。
+
+### 2026-12-15 R469F供电恢复后的反向100µs复测与目标锁存修正
+
+- 用户确认R459A–R463A“无位移”轮次是在电机电源被拔掉时发生，之后电源已恢复。因此这些无位移轮次不能作为带电条件下的电机/固件失败证据；R462A的MCU脚位IDR结论仍只说明芯片脚逻辑。R464A起重新按有电机电源的测试记录判断。
+- R468A发现运动相位器首次报告COAST后，如果内部PWM命令回到中立平台，普通位置环会改追中立位置，目标锁存缺失。R469F在诊断COAST后的保持窗口继续运行普通位置环，固定使用本次阶段器目标；该窗口仍受原始800ms绝对截止和300‰输出上限约束。为适配Flash，移除motion-phase测试中的连续GPIO IDR计数（此前R462A脚位采样已单独完成）；PWM tick、相位轨迹、位置保护均保留。默认customer profile未改变。
+- R469F Ubuntu构建通过；BIN 20,028B SHA256=`0034188b452b4c4bb3e6e4116da56c36c808a92db833430bb3920fbb5923c8d7`，源码`src/app_entry.c` SHA256=`e269a04231d02889bde9b9166a58b1bb100022e7ee6bf60875696320bc935834`，`src/hbridge.c` SHA256=`7f2d659ebb9f24e106223a5e60f70d86fe56a15c19f3f35fce55f6f3a6f732ba`。2MHz under-reset下载后整片20,480B SHA256=`500829b3ee0f9d48e7d0e82cf38e9035adc558b4bf2bbc143f3ea342c36cf5ea`，应用逐字节匹配BIN、尾384B未变，core Running。
+- 在同向反向设置、300‰、100µs阶跃、240ADC行程保护、800ms截止下做两次内部PWM单步。第1次3436→目标3243ADC，COAST于276ms，反馈3245（误差−2），之后约9秒反馈3245–3248，active=0/duty=0。第2次3245→目标3052ADC，COAST于216ms，反馈3048（误差+4），800ms轨迹末反馈3048，未触发位置保护/超时，active=0/duty=0。轨迹摘要见`firmware/evidence/r10_r16_motion_phase_20261215/r469f_postcoast_target_latch_summary.json`。
+- **这两次带电的反向100µs局部动作均达到±8ADC并COAST，支持目标锁存/滑行后保持修正。R10/R16仍不通过**：尚无R469F正向配对、持续100µs与一次100µs角度等效验证、默认customer完整曲线接入或外部双桥端电气波形；5–8V范围也未验证。R469F只移除GPIO采样计数，故本版读取到的pad计数为零且不代表脚位电气状态。当前板R469F idle/coast，最后反馈约3048ADC。

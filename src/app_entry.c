@@ -3317,6 +3317,7 @@ static int16_t lcdm_servo_loop_update_fast(void)
   uint32_t slew_elapsed_ms = loop_elapsed_ms;
   bool customer_profile_direct = false;
   bool motion_phase_override = false;
+  bool motion_phase_post_hold = false;
 
   s_lcdm_servo_slew_tick_ms = now_ms;
   if (slew_elapsed_ms > 4U)
@@ -3764,7 +3765,16 @@ static int16_t lcdm_servo_loop_update_fast(void)
 
 #if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
   motion_phase_override = (s_lcdm_servo_customer_active != 0U);
-  if (!motion_phase_override)
+  if ((g_lcdm_motion_phase_exit_reason == (uint8_t)(10U + LCDM_MOTION_PHASE_COAST)) &&
+      ((uint32_t)(now_ms - s_lcdm_servo_customer_start_ms) <
+       SERVO_LCDM_MOTION_PHASE_TIMEOUT_MS))
+  {
+    /* Keep the ordinary position controller alive after the planner's first
+     * zero-speed capture. A coasted gearbox can rebound after that snapshot. */
+    motion_phase_post_hold = true;
+    s_lcdm_servo_cmd_target_adc = g_lcdm_motion_phase_target_adc;
+  }
+  if (!motion_phase_override && !motion_phase_post_hold)
   {
     lcdm_motion_phase_trace_sample(now_ms, raw_adc, feedback,
         s_lcdm_servo_vel_q4, g_lcdm_motion_phase_requested_duty,
@@ -4315,11 +4325,21 @@ static int16_t lcdm_servo_loop_update_fast(void)
         (phase_output.phase == LCDM_MOTION_PHASE_FAULT))
     {
       lcdm_servo_customer_profile_clear((uint8_t)(10U + (uint8_t)phase_output.phase));
-      lcdm_motion_phase_trace_sample(now_ms, raw_adc, feedback,
-          s_lcdm_servo_vel_q4, 0, 0, phase_output.phase);
-      return lcdm_servo_stop_publish(control_pulse_us, raw_adc,
-                                     s_lcdm_servo_cmd_target_adc, feedback, error,
-                                     LCDM_SERVO_STATE_HOLD, 3U, false);
+      if ((phase_output.phase == LCDM_MOTION_PHASE_COAST) &&
+          ((uint32_t)(now_ms - s_lcdm_servo_customer_start_ms) <
+           SERVO_LCDM_MOTION_PHASE_TIMEOUT_MS))
+      {
+        motion_phase_post_hold = true;
+        motion_phase_override = false;
+      }
+      else
+      {
+        lcdm_motion_phase_trace_sample(now_ms, raw_adc, feedback,
+            s_lcdm_servo_vel_q4, 0, 0, phase_output.phase);
+        return lcdm_servo_stop_publish(control_pulse_us, raw_adc,
+                                       s_lcdm_servo_cmd_target_adc, feedback, error,
+                                       LCDM_SERVO_STATE_HOLD, 3U, false);
+      }
     }
     s_lcdm_servo_v3_phase = (phase_output.phase == LCDM_MOTION_PHASE_REVERSE_BRAKE) ?
                             LCDM_SERVO_V3_PHASE_BRAKE :
@@ -4657,6 +4677,12 @@ static int16_t lcdm_servo_loop_update_fast(void)
     duty = -LCDM_SERVO_INTERNAL_TEST_MAX_DUTY;
   }
 #endif
+  if (motion_phase_post_hold)
+  {
+    int16_t post_hold_cap = (int16_t)SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
+    if (duty > post_hold_cap) duty = post_hold_cap;
+    else if (duty < -post_hold_cap) duty = (int16_t)-post_hold_cap;
+  }
   if (duty == 0)
   {
 #if SERVO_ENABLE_INTERNAL_STEP_TEST && SERVO_ADC_SUBSAMPLE_DIAGNOSTIC && \
@@ -4708,7 +4734,7 @@ static int16_t lcdm_servo_loop_update_fast(void)
   }
 #endif
 #if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
-  if (motion_phase_override && (duty != 0))
+  if ((motion_phase_override || motion_phase_post_hold) && (duty != 0))
   {
     /* Fixed absolute cutoff: repeated loop calls must not extend the window. */
     HBridge_SetHardCoastDeadline(s_lcdm_servo_customer_start_ms +
