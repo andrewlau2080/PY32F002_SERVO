@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-15",
+  "board_final_image": "V10.6_R421A_BRAKE_CAPTURE24_20261215",
+  "tests": [
+    {"image":"R415A","bin_sha256":"0b4ef0c1ce97c0ccc29aba76d8353a862e9655bcabb279b5c38b217665b10697","step_us":20,"duty_permille":220,"position_limit_adc":8,"start_adc":3502,"peak_adc":3516,"exit_adc":3515,"net_adc":13,"brake_first_ms":53,"forward_ticks":457,"reverse_ticks":90,"exit_reason":15,"stop_flags":2,"final_active":0,"final_duty":0,"result":"guarded coast after reverse-brake; displacement exceeded limit"},
+    {"image":"R416A","bin_sha256":"afe526e076eee887e49a16518134dc201c0b12b7a2a4ac741540ab3206d7ff53","step_us":20,"duty_permille":220,"position_limit_adc":8,"start_adc":3515,"peak_adc":3529,"exit_adc":3529,"net_adc":14,"brake_first_ms":57,"forward_ticks":505,"reverse_ticks":78,"exit_reason":15,"stop_flags":2,"final_active":0,"final_duty":0,"result":"guarded coast after reverse-brake; +8-count fallback did not keep travel within 8 counts"},
+    {"image":"R417A","bin_sha256":"d288502796faa8200009183b585488763e10f18436abbe0e4f893cb022e4e8f8","step_us":20,"duty_permille":220,"position_limit_adc":8,"brake_margin_adc":12,"start_adc":3530,"peak_adc":3547,"exit_adc":3543,"net_adc":13,"forward_ticks":529,"reverse_ticks":259,"exit_reason":16,"stop_flags":2,"final_active":0,"final_duty":0,"result":"reverse/forward phase chatter continued to 500ms timeout; rejected"},
+    {"image":"R418B","bin_sha256":"0ef27e89a2eacb3a5108c1821e430b3e910ce1940a2c9077040d8b94b7357160","step_us":20,"duty_permille":220,"position_limit_adc":8,"brake_margin_adc":0,"start_adc":3542,"peak_adc":3565,"exit_adc":3561,"net_adc":19,"brake_first_ms":62,"forward_ticks":522,"reverse_ticks":157,"exit_reason":15,"stop_flags":2,"final_active":0,"final_duty":0,"result":"direction clamp stopped post-guard re-acceleration; travel remained outside 8-count window"},
+    {"image":"R419A","bin_sha256":"10f49cc7db11cb033480b61bad860882309cf7c3d74eb3c107aff3112f867d37","step_us":20,"duty_permille":220,"position_limit_adc":8,"brake_margin_adc":24,"start_adc":3561,"peak_adc":3575,"exit_adc":3572,"net_adc":11,"brake_first_ms":57,"forward_ticks":490,"reverse_ticks":111,"exit_reason":15,"stop_flags":2,"final_active":0,"final_duty":0,"result":"reverse brake held to near-zero speed without sign chatter; still exceeded 8-count limit"},
+    {"image":"R420A","bin_sha256":"99bbe85fd9eed59aec927aefa28655332395036e0ff573f3a9e0726b2f0d9c97","step_us":10,"duty_permille":220,"position_limit_adc":8,"brake_margin_adc":24,"start_adc":3573,"peak_adc":3576,"exit_adc":3574,"net_adc":1,"max_forward_duty_permille":44,"reverse_ticks":0,"exit_reason":16,"final_active":0,"final_duty":0,"result":"no confirmed mechanical motion or reverse-brake phase; 500ms timeout"},
+    {"image":"R421A","bin_sha256":"7bd0b214c53e81dde0f217d60c1a006db8f18637271c0d68dd6e7d0ee8517cfa","step_us":20,"duty_permille":220,"position_limit_adc":24,"brake_margin_adc":24,"start_adc":3574,"peak_raw_adc":3603,"exit_adc":3598,"net_adc":24,"reverse_ticks":0,"exit_reason":15,"stop_flags":2,"final_active":0,"final_duty":0,"result":"position guard coasted the move without reverse-brake; bounded displacement reached 24 counts"}
+  ],
+  "shared": {
+    "pad_mismatch_ticks": 0,
+    "core": "Running",
+    "note": "Pad counters are MCU logic readback, not an independent oscilloscope/logic-analyzer capture. All test runs ended disarmed with H-bridge duty zero."
+  }
+}

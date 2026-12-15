@@ -4048,6 +4048,7 @@ static int16_t lcdm_servo_loop_update_fast(void)
     uint32_t stop_band_q4 = (uint32_t)motion_hold_band * 16U;
     uint32_t settle_band_q4 = ((uint32_t)hold_release_band + motion_hold_band) * 16U;
     uint32_t approach_distance_q4 = (uint32_t)approach_band * 16U;
+    uint32_t fallback_brake_distance_q4;
     uint32_t max_velocity = max_vel_q4;
     uint32_t phase_velocity_limit;
 
@@ -4064,6 +4065,10 @@ static int16_t lcdm_servo_loop_update_fast(void)
     if (settle_band_q4 > 65535U) settle_band_q4 = 65535U;
     if (settle_band_q4 < stop_band_q4) settle_band_q4 = stop_band_q4;
     if (approach_distance_q4 > 65535U) approach_distance_q4 = 65535U;
+    /* Keep an extra lead for the untrained-model fallback. The qualified
+     * prediction path uses brake_margin_q4 below. */
+    fallback_brake_distance_q4 = approach_distance_q4 + (8U * 16U);
+    if (fallback_brake_distance_q4 > 65535U) fallback_brake_distance_q4 = 65535U;
     if (max_velocity > 65535U) max_velocity = 65535U;
     if (max_velocity < 2U) max_velocity = 2U;
     phase_velocity_limit = max_velocity;
@@ -4103,8 +4108,11 @@ static int16_t lcdm_servo_loop_update_fast(void)
     phase_config.stop_velocity_band_q4 = (motion_hold_vel_q4 < (phase_velocity_limit - 1U)) ?
                                          motion_hold_vel_q4 : (uint16_t)(phase_velocity_limit - 1U);
     phase_config.max_velocity_q4 = (uint16_t)phase_velocity_limit;
-    phase_config.brake_margin_q4 = 0U;
-    phase_config.fallback_brake_distance_q4 = (uint16_t)approach_distance_q4;
+    /* The 8-count travel guard was crossed before the measured brake began.
+     * Advance predicted braking substantially; the directional guard below
+     * prevents any post-latch re-acceleration. */
+    phase_config.brake_margin_q4 = 24U * 16U;
+    phase_config.fallback_brake_distance_q4 = (uint16_t)fallback_brake_distance_q4;
     phase_config.max_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
     phase_config.drive_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
     phase_config.untrained_drive_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
@@ -4221,6 +4229,18 @@ static int16_t lcdm_servo_loop_update_fast(void)
           g_lcdm_motion_phase_stop_flags |= 1U;
           phase_output.phase = LCDM_MOTION_PHASE_BRAKE_COAST;
         }
+      }
+    }
+    if (s_lcdm_motion_phase_position_guard_latched)
+    {
+      int32_t travel_dir = (g_lcdm_motion_phase_target_adc >=
+                           s_lcdm_motion_phase_start_adc) ? 1 : -1;
+      if ((int32_t)phase_output.signed_duty_permille * travel_dir > 0)
+      {
+        /* Once the hard travel guard latches, never re-accelerate toward the
+         * requested position while noisy velocity crosses zero. */
+        phase_output.signed_duty_permille = 0;
+        phase_output.phase = LCDM_MOTION_PHASE_BRAKE_COAST;
       }
     }
     s_lcdm_motion_phase = phase_output.phase;

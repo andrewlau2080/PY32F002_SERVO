@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-15",
+  "image": "V10.6_R414A_MOTION_PHASE_20261215",
+  "bin_sha256": "ded66fba4297c282ff973eed117e554905610f5aafa838523efa96300d85da37",
+  "settings": {
+    "base_pulse_us": 1500,
+    "step_us": 50,
+    "max_duty_permille": 220,
+    "position_limit_adc": 8,
+    "hard_timeout_ms": 500
+  },
+  "before": {
+    "feedback_adc": 3485,
+    "raw_adc": 3488,
+    "command_target_adc": 3485,
+    "active": 0,
+    "duty": 0,
+    "core": "Running"
+  },
+  "result": {
+    "trace_count": 24,
+    "valid_loops": 140,
+    "phase_drive_ms": [0, 40],
+    "phase_reverse_brake_ms": [50, 109],
+    "phase_coast_ms": [139, 250],
+    "feedback_start_adc": 3485,
+    "feedback_max_adc": 3505,
+    "feedback_exit_adc": 3504,
+    "net_displacement_adc": 19,
+    "peak_velocity_q4": 10,
+    "requested_forward_duty_permille": 220,
+    "requested_reverse_duty_permille": -220,
+    "observed_reverse_duty_permille": [-80, -160],
+    "forward_pwm_ticks": 452,
+    "reverse_pwm_ticks": 133,
+    "forward_pa6_high_ticks": 452,
+    "forward_pb0_high_ticks": 452,
+    "pad_mismatch_ticks": 0,
+    "exit_reason": 15,
+    "stop_flags": 2,
+    "exit_phase": "coast",
+    "exit_elapsed_ms": 139,
+    "exit_hbridge_duty": 0,
+    "final_active": 0,
+    "final_duty": 0,
+    "core": "Running",
+    "vdd_mv": 3315,
+    "scheduler_dropped_tick_count": 824,
+    "scheduler_max_dropped_ticks": 12,
+    "scheduler_overrun_context_nibbles": 255
+  },
+  "interpretation": "One bounded internal 1500-to-1550us motion reached drive, reverse-brake, and coast phases. Position guard stopped output after net +19 ADC against an 8-count limit; this is a guarded partial motion, not an R10/R16 pass. GPIO readback counters matched, but no independent oscilloscope/logic-analyzer capture was taken."
+}

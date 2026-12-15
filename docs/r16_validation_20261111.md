@@ -128,3 +128,11 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 - 当前阶段器C99/C11 + UBSan各25/25；本轮C11阶段器+输出guard联测18/18；USBee归一化客户切换边界8/8。日志见`firmware/evidence/r16_review_20261215/`。覆盖反馈无效/硬超时coast、停车距离触发反向制动、过零撤反向转矩、8ms换向空档、位置保护，以及四个样本阶段边界。
 - `inc/lcdm_motion_phase.h` SHA256=`6a1c4f300b538020ae7976b7cb20bb345aa9b70c7c7799808cd314c0f0fb3070`；阶段器测试SHA256=`64653ef474c12b281e3cfe190379df935ff9487571c84d4335f3781733cac5a2`；联测SHA256=`428456e32034d650f7f986d8fa628bd75425e18a63d2ae6c72fcf429435a2f8a`；客户边界测试SHA256=`a22e65b092c114c01e8b9ebaf7ddc16113740d706a0c2288aa8609a9bdcb9771`。
 - 本轮未修改控制源码、未构建/下载或驱动。默认customer固定阶段路径仍独立存在；客户原始同步波形未做逐采样回放，候选阶段器未按当前机构/供电重新标定，R16仍未通过。需后续以同步命令、反馈速度、signed duty和双路H桥实测波形闭环验收。
+
+## 2026-12-15 R414A受限阶段器实板结果
+
+- R414A内部1500→1550µs一次动作进入DRIVE、REVERSE_BRAKE、COAST；净反馈位移+19ADC，8-count guard锁止，核心Running、测试后H桥duty=0。反向阶段记录到−80/−160‰输出；板内正反桥PWM tick分别452/133，PA6/PB0逻辑读回计数相符。
+- 结果说明反向制动软件分支已实际执行，当前配置在短位移下仍超过8-count窗口，不能作为刹停精度通过。GPIO逻辑读回不是独立电气波形；R16仍缺外部双路捕获、过零速度和客户波形对照。完整数值见`firmware/evidence/r10_r16_motion_phase_20261215/r414a_motion_phase_result.json`。
+- 同轮R04调度遥测报dropped tick count=824、max dropped=12；SWD遥测可能影响循环时间，待独立时基复核。当前板R414A已停止，active=0/duty=0。
+- R415A–R421A继续确认阶段器对小步的响应不稳定：10µs未见反桥tick；20µs有的轮次进入反向制动，有的轮次只降占空后coast。预测提前量12计数引发方向阶段抖动；24计数版本改善了反向持续性但仍超8-count停位窗。方向钳位能阻止位置锁后再次向目标加力。数据和哈希见`firmware/evidence/r10_r16_motion_phase_20261215/r415_to_r421_summary.json`。
+- R16仍未通过：客户曲线等效、过零捕获和独立PA6/PB0电气波形都未闭环。当前R421A测试结束active=0/duty=0、core Running；本轮没有外部示波器/逻辑分析仪波形。
