@@ -4174,12 +4174,19 @@ static int16_t lcdm_servo_loop_update_fast(void)
     else
     {
       phase_output = LcdmMotionPhase_Update(&phase_input, &phase_config);
+      if (phase_output.phase == LCDM_MOTION_PHASE_REVERSE_BRAKE)
+      {
+        /* Once counter-torque starts, stay in the guarded coast/capture path
+         * before allowing a residual target correction. Avoid full-drive /
+         * reverse-brake chatter as the filtered speed crosses zero. */
+        s_lcdm_motion_phase_soft_brake = true;
+      }
       if (s_lcdm_motion_phase_corrected && remaining_along > 5 &&
           (phase_output.phase == LCDM_MOTION_PHASE_DRIVE ||
            phase_output.phase == LCDM_MOTION_PHASE_SETTLE))
       {
-        const uint16_t cap = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE < 220U ?
-            SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE : 220U;
+        const uint16_t cap = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE < 180U ?
+            SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE : 180U;
         int16_t requested_duty = phase_output.signed_duty_permille;
         if (requested_duty > (int16_t)cap)
         {
@@ -4195,7 +4202,7 @@ static int16_t lcdm_servo_loop_update_fast(void)
     if ((phase_output.phase == LCDM_MOTION_PHASE_SETTLE) &&
         (((uint32_t)abs_error * 16U) > phase_config.stop_error_band_q4))
     {
-      int16_t settle_min = (int16_t)SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
+      int16_t settle_min = 180;
       int16_t requested_duty = phase_output.signed_duty_permille;
       if ((requested_duty > 0) && (requested_duty < settle_min))
       {
