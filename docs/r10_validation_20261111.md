@@ -269,3 +269,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R447A与R446A使用同一24ms保持基线和源码（`src/app_entry.c` SHA256=`758c13a654eb78dec3f7a003695dc346a47075008ba482e7abab1222870552fb`），BIN18,420B SHA256=`18d62b6cccc70442fefe3bcf34467b69f19eafa58ae59892584e082dd30a7f58`；manifest=`build/releases/V10.6_R447A_REVERSE50_BRAKEHOLD24_GUARD240_20261215/manifest.json`。DAPLink在2MHz首次连接重试时日志报`index out of range`，随后自动降到1MHz under-reset下载并恢复，核心Running。
 - 单次反向1600→1550µs：起点3503、目标3406、最低3400、终点3402ADC，峰值位移103ADC，目标误差+4ADC；223ms结束coast，无240ADC保护或500ms超时。反/正向PWM计数1657/84，PA6/PB0 mismatch=0；active=0、HBridge duty=0、core Running，VDD约3302mV。证据`firmware/evidence/r10_r16_motion_phase_20261215/r447a_reverse50_guard240_pass.json`及raw遥测。
 - **正反50µs受限配对子测通过**：R446A正向误差−2ADC，R447A反向误差+4ADC，两次均在±8ADC窗内并结束coast。当前板R447A停机、反馈约3402ADC。仍是内部PWM、单次短段；R10/R16完整客户曲线与外部双桥波形未验。
+
+### 2026-12-15 R448A正向100µs完整轨迹采样复核
+
+- 诊断采样只改记录节奏：前3项保持1ms采样，后续改为20ms，24项缓冲区覆盖约423ms；运动控制参数保持220‰、24ms反向保持、240ADC位移保护、500ms硬截止。源码SHA256=`64f514c167453069964002b8deaafc955b2e1114477bd9ea5c054c62f81f3f85`，Ubuntu构建通过；BIN18,420B SHA256=`7e70272e1f06de8a09e3682754228bb0fc6b2ccaefcfdb7dd1405e34e2bbdfcc`，manifest=`build/releases/V10.6_R448A_FORWARD100_TRACE20MS_GUARD240_20261215/manifest.json`。2MHz under-reset下载后读回核心Running、active=0、duty=0，内部脉冲源启用。
+- 单次1500→1600µs：起点3403ADC、目标3596；轨迹最高/退出反馈3625ADC，即超过目标29ADC，位移222ADC，仍在240ADC绝对位移保护内。454ms后退出到COAST（exit reason 15=10+COAST phase），未触发500ms超时；正/反向PWM tick3317/284，PA6/PB0 pad计数错配0，结束active=0、duty=0、core Running，VDD约3311mV。轨迹记录覆盖0–423ms，完整24项，见`firmware/evidence/r10_r16_motion_phase_20261215/r448a_forward100_trace20ms_posttest_telemetry.json`。
+- **本次正向100µs子测失败（目标窗±8ADC）**。轨迹在约162ms先进入反向制动，约182ms又回到正向驱动；约362ms才再次反向制动，表明低速过零后重新驱动和停车时机仍需分析。不得把此前R438A通过当作稳定复现；同方向两次100µs终点误差分别−5和−29ADC。当前板R448A停机、反馈约3625ADC，远离报告低端方向；保留当前镜像，不再向高端动作。R10/R16未放行。

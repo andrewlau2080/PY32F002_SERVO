@@ -843,7 +843,9 @@ static void lcdm_motion_phase_trace_sample(uint32_t now_ms,
     return;
   }
   index = g_lcdm_motion_phase_trace_count;
-  interval_ms = (index < 3U) ? 1U : 10U;
+  /* Keep the first three one-millisecond samples, then span the full
+   * 400-ms guarded motion with the fixed 24-entry buffer. */
+  interval_ms = (index < 3U) ? 1U : 20U;
   if ((now_ms - s_lcdm_motion_phase_trace_last_ms) < interval_ms)
   {
     return;
