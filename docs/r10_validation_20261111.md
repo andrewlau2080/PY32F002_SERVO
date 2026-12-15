@@ -95,6 +95,14 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 纠偏限幅修复后未见SETTLE duty被放大，R428A的+50ADC过冲没有重现；但终点误差9ADC，比±8要求多1ADC，**只能记作明显改善，R10/R16仍未通过**。软件tick与pad mismatch不是外部引脚波形。证据`firmware/evidence/r10_r16_motion_phase_20261215/r429a_step20_clamp48_result.json`；当前板R429A停机。
 - 同镜像第二次20µs动作作为重复性检查，从3666ADC向3704ADC移动；峰值3689（+23）、500ms截止反馈3687，仍差目标17ADC。正向tick2151、反向7，stop flags=0，末段SETTLE请求仅29–41‰且几乎不再推进；退出后active0/duty0、core Running。此次超时，不能把首轮结果视为可重复通过。证据`firmware/evidence/r10_r16_motion_phase_20261215/r429a_repeat20_timeout.json`。下一步处理低速SETTLE输出不足/静摩擦，先做受限的最低驱动门槛验证。
 
+### R430A SETTLE低速门槛调整（待构建）
+
+- R429A第二轮的SETTLE duty降至29–41‰后停滞并触发500ms超时。诊断路径增加55‰最低SETTLE请求，仅在反馈误差仍大于停止带、且阶段为SETTLE时生效；按当前最大220‰封顶。驱动、制动阶段、48ADC硬限额和500ms截止不变。
+- 涉及`src/app_entry.c`，SHA256=`d588e173b9a207c237472fc8120542576dacdd05023a2846fed1289a2fd19fd7`。R430A_R2 Ubuntu构建通过，BIN 18,436B SHA256=`d9e2b06e5dac7ca32e279dff7e5c594d1f8261d10d97bda82654f1cd6d3cc8d0`；manifest=`build/releases/V10.6_R430A_STEP20_SETTLE55_20261215_R2/manifest.json`。
+- 实板：起点3688ADC、目标3726，峰值3715（+27），500ms停机前反馈3712，差目标14ADC；正向/反向ticks=1957/0，未进入反向制动，超时后active0/duty0、core Running。55‰输出虽推动一段，但无法完成目标，**R10/R16仍未通过**。证据`firmware/evidence/r10_r16_motion_phase_20261215/r430a_settle55_result.json`，当前板R430A停机。
+- 下一步把诊断SETTLE最低输出从55提高到80‰（仍受220‰总限幅与48ADC/500ms保护），验证剩余误差是否能完成纠偏；本轮失败构建`build/releases/V10.6_R430A_STEP20_SETTLE55_20261215/`和`..._R1/`未下载，仅R2构建已上板。
+- 首次构建失败：在快环中引用了不存在的`abs_error_q4`局部变量。已改用该函数现有的`abs_error`换算Q4比较；失败构建未下载，板况不变。重建产物使用独立R430A_R2目录，保留失败日志便于追查。
+
 ## 2026-11-25 离板进展
 
 - 新增的`inc/lcdm_motion_phase.h`把反向制动开始/结束从customer profile固定阶段时间改为决策接口：由signed位置误差、反馈速度、qualified stopping distance/保守回退距离选择阶段，并在速度进入停止带前锁住BRAKE阶段；硬超时独立coast。该层尚未接入生产路径。

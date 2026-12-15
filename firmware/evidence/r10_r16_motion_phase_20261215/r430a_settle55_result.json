@@ -1,0 +1,32 @@
+{
+  "candidate": "R430A_R2",
+  "test": "internal 1500 to 1520 us forward step",
+  "bin_sha256": "d9e2b06e5dac7ca32e279dff7e5c594d1f8261d10d97bda82654f1cd6d3cc8d0",
+  "limits": {
+    "requested_duty_permille": 220,
+    "settle_floor_permille": 55,
+    "position_guard_adc": 48,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3688,
+    "target_adc": 3726,
+    "peak_feedback_adc": 3715,
+    "peak_displacement_adc": 27,
+    "exit_feedback_adc": 3712,
+    "exit_displacement_adc": 24,
+    "target_error_adc": 14,
+    "forward_pwm_ticks": 1957,
+    "reverse_pwm_ticks": 0,
+    "exit_reason": 16,
+    "exit_elapsed_ms": 500,
+    "exit_phase": "TIMEOUT",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3313
+  },
+  "result": "FAIL_SETTLE_INSUFFICIENT_AUTHORITY",
+  "notes": "SETTLE output was held at 55 permille after the proportional request fell below that value. Position progressed but remained 14 ADC counts short at timeout; no reverse braking was triggered."
+}
