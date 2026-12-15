@@ -1,0 +1,20 @@
+{
+  "candidate": "R460A",
+  "direction": "reverse 1600 to 1500 us",
+  "start_feedback_adc": 3640,
+  "target_adc": 3447,
+  "feedback_min_adc": 3636,
+  "feedback_max_adc": 3643,
+  "exit_feedback_adc": 3639,
+  "duty_cap_permille": 260,
+  "reverse_pwm_ticks": 10374,
+  "position_guard_adc": 240,
+  "hard_timeout_ms": 800,
+  "exit_reason": "timeout",
+  "active_after": 0,
+  "duty_after": 0,
+  "core": "running",
+  "vdd_mv": 3327,
+  "bin_sha256": "33ab6a152c16af60d0f0e76af68ecbf085b9e459dc8a1531fe39fc1f89763514",
+  "result": "no confirmed displacement"
+}

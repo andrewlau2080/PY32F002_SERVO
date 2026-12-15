@@ -335,3 +335,22 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 与R457A相同运动源码（SHA256=`daf6747013ec6a462235e8eae14464f216d6fb43cf6fef4a366663c70c1bfb7b`）和220‰ SETTLE、800ms截止、240ADC保护、38ms后段trace。BIN18,392B SHA256=`68e4fee6bd9effd5866fdf62a11d42dc2898091cd11be5d830323c12649865ef`，manifest=`build/releases/V10.6_R458A_FORWARD100_REPEAT_TRACE38_ELAPSED800_T800_GUARD240_20261215/manifest.json`；2MHz under-reset下载。
 - 正向1500→1600µs：起点3462ADC、目标3655、峰值3688、终点3660，目标误差−5ADC，峰值位移226ADC；636ms进入COAST，stop_flags=1，未触发240ADC保护或800ms截止。正/反PWM tick3598/1977、pad mismatch0，结束active=0、duty=0、core Running。23项trace覆盖至785ms，包含动作和完整COAST尾段；证据`firmware/evidence/r10_r16_motion_phase_20261215/r458a_forward100_repeat_trace38_elapsed800_posttest_telemetry.json`。
 - **正向100µs受限子测再通过±8ADC**。R454/R456/R458三轮终点误差均−5ADC，R455/R457反向误差−3/+5ADC；R448的−29ADC来自旧100‰ SETTLE且有残差修正单向门槛的组合，已定位并修复到当前诊断候选。此组仍只验证内部命令的100µs短步，不代表R10/R16完整客户曲线、5–8V范围或独立PA6/PB0波形通过。当前板R458A停机、反馈约3660ADC。
+
+### 2026-12-15 R459A反向100µs方向相位复测失败
+
+- 使用与R457A相同控制源码（SHA256=`daf6747013ec6a462235e8eae14464f216d6fb43cf6fef4a366663c70c1bfb7b`），BIN 18,392B SHA256=`d3d1a7f09f5d6f41fce906fd477c70372a6239df74fdc74d5056ce297e176569`；manifest=`build/releases/V10.6_R459A_REVERSE100_REPEAT_TRACE38_ELAPSED800_T800_GUARD240_20261215/manifest.json`。2MHz under-reset下载。初次arm落在错误PWM相位，目标为+193ADC；800ms后自动active=0、duty=0。随后等待1600µs平台再arm，使下一沿为1600→1500µs，方向得到确认。
+- 相位对齐复测起点3641ADC、目标3448ADC；−220‰请求持续到800ms硬截止，反馈仅在3638–3644ADC间波动，最终3640ADC，目标误差−192ADC；未触发240ADC行程锁存。结束active=0、duty=0、core Running，VDD约3322mV。轨迹见`firmware/evidence/r10_r16_motion_phase_20261215/r459a_reverse100_phasealigned_timeout.jsonl`。BIN SHA256=`d3d1a7f09f5d6f41fce906fd477c70372a6239df74fdc74d5056ce297e176569`；固件与读取器源码哈希见release manifest和证据文件。
+- **反向复测失败，不能只归因于arm相位**：R457A曾在近似起点用同一源码移动约198ADC；R459A相位正确且−220‰请求仍无可确认机械位移。当前板R459A停机、反馈约3640ADC。R10/R16不放行。下一步先比对成功/失败轮次的桥输出与供电证据，查明同档位动作不重复的原因；不直接提高占空。
+
+### 2026-12-15 R460A/R461A反向起动门槛仍未通过
+
+- 在相位同步条件下逐档提高诊断上限，维持1600→1500µs、240ADC位置锁存和800ms硬截止。R460A为260‰：起点3640、目标3447、反馈范围3636–3643、结束3639ADC；反向PWM tick=10374，800ms TIMEOUT，active=0/duty=0、core Running，VDD约3327mV。BIN SHA256=`33ab6a152c16af60d0f0e76af68ecbf085b9e459dc8a1531fe39fc1f89763514`。
+- R461A为300‰：起点3640、目标3447、反馈范围3638–3642、结束3640ADC；反向PWM tick=11968，800ms TIMEOUT，active=0/duty=0、core Running，VDD约3322mV。BIN SHA256=`dd5389237ea000d48dc1995ecadd5f72cf4c30e27ad0206bc62dd810aca2576a`。两档都没有达到位置锁存门槛，也没有可确认位移。原始SWD输出记录在本轮日志，后续候选将反向脚电平采样纳入证据。
+- **300‰上限仍不动**，因此不再单纯加大PWM；需确认外部电机电源和H桥负载输出，或排查机械卡滞。此前资料没有独立电机端电压/电流计量，MCU的VDD读数不能代替。
+
+### 2026-12-15 R462A反向脚电平遥测补强
+
+- 诊断H桥原先只在正向导通窗口读取PA6/PB0的GPIO IDR，反向仅累计软件PWM tick，无法证明反向输出脚状态。`src/hbridge.c`现对反向导通窗口采样PA1/PA2高电平，并统计PA1/PA2未高或PA6/PB0意外为高的互锁不匹配；`tools/read_r01_symbols_swd.py`新增对应遥测字段。H桥方向输出实现未改。
+- R462A构建通过并以2MHz under-reset下载，BIN SHA256=`83525f35cc971c35e341593ca4cfa36c55b2f6d1398b03cd93948a6ae31ff73d`；`src/hbridge.c` SHA256=`456f58b539f3d40e9a5b93f5d65b00188b59949a3c5fd71cd7ab92d340e86a6b`；读取器SHA256=`ed112003fa29d9d762e7c2dd337b0c94d758e480d87459ba748ee132996048de`。
+- 反向100µs、300‰复测起点3641、目标3448，反馈3638–3643、结束3640ADC；11965个反向PWM导通样本中PA1/PA2都为高，PA6/PB0互锁不匹配为0。800ms TIMEOUT自动关断，active=0/duty=0、core Running，VDD约3324mV；未触发240ADC位置保护。证据`firmware/evidence/r10_r16_motion_phase_20261215/r462a_reverse100_duty300_padcheck.jsonl`。
+- 这证明MCU反向GPIO焊盘逻辑采样与请求一致，但不证明H桥MOSFET/马达端有电压或电流。**R10/R16仍未通过**；当前板R462A停机、反馈约3640ADC。下一步核对外部电机供电、H桥输出和机械传动状态，再继续客户曲线闭环。

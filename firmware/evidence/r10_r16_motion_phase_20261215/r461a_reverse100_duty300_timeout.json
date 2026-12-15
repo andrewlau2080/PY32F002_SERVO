@@ -1,0 +1,20 @@
+{
+  "candidate": "R461A",
+  "direction": "reverse 1600 to 1500 us",
+  "start_feedback_adc": 3640,
+  "target_adc": 3447,
+  "feedback_min_adc": 3638,
+  "feedback_max_adc": 3642,
+  "exit_feedback_adc": 3640,
+  "duty_cap_permille": 300,
+  "reverse_pwm_ticks": 11968,
+  "position_guard_adc": 240,
+  "hard_timeout_ms": 800,
+  "exit_reason": "timeout",
+  "active_after": 0,
+  "duty_after": 0,
+  "core": "running",
+  "vdd_mv": 3322,
+  "bin_sha256": "dd5389237ea000d48dc1995ecadd5f72cf4c30e27ad0206bc62dd810aca2576a",
+  "result": "no confirmed displacement"
+}
