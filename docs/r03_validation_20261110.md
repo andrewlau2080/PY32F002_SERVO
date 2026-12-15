@@ -64,3 +64,9 @@
 - 复跑当前源码离板回归：通用速度20/20、自适应时间19/19、LCDM observer19/19、LCDM RX ring171/171。报告分别在`firmware/evidence/r03_review_20261215/velocity_fixed/`、`adaptive_time/`、`lcdm_observer/`、`lcdm_rx_ring/`。测试输入为host注入的位置/时间，不代表马达、UART或LCD实测。
 - 通用速度runner初次以`-Werror`编译时被三个仅用于TSSOP20 R01微刹车输出的诊断局部变量挡住；不影响产品构建或测试行为。`tools/r03_host_sim/run_velocity_tests.py`现仅对该host generic配置增加`-Wno-unused-variable`，其余warning仍由`-Werror`处理；修后20/20通过，runner SHA256=`dc7e41fc738fd7f1133bf8d959354c6be1b5420d36067830da64b3a6f39b0f29`。`git diff --check`通过。
 - **R03仍未通过**：上述结果只证明离板算法边界；LCDM实机加速度、正反向制动减速度、噪声和真实UART突发仍未验证。需同版板载时间戳/反馈/duty日志及逻辑分析仪或示波器的实体桥输出；当前板R413C已停机，core Running、active0、duty0，本轮未执行R03电机动作。
+
+## 2026-12-15 R425A短步真实板上速度符号观察
+
+- R425A正反20µs受限动作的反馈与observer速度符号一致：反向运动阶段反馈较起点最低−5ADC，速度样本到−7 Q4/ms，进入coast附近降至−1；正向阶段峰值+3ADC，制动阶段速度到+5 Q4/ms，进入coast时约−1。两轮都在保护窗内停止，core Running、active=0、duty=0。
+- 这补上了LCDM真实板上速度符号/减速阶段的定性证据，未使用仿真电机模型。它不等于速度计量校准：没有独立转速计/编码器作为基准，ADC轨迹本身也有计数量化和噪声；未测试真实UART突发负载。故**R03仍未通过**。摘要见`firmware/evidence/r03_review_20261215/r425_velocity_trace_review.json`，完整动作结果见`firmware/evidence/r10_r16_motion_phase_20261215/r425a_bidirectional_short_step.json`。
+- 当前板R425A，正反短步均结束coast，active=0/duty=0。后续优先用同一运动窗同步采集observer、原始/滤波反馈和外部速度基准；不重复这组已完成的短步。

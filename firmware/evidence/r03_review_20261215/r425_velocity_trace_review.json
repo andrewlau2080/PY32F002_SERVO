@@ -1,0 +1,12 @@
+{
+  "date":"2026-12-15",
+  "image":"V10.6_R425A_REVERSE_PREBRAKE6_20261215",
+  "bin_sha256":"8b576ebd689198d2a2db48d12c54f0dcffee6bc9a63006f772457b02195532b3",
+  "source":"r10_r16_motion_phase_20261215/r425a_bidirectional_short_step.json and captured motion-phase telemetry",
+  "observations":{
+    "reverse_step":{"command_delta_us":-20,"start_feedback_adc":3575,"peak_displacement_adc":-5,"net_displacement_adc":-3,"velocity_q4_when_reverse_brake_started":-7,"velocity_q4_near_coast":-1,"coast_elapsed_ms":70},
+    "forward_step":{"command_delta_us":20,"start_feedback_adc":3573,"peak_displacement_adc":3,"net_displacement_adc":0,"velocity_q4_during_counter_brake":5,"velocity_q4_at_coast":-1,"coast_elapsed_ms":120}
+  },
+  "interpretation":"On this bounded R425A short-step pair, the observer velocity sign followed measured feedback direction, then fell near zero when the phase entered coast. This is qualitative real-board correlation only; there is no independent tachometer/encoder velocity reference and no UART burst stress capture.",
+  "r03_status":"partial board evidence; R03 not passed"
+}
