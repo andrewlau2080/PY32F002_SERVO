@@ -45,3 +45,10 @@
 - 为继续R01，随后以既有200/1000限幅设置显式arm R16；10.38秒20帧内nonzero duty请求与正向桥on计数增加，但raw仅2253–2258，反向桥无新增计数。按无反馈位移保护规则立刻请求coast，停后3帧确认active=0、duty=0、核心Running。详细板测见`docs/r01_validation_20261110.md`。本轮无Flash改写；脚本SHA256=`9b13a75c14d66755da3fa30d7e32c52633f0db79c10e20d6d8a782cb47889bcf`。
 - 此后构建/下载R17（duty350、step50µs、1s/direction）：BIN SHA256=`045558f3095ed9dc0bb876be15bbb82bde91ad8d6a36b2be0e670a8162d859fb`。与用户此前确认运行的R15 BIN逐字节相同。R15记录中的16,112B是text段大小，另有128B data，因此实际BIN为16,240B；原先据此怀疑R15镜像缺失的判断撤销。R17写后整片SHA256=`8ca4ffe7c371e99addd3bb60a5a5ed9943a9ff1371a886ac7b24fddd4451ca2b`，应用匹配、尾384B保持、核心Running。显式arm后反馈仍2253–2259无可确认位移；立即coast并确认active=0、duty=0、计数冻结。当前板R17已停。停机快照：输入有效1500µs，目标/反馈2256 ADC、误差0、HOLD，arm=2、active=0、位置锁=0；测试累计非零duty请求28,404次、峰值350。只证明软件闭环请求到位，不证明物理位移。
 - 用户确认本轮LCDM、马达均无可见变化；R17已coast。LCD之前已验证，不重复检查。
+
+## 2026-12-15 R413C构建与板上身份交叉核验
+
+- 检查`build/releases/V10.6_R413C_FIXED_ORIGIN_BREAKAWAY_1TO3US_20261215/manifest.json`：目标`py32f002ax5`，profile LCDM，R01内部测试开关、220‰上限、3461ADC固定原点、1480µs返回点、显式arm及6秒硬截止均有记录；4种产物（ELF/BIN/HEX/MAP）尺寸和SHA256逐一匹配manifest。
+- 构建附带`source.tar.gz`内42个源文件逐个与manifest源哈希匹配（42/42）。当前工作树中42项有2项不同（`src/app_entry.c`、`src/servo_adaptive.c`），说明该候选只能按归档源码复核，不能声称由当前工作树直接重建；归档SHA256=`22022642a4c7e4865e25df51b92ed112374856c504c92d650c3e8d6c41c0f921`，manifest SHA256=`f9bb0d56eb89f95d4ba153ba1c62af7d58fd098cf3df9307e8a1f4da8f230d30`。
+- R413C post-test整片读回20,480B，SHA256=`1509c6cb423118d971e5e2716e1a2535801dddbbce040ff3c31cf3f8361eeb75`，与readback报告一致；BIN为19,596B，读回应用逐字节匹配，MCU版本串`P50 V10.6R13LCD`，核心Running。证据目录`build/board_readback/20261215_r413c_posttest/`；该目录`before.bin`实际为读回镜像。
+- 这是R01内部验收诊断固件，证明该诊断构建、归档源、产物和板上镜像有可追溯身份；不等于最终产品发布档案。R19仍部分完成，需选定产品候选、从当前完整源重建、审核manifest并完成其板上身份闭环。本次只读文件并核对哈希，没有访问/复位/写入目标板。
