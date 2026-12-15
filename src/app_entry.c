@@ -836,7 +836,7 @@ static void lcdm_motion_phase_trace_sample(uint32_t now_ms,
     return;
   }
   elapsed_ms = now_ms - g_lcdm_motion_phase_trace_start_ms;
-  if ((elapsed_ms > 480U) || (g_lcdm_motion_phase_trace_count >= 24U))
+  if ((elapsed_ms > 800U) || (g_lcdm_motion_phase_trace_count >= 24U))
   {
     s_lcdm_motion_phase_trace_active = 0U;
     return;
@@ -844,7 +844,7 @@ static void lcdm_motion_phase_trace_sample(uint32_t now_ms,
   index = g_lcdm_motion_phase_trace_count;
   /* Keep the first three one-millisecond samples, then span an 800-ms
    * guarded motion with the fixed 24-entry buffer. */
-  interval_ms = (index < 3U) ? 1U : 39U;
+  interval_ms = (index < 3U) ? 1U : 38U;
   if ((now_ms - s_lcdm_motion_phase_trace_last_ms) < interval_ms)
   {
     return;
@@ -863,7 +863,8 @@ static void lcdm_motion_phase_trace_sample(uint32_t now_ms,
   sample[8] = (uint8_t)((uint16_t)requested_duty >> 8);
   sample[9] = (uint8_t)final_duty;
   sample[10] = (uint8_t)((uint16_t)final_duty >> 8);
-  sample[11] = (uint8_t)phase | ((elapsed_ms >= 256U) ? 0x80U : 0U);
+  sample[11] = (uint8_t)(((uint8_t)phase & 0x3FU) |
+                         (uint8_t)(((elapsed_ms >> 8) & 0x03U) << 6));
   g_lcdm_motion_phase_trace_count = (uint8_t)(index + 1U);
   s_lcdm_motion_phase_trace_last_ms = now_ms;
 }

@@ -323,3 +323,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 与R455A使用相同控制和记录源码（SHA256=`baeefb71feb2ab9f2826d6785a291c2bfc25291c3f45f35444c88042249d2b22`），正向1500→1600µs、220‰ SETTLE下限、800ms截止、240ADC保护。BIN18,392B SHA256=`216cc2c9d32d5c6dc54a2412d274b99f5ec438d2ece9c7a96d099bc309479a20`，manifest=`build/releases/V10.6_R456A_FORWARD100_REPEAT_SETTLE220_TRACE39_T800_GUARD240_20261215/manifest.json`；2MHz under-reset下载。
 - 起点3457ADC、目标3650，峰值3661、终点3655，误差−5ADC；570ms COAST，stop_flags=1，未触发240ADC位移保护或800ms截止；正/反PWM tick3240/1561，pad mismatch0，active=0、duty=0、core Running。原始快照`firmware/evidence/r10_r16_motion_phase_20261215/r456a_forward100_repeat_settle220_trace39_t800_posttest_telemetry.json`。
 - **正向100µs再次通过±8ADC**，与R454A误差同为−5ADC，显示这两次同工况响应一致；R448A先前仍有−29ADC失败，故还需扩大重复样本。采样器硬截止仍是480ms，当前24项trace只到471ms，没记录最后99ms；下一修改把trace有效时间扩至800ms，并用2位高时钟位恢复完整elapsed值。R10/R16整项仍未放行；当前板R456A停机、反馈约3655ADC。
+
+### 2026-12-15 R457A反向100µs完整轨迹回程
+
+- 诊断轨迹有效时长从480ms扩至800ms，elapsed使用phase字节高2位记录256ms页数；读取器同步解析到0–1023ms。采样节奏前3项1ms，后续38ms。固件源码SHA256=`daf6747013ec6a462235e8eae14464f216d6fb43cf6fef4a366663c70c1bfb7b`；`tools/read_r01_symbols_swd.py` SHA256=`f28557306026e89349fb124e44fce3c982753b6a1c1fc80cb6e9aef6fd8c54f3`。Ubuntu构建通过，BIN18,392B SHA256=`d3d1a7f09f5d6f41fce906fd477c70372a6239df74fdc74d5056ce297e176569`，manifest=`build/releases/V10.6_R457A_REVERSE100_TRACE38_ELAPSED800_T800_GUARD240_20261215/manifest.json`；2MHz under-reset下载。
+- 反向1600→1500µs：起点3638ADC、目标3445、最低3432、终点3440，目标误差+5ADC；612ms进入COAST、stop_flags=1，未触发240ADC位移保护或800ms截止。反/正PWM tick3790/1759，pad mismatch0，active=0、duty=0、core Running。读取器得到23项trace，时间戳0、1、2、40…766ms，高字节页正确，完整覆盖动作和最终COAST；证据`firmware/evidence/r10_r16_motion_phase_20261215/r457a_reverse100_trace38_elapsed800_posttest_telemetry.json`。
+- **反向100µs在本轮通过±8ADC，且完整停车尾段已采集**。当前板R457A停机、反馈约3440ADC。R454/R456正向误差均−5，R455/R457反向误差−3/+5；R448正向−29仍是异值，双向重复性与产品客户完整轨迹仍需继续验收，R10/R16未整体放行。

@@ -429,13 +429,13 @@ try:
                     for i in range(count):
                         row = data[i * 12:(i + 1) * 12]
                         records.append({
-                            "elapsed_ms": row[0] + (256 if row[11] & 0x80 else 0),
+                            "elapsed_ms": row[0] + ((row[11] >> 6) * 256),
                             "raw_adc": int.from_bytes(row[1:3], "little"),
                             "feedback_adc": int.from_bytes(row[3:5], "little"),
                             "velocity_q4": int.from_bytes(row[5:7], "little", signed=True),
                             "requested_duty": int.from_bytes(row[7:9], "little", signed=True),
                             "final_duty": int.from_bytes(row[9:11], "little", signed=True),
-                            "phase": row[11] & 0x7f,
+                            "phase": row[11] & 0x3f,
                         })
                     out["symbols"][name] = records
                 else:
