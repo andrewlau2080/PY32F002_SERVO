@@ -275,3 +275,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 诊断采样只改记录节奏：前3项保持1ms采样，后续改为20ms，24项缓冲区覆盖约423ms；运动控制参数保持220‰、24ms反向保持、240ADC位移保护、500ms硬截止。源码SHA256=`64f514c167453069964002b8deaafc955b2e1114477bd9ea5c054c62f81f3f85`，Ubuntu构建通过；BIN18,420B SHA256=`7e70272e1f06de8a09e3682754228bb0fc6b2ccaefcfdb7dd1405e34e2bbdfcc`，manifest=`build/releases/V10.6_R448A_FORWARD100_TRACE20MS_GUARD240_20261215/manifest.json`。2MHz under-reset下载后读回核心Running、active=0、duty=0，内部脉冲源启用。
 - 单次1500→1600µs：起点3403ADC、目标3596；轨迹最高/退出反馈3625ADC，即超过目标29ADC，位移222ADC，仍在240ADC绝对位移保护内。454ms后退出到COAST（exit reason 15=10+COAST phase），未触发500ms超时；正/反向PWM tick3317/284，PA6/PB0 pad计数错配0，结束active=0、duty=0、core Running，VDD约3311mV。轨迹记录覆盖0–423ms，完整24项，见`firmware/evidence/r10_r16_motion_phase_20261215/r448a_forward100_trace20ms_posttest_telemetry.json`。
 - **本次正向100µs子测失败（目标窗±8ADC）**。轨迹在约162ms先进入反向制动，约182ms又回到正向驱动；约362ms才再次反向制动，表明低速过零后重新驱动和停车时机仍需分析。不得把此前R438A通过当作稳定复现；同方向两次100µs终点误差分别−5和−29ADC。当前板R448A停机、反馈约3625ADC，远离报告低端方向；保留当前镜像，不再向高端动作。R10/R16未放行。
+
+### 2026-12-15 R449A反向100µs配对回程
+
+- R449A保留R448A完整轨迹采样（前3项1ms、之后20ms），控制配置为220‰、24ms反向保持、240ADC位移保护和500ms硬截止；反向内部阶跃1600→1500µs。源码SHA256=`64f514c167453069964002b8deaafc955b2e1114477bd9ea5c054c62f81f3f85`，BIN18,420B SHA256=`de43456d652b288377fbfc6bb072dd701a8c519255f3ec307bbb8c5ad1d052ca`；manifest=`build/releases/V10.6_R449A_REVERSE100_TRACE20MS_GUARD240_20261215/manifest.json`。2MHz under-reset下载，动作前反馈3624ADC、active=0、duty=0、core Running。
+- 单次反向100µs：目标3431ADC，最低3436、最终3437ADC，目标误差−6ADC；峰值位移188ADC。442ms进入COAST，未触发位置保护或500ms截止；反/正向PWM tick3000/178，PA6/PB0 pad mismatch=0，最终active=0、duty=0、core Running，VDD约3311mV。完整24项轨迹见`firmware/evidence/r10_r16_motion_phase_20261215/r449a_reverse100_trace20ms_posttest_telemetry.json`。
+- **反向100µs配对子测通过（±8ADC）**，但R448A正向100µs误差−29ADC未通过，显示同幅脉冲当前呈方向不对称，不能据此放行R10/R16。R448A正向起点3403、终点3625；R449A反向从3624回到3437ADC。当前板R449A停机、反馈约3437ADC，位于更低反馈方向；未验证独立PA6/PB0电气波形和客户完整运动曲线。
