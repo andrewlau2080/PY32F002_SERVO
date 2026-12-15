@@ -1,0 +1,32 @@
+{
+  "candidate": "R432A",
+  "test": "internal 1500 to 1520 us forward step",
+  "bin_sha256": "322fcbbf10f440d4d56a29f60e1b4b5b5a72ad356f7a8f47ebe46b81604bafba",
+  "limits": {
+    "requested_duty_permille": 220,
+    "settle_floor_permille": 100,
+    "position_guard_adc": 48,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3734,
+    "target_adc": 3772,
+    "peak_feedback_adc": 3767,
+    "peak_displacement_adc": 33,
+    "exit_feedback_adc": 3764,
+    "exit_displacement_adc": 30,
+    "target_error_adc": 8,
+    "forward_pwm_ticks": 1069,
+    "reverse_pwm_ticks": 40,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 326,
+    "exit_phase": "COAST",
+    "stop_flags": 1,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3311
+  },
+  "result": "PASS_FOR_GUARDED_FORWARD_20US_SUBTEST",
+  "notes": "The move completed within the +/-8 ADC target window without hitting the 48-count displacement guard or 500ms timeout. This is one forward short-step subtest only; it does not pass full R10/R16."
+}

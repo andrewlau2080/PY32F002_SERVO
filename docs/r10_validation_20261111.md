@@ -104,6 +104,8 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - R431A仅将上述诊断SETTLE下限从55改为80‰。`src/app_entry.c` SHA256=`b7e1e98d3587d0983aff8bd8829057325a6ecdb69945d0b234acd1777125e288`；Ubuntu构建通过，BIN 18,436B SHA256=`2528a98027e36e606cd9a3f03420bbac87ad51c2b61b590d3e6b4ee08c1237e5`，manifest=`build/releases/V10.6_R431A_STEP20_SETTLE80_20261215/manifest.json`。当前板仍R430A已停机，接下来under-reset下载并进行一次受限20µs阶跃。
 - R431A实测：起点3711ADC、目标3749，峰值3738（+27），500ms退出时反馈3732（+21），目标差17ADC；正/反向ticks=921/184，stop flags=1，未触发48ADC硬保护，超时后active0/duty0、core Running。80‰比55‰产生更多动作并进入反向制动，但仍停在目标前，**R10/R16未通过**。证据`firmware/evidence/r10_r16_motion_phase_20261215/r431a_settle80_timeout.json`；当前板R431A停机。
 - 下一步基于“SETTLE剩余17ADC、低速停滞”的观测，增加受限breakaway补偿前先比较同向输出是否达到真实起动阈值；当前证据只说明80‰不足，不能继续直接放大到无上限。
+- R432A实测：起点3734ADC、目标3772；峰值3767（+33），326ms退出COAST反馈3764（+30），最终目标差8ADC。正/反向tick=1069/40，stop flag=1，未到48ADC硬保护或500ms截止，退出active0/duty0、core Running。**正向20µs受限子测通过（终点刚好在±8边界）**；R10/R16整项未通过。证据`firmware/evidence/r10_r16_motion_phase_20261215/r432a_settle100_pass.json`。当前板R432A停机，反馈约3764，距客户报告高端3835约71ADC；本轮后不再向正方向试动。
+- R432A将诊断SETTLE最低输出由80提高至100‰，其它设置不变（20µs阶跃、220‰总上限、48ADC位移保护、500ms截止）。`src/app_entry.c` SHA256=`3401f1563766352a75d480202c9f8b73827d855e6fc02a456c0b5de6258a1e1f`；Ubuntu构建通过，BIN 18,436B SHA256=`322fcbbf10f440d4d56a29f60e1b4b5b5a72ad356f7a8f47ebe46b81604bafba`；manifest=`build/releases/V10.6_R432A_STEP20_SETTLE100_20261215/manifest.json`。R432A已under-reset下载运行并完成一轮单步；当前已停机。
 - 首次构建失败：在快环中引用了不存在的`abs_error_q4`局部变量。已改用该函数现有的`abs_error`换算Q4比较；失败构建未下载，板况不变。重建产物使用独立R430A_R2目录，保留失败日志便于追查。
 
 ## 2026-11-25 离板进展
