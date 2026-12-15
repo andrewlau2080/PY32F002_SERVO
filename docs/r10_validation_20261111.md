@@ -310,4 +310,10 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 
 - 诊断motion-phase所有SETTLE最低输出提高至220‰，其它产品路径不变；使用800ms硬截止、240ADC位移保护和前向1500→1600µs阶跃。源码SHA256=`eef4e06c2ed250588e565fa23f6ceb8a0dccddcedc6fbecad270fafdddf3ecce`；Ubuntu构建通过，BIN18,392B SHA256=`0d46304946469cc3681efad011b3c0bc4e0745d8912679a9535c3c9c19250ab9`，manifest=`build/releases/V10.6_R454A_FORWARD100_SETTLE220_T800_GUARD240_20261215/manifest.json`；2MHz under-reset下载。
 - 正向100µs从3462ADC到目标3655，峰值3665、终点3660ADC，终点误差−5ADC；590ms进入COAST，stop_flags=1（残差修正），未触发240ADC位移保护或800ms截止。正/反PWM tick3507/1611，PA6/PB0 pad mismatch0；active=0、duty=0、core Running，VDD约3313mV。原始遥测`firmware/evidence/r10_r16_motion_phase_20261215/r454a_forward100_settle220_t800_posttest_telemetry.json`。
-- **正向100µs受限子测通过±8ADC**，目前已有R438A误差−5和R454A误差−5两次通过，R448A同方向误差−29失败；重复性尚不稳定，R10/R16整项仍未放行。当前板R454A停机、反馈约3660ADC；本次24点trace仅覆盖至459ms，未捕获590ms最终COAST后的尾段；下一构建把记录间隔放宽到32ms以覆盖800ms窗口，再朝低反馈方向做配对回程。
+- **正向100µs受限子测通过±8ADC**，目前已有R438A误差−5和R454A误差−5两次通过，R448A同方向误差−29失败；重复性尚不稳定，R10/R16整项仍未放行。当前板R454A停机、反馈约3660ADC；本次24点trace仅覆盖至459ms，未捕获590ms最终COAST后的尾段；下一构建把记录间隔放宽到39ms以覆盖800ms窗口，再朝低反馈方向做配对回程。
+
+### 2026-12-15 R455A反向100µs配对与完整尾段采样
+
+- 轨迹采样从每20ms改为每39ms（前3项仍1ms），24项可覆盖约800ms。源码SHA256=`baeefb71feb2ab9f2826d6785a291c2bfc25291c3f45f35444c88042249d2b22`；Ubuntu构建通过，BIN18,392B SHA256=`af3d22e445d42702dcfafd98c625fab0529e5c26ac70102de5c4d2243d3e94ab`，manifest=`build/releases/V10.6_R455A_REVERSE100_SETTLE220_TRACE39_T800_GUARD240_20261215/manifest.json`；2MHz under-reset下载。SWD首次发arm时DAPLink返回`IndexError`且未发送arm事件，单次重试成功。
+- 反向100µs从3644ADC到目标3451，最低/最终3454ADC，误差−3ADC、位移峰值190ADC；298ms进入COAST，stop_flags=1；未触发240ADC位移保护或800ms截止。反/正PWM tick2351/190，PA6/PB0 pad mismatch0；active=0、duty=0、core Running。24项trace实际记录14项至469ms，覆盖完整动作和COAST尾段；原始证据`firmware/evidence/r10_r16_motion_phase_20261215/r455a_reverse100_settle220_trace39_t800_posttest_telemetry.json`。
+- **与R454A正向100µs子测形成受限双向配对通过**：正向终点误差−5ADC，反向−3ADC，均进入COAST且在±8ADC窗内。此结果支持当前220‰诊断SETTLE设置下的局部双向100µs响应；仍非产品默认路径，R448A正向重复曾失败，完整客户曲线、跨5–8V表现和独立PA6/PB0电气波形未通过。当前板R455A停机、反馈约3454ADC。
