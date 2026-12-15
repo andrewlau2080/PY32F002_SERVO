@@ -215,3 +215,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 下载前只读快照确认核心Running、反馈约3350ADC、active=0、bridge duty=0；R438A使用2MHz under-reset下载。启用内部PWM后，从1500µs锚定起点执行单次1500→1600µs阶跃，无外部PWM输入。
 - 结果：起点反馈3351ADC，目标3544ADC；峰值反馈3552ADC（相对起点+201），最终反馈3549ADC，目标误差−5ADC。动作431ms结束，未触发240ADC位置保护或500ms超时；正/反向PWM计数3145/195，PA6/PB0 MCU焊盘读回3145/3145，不匹配0；active=0、HBridge duty=0、核心Running，VDD遥测约3311mV。证据`firmware/evidence/r10_r16_motion_phase_20261215/r438a_forward100_posttest_telemetry.json`。
 - **正向100µs受限子测通过；R10/R16整项仍未通过。** MCU焊盘计数不是独立电气波形；客户整段曲线、多段重复性、零速附近真实桥脚同步波形及回程尾部对照尚缺。当前板R438A已停机，单次arm已消费。下一步优先完成同条件短段/长段对照或受保护的反向方向复核，并保留至少约240ADC位移保护；不触碰机构端点。
+
+### 2026-12-15 R439A配对反向100µs复测
+
+- R439A使用与R437A相同BIN（18,420B，SHA256=`4c74a24a4c5547da9bed2253b198f41b52c659e465b521e8f2883251e6f2c204`）：1600→1500µs反向100µs，220‰上限、100‰SETTLE下限、32ADC制动余量、240ADC保护、500ms截止。构建清单在`build/releases/V10.6_R439A_REVERSE100_GUARD240_20261215/manifest.json`；2MHz under-reset下载，动作前反馈约3549ADC、active=0、duty=0。
+- 配对结果：起点3552ADC、目标3359ADC、最低3353ADC、终点3357ADC，目标误差+2ADC、峰值位移199ADC；395ms结束coast，无位置保护或超时。反/正向PWM计数2949/201，PA6/PB0 pad mismatch=0；active=0、HBridge duty=0、核心Running，VDD约3313mV。原始快照`firmware/evidence/r10_r16_motion_phase_20261215/r439a_reverse100_posttest_telemetry.json`，摘要`r439a_reverse100_guard240_pass.json`。
+- **反向100µs配对子测通过**：与R438A正向100µs终点约3549ADC相比，本轮回到3357ADC，距R438A原始起点3351ADC约6ADC。该往返只验证内部命令下的单次短段位置响应和软件停机，不代表外部桥脚波形或客户完整曲线通过。当前板R439A idle/coast。下一步用同样正向100µs再重复一轮，评估往返重复性；保持240ADC保护和500ms截止。

@@ -1,0 +1,33 @@
+{
+  "candidate": "R439A (same BIN as R437A)",
+  "test": "internal 1600 to 1500 us reverse step, paired after R438A forward 100 us",
+  "bin_sha256": "4c74a24a4c5547da9bed2253b198f41b52c659e465b521e8f2883251e6f2c204",
+  "limits": {
+    "requested_drive_duty_permille": 220,
+    "settle_floor_permille": 100,
+    "brake_margin_adc": 32,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3552,
+    "target_adc": 3359,
+    "minimum_feedback_adc": 3353,
+    "exit_feedback_adc": 3357,
+    "peak_displacement_adc": 199,
+    "final_target_error_adc": 2,
+    "reverse_pwm_ticks": 2949,
+    "forward_pwm_ticks": 201,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 395,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3313
+  },
+  "result": "PASS_FOR_GUARDED_REVERSE_100US_SUBTEST",
+  "notes": "Paired after R438A forward 100 us; returned within 6 ADC of its prior start feedback. No external PA6/PB0 waveform capture; full R10/R16 remains open.",
+  "raw_readback": "r439a_reverse100_posttest_telemetry.json"
+}
