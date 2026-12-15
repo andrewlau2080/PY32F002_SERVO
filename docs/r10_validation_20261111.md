@@ -109,3 +109,10 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 
 - 构建参数范围调整至诊断占空100–300‰、硬截止60–500ms；R22采用300‰/60ms、8-count锁存、单次arm。BIN SHA256=`88c54d0fa5031567cc10c8d084e565788bfaae24a913000ea6b4618b696669b4`；under-reset下载后整片SHA256=`5f4feccb5f547d50ec57cca011ab9b59f6c01ab23df72ed8f5e4a1f12825ef94`，应用匹配、尾384B保持、核心Running。
 - 动作61有效周期后TIMEOUT；正向PWM tick与PA6/PB0焊盘高回读均864，错配0、反向0；raw ADC 2,390–2,393、锚点2,391，没有可确认机械位移。结束后active=0、duty=0/coast。当前R22 idle；R10仍未通过。
+
+### 2026-12-15 R10回归复核
+
+- 重新运行客户制动速度缩放测试：12/12通过，报告`firmware/evidence/r10_review_20261215/customer_brake/report.json`，SHA256=`b414f64f19790e46277c0e05c69bd85f3325e3079929a285096e4839ec96e47e`。覆盖方向、低速和反向速度归零、速度比例缩放、占空上限及32位极值；只证明纯函数算术。
+- 重新编译并运行阶段器+输出guard联合测试（C11、UBSan）：18/18通过，输出`firmware/evidence/r10_review_20261215/motion_phase_guard`，SHA256=`a1fa654951763d1bebdd0c017a5462f5264cbabcb6a54857fb7ea0cc0cb20b46`。覆盖换向前8ms coast、空档后反向输出、无效反馈/硬超时零输出、位置保护刹车及速度过零后撤掉反向转矩。
+- 源码复核：`SERVO_ENABLE_LCDM_MOTION_PHASE_TEST`候选分支可把规划器接进快环，并经过普通输出guard、slew、方向报警和500ms硬截止；它并非默认产品路径。默认customer固定时序分支仍直接驱动并绕过普通guard，且仍按固定时间切换阶段。
+- 本轮未构建、下载或驱动电机。没有与该候选匹配的板上速度、signed duty、阶段及双桥脚同步波形；零速附近切断时刻和反向再加速仍未验。R10保持未通过。
