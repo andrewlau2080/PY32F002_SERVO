@@ -4116,8 +4116,19 @@ static int16_t lcdm_servo_loop_update_fast(void)
     phase_config.brake_margin_q4 = 24U * 16U;
     phase_config.fallback_brake_distance_q4 = (uint16_t)fallback_brake_distance_q4;
     phase_config.max_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
-    phase_config.drive_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
-    phase_config.untrained_drive_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
+    {
+      uint16_t directional_drive_duty = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
+      if ((g_lcdm_motion_phase_target_adc < s_lcdm_motion_phase_start_adc) &&
+          (directional_drive_duty > 180U))
+      {
+        /* R423A showed larger reverse travel than forward under equal duty.
+         * Reduce only reverse-direction drive for this diagnostic; retain
+         * the full configured counter-torque ceiling. */
+        directional_drive_duty = 180U;
+      }
+      phase_config.drive_duty_permille = directional_drive_duty;
+      phase_config.untrained_drive_duty_permille = directional_drive_duty;
+    }
     phase_config.brake_duty_permille = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
     phase_config.settle_duty_permille = 80U;
     phase_config.approach_distance_q4 = (uint16_t)approach_distance_q4;
