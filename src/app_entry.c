@@ -769,7 +769,6 @@ static uint8_t s_lcdm_motion_phase_position_guard_latched;
 static bool s_lcdm_motion_phase_guard_waiting;
 static bool s_lcdm_motion_phase_soft_brake;
 static bool s_lcdm_motion_phase_corrected;
-static uint32_t s_lcdm_motion_phase_correction_ms;
 __attribute__((used)) volatile uint16_t g_lcdm_motion_phase_target_adc;
 __attribute__((used)) volatile uint8_t g_lcdm_motion_phase_stop_flags;
 static uint16_t s_lcdm_motion_phase_guard_quiet_adc;
@@ -4146,10 +4145,12 @@ static int16_t lcdm_servo_loop_update_fast(void)
     {
       s_lcdm_motion_phase_soft_brake = true;
     }
-    if (s_lcdm_motion_phase_corrected &&
-        (remaining_along <= 5 || now_ms - s_lcdm_motion_phase_correction_ms >= 55U))
+    if (s_lcdm_motion_phase_corrected)
     {
-      s_lcdm_motion_phase_soft_brake = true;
+      /* Residual correction must work on either side of the target. Keep the
+       * phase planner active while the absolute position error is outside
+       * the stop band; the hard travel guard and timeout remain independent. */
+      s_lcdm_motion_phase_soft_brake = (abs_error <= 5U);
     }
 
     if (s_lcdm_motion_phase_position_guard_latched || s_lcdm_motion_phase_soft_brake)
@@ -4262,13 +4263,12 @@ static int16_t lcdm_servo_loop_update_fast(void)
             LCDM_MOTION_PHASE_COAST : LCDM_MOTION_PHASE_BRAKE_COAST;
         if (phase_output.phase == LCDM_MOTION_PHASE_COAST &&
             !s_lcdm_motion_phase_position_guard_latched &&
-            !s_lcdm_motion_phase_corrected && remaining_along > 5 &&
+            !s_lcdm_motion_phase_corrected && abs_error > 5U &&
             (uint32_t)displacement + 12U < position_limit)
         {
           s_lcdm_motion_phase_guard_waiting = false;
           s_lcdm_motion_phase_soft_brake = false;
           s_lcdm_motion_phase_corrected = true;
-          s_lcdm_motion_phase_correction_ms = now_ms;
           g_lcdm_motion_phase_stop_flags |= 1U;
           phase_output.phase = LCDM_MOTION_PHASE_BRAKE_COAST;
         }
