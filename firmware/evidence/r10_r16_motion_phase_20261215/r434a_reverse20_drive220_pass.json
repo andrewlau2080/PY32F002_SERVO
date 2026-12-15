@@ -1,0 +1,31 @@
+{
+  "candidate": "R434A",
+  "test": "internal 1520 to 1500 us reverse step",
+  "bin_sha256": "3ede2a3d24e56d313da7ef25b2a4e756de902e687659a372cc29728a43047e2c",
+  "limits": {
+    "requested_drive_duty_permille": 220,
+    "settle_floor_permille": 100,
+    "position_guard_adc": 48,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3764,
+    "target_adc": 3726,
+    "minimum_feedback_adc": 3729,
+    "peak_displacement_adc": 35,
+    "exit_feedback_adc": 3729,
+    "final_target_error_adc": 3,
+    "reverse_pwm_ticks": 1171,
+    "forward_pwm_ticks": 42,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 350,
+    "exit_phase": "COAST",
+    "stop_flags": 1,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3306
+  },
+  "result": "PASS_FOR_GUARDED_REVERSE_20US_SUBTEST",
+  "notes": "The reverse step completed within 3 ADC counts of target without hitting the 48-count guard or 500ms cutoff. Reverse drive was allowed to 220 permille; the prior 180-permille trial showed no useful motion. This does not pass full R10/R16."
+}
