@@ -293,3 +293,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 仅当诊断残差修正已启动时，将SETTLE最小输出提高到当前220‰上限；普通SETTLE仍为100‰。源码SHA256=`5c47c1486f3b0931b383535f694de36f2bdf11242ff2f0fe37d981bf50c634e6`，Ubuntu构建通过，BIN18,416B SHA256=`2dfbd518c6230d0c4705ada97ecede68841ae6c1fb98c19e3b228e3b16d44426`，manifest=`build/releases/V10.6_R451A_REVERSE100_STRONG_RESIDUAL_GUARD240_20261215/manifest.json`。板上2MHz under-reset写入后Running。
 - 反向1600→1500µs：起点3651、目标3458、最低/终点3461ADC，目标误差−3ADC，位移峰值190ADC；327ms coast，未触发240ADC位移保护或500ms截止；反/正PWM tick2649/305，pad mismatch0，stop_flags=0（本次未进入残差修正），active=0、duty=0、core Running。遥测`firmware/evidence/r10_r16_motion_phase_20261215/r451a_reverse100_strong_residual_posttest_telemetry.json`。
 - **反向100µs回程子测通过±8ADC**，但不能作为强残差设置的验证，因为stop_flags=0。当前板R451A停机、反馈约3461ADC；下一步在安全反馈方向复测正向100µs，让较强残差分支实际接受验证。
+
+### 2026-12-15 R452A正向100µs强残差复测
+
+- 使用R451A相同源码和220‰残差SETTLE下限，方向改为正向1500→1600µs。BIN18,416B SHA256=`6ac9f20219823512a4e4baccb2de124bb16741002d5b0de5eb67febf41a50a48`，manifest=`build/releases/V10.6_R452A_FORWARD100_STRONG_RESIDUAL_GUARD240_20261215/manifest.json`；2MHz under-reset下载，动作前反馈3463ADC、active=0、duty=0、core Running。
+- 起点3462ADC、目标3655，峰值3672，最终3653ADC、目标误差+2ADC；位移峰值210ADC，未触发240ADC位移保护。stop_flags=1，残差校正启动后将反馈拉回目标附近，但500ms硬截止到时仍未COAST，exit reason16=10+TIMEOUT，故**不能判通过**。正/反向PWM tick2772/1067，pad mismatch0；结束active=0、duty=0、core Running。完整轨迹见`firmware/evidence/r10_r16_motion_phase_20261215/r452a_forward100_strong_residual_posttest_telemetry.json`。
+- 本轮表明220‰校正将先前−20ADC终点误差改善到+2ADC，但需要超过500ms才能完成静稳判定。当前板R452A停机、反馈约3653ADC。下一步先回到低反馈区，再以相同占空/行程保护只延长硬截止，检查是否能稳定COAST；不能把TIMEOUT下的位置接近目标计为通过。
