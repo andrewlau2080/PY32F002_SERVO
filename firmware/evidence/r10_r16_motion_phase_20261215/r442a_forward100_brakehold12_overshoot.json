@@ -1,0 +1,33 @@
+{
+  "candidate": "R442A",
+  "test": "internal 1500 to 1600 us forward step with 12 ms minimum brake hold",
+  "bin_sha256": "441ba77194a06d9aded50af05fe851b57dd53ead4a4fa985a5ab63f4e1142244",
+  "source_sha256": "0f103aec161bae8e48611818dc3e7081b84d05b78c685b0552776a48b6bfcc73",
+  "change": "Reduce fixed motion-phase counterdrive hold from reverse deadtime + 16 ms to deadtime + 4 ms; feedback planner handles subsequent braking.",
+  "limits": {
+    "drive_duty_cap_permille": 220,
+    "position_guard_adc": 240,
+    "timeout_ms": 500
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3364,
+    "target_adc": 3557,
+    "peak_feedback_adc": 3571,
+    "peak_displacement_adc": 207,
+    "exit_feedback_adc": 3568,
+    "final_target_error_adc": 11,
+    "forward_pwm_ticks": 3049,
+    "reverse_pwm_ticks": 80,
+    "pad_mismatch_ticks": 0,
+    "exit_elapsed_ms": 379,
+    "exit_phase": "COAST",
+    "stop_flags": 0,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3309
+  },
+  "result": "FAIL_TARGET_WINDOW_PLUS_11_ADC",
+  "notes": "No position-guard or timeout trip; however, terminal error exceeds the +/-8 ADC subtest window. Compared with R438A/R440A at 24 ms hold, reverse PWM ticks fell and overshoot increased. Do not use this setting as the accepted brake hold.",
+  "raw_readback": "r442a_forward100_posttest_telemetry.json"
+}
