@@ -1,0 +1,33 @@
+{
+  "candidate": "R435A",
+  "test": "internal 1550 to 1500 us reverse step",
+  "bin_sha256": "82e94fbac695ee4ed959552ddfb745d86b0c524ce9e9d3eac0ca10062205c3b5",
+  "limits": {
+    "requested_drive_duty_permille": 220,
+    "settle_floor_permille": 100,
+    "position_guard_adc": 112,
+    "timeout_ms": 500,
+    "brake_margin_adc": 24
+  },
+  "telemetry": {
+    "core": "RUNNING",
+    "start_feedback_adc": 3732,
+    "target_adc": 3636,
+    "minimum_feedback_adc": 3624,
+    "peak_displacement_adc": 108,
+    "exit_feedback_adc": 3625,
+    "exit_displacement_adc": 107,
+    "final_target_error_adc": 11,
+    "reverse_pwm_ticks": 1731,
+    "forward_pwm_ticks": 134,
+    "exit_reason": 15,
+    "exit_elapsed_ms": 248,
+    "exit_phase": "COAST",
+    "stop_flags": 2,
+    "active": 0,
+    "hbridge_duty": 0,
+    "vdd_mv": 3315
+  },
+  "result": "FAIL_STOP_ERROR_11_ADC",
+  "notes": "The larger reverse step drove and counter-braked, and the 112-count guard stopped output before timeout. Final feedback passed the target by 11 ADC counts, outside the +/-8 target window."
+}
