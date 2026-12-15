@@ -4053,8 +4053,8 @@ static int16_t lcdm_servo_loop_update_fast(void)
     uint32_t phase_velocity_limit;
 
     const uint16_t position_limit = SERVO_LCDM_MOTION_PHASE_POSITION_LIMIT_ADC;
-    const uint16_t guard_trigger_limit = (position_limit > 4U) ?
-        (uint16_t)(position_limit - 4U) : position_limit;
+    const uint16_t guard_trigger_limit = (position_limit > 6U) ?
+        (uint16_t)(position_limit - 6U) : position_limit;
     const uint16_t displacement = (feedback >= s_lcdm_motion_phase_start_adc) ?
         (uint16_t)(feedback - s_lcdm_motion_phase_start_adc) :
         (uint16_t)(s_lcdm_motion_phase_start_adc - feedback);

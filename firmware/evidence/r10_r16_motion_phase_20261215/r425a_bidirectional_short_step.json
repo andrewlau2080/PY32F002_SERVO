@@ -1,0 +1,10 @@
+{
+  "date":"2026-12-15",
+  "image":"V10.6_R425A_REVERSE_PREBRAKE6_20261215",
+  "bin_sha256":"8b576ebd689198d2a2db48d12c54f0dcffee6bc9a63006f772457b02195532b3",
+  "settings":{"forward_drive_permille":220,"reverse_drive_permille":180,"counter_brake_permille":220,"step_us":20,"position_limit_adc":8,"guard_lead_adc":6,"timeout_ms":500},
+  "reverse_step":{"start_adc":3575,"minimum_feedback_adc":3570,"maximum_raw_adc":3578,"exit_adc":3572,"peak_displacement_adc":5,"net_displacement_adc":-3,"reverse_drive_ticks":245,"forward_counter_brake_ticks":17,"exit_reason":15,"exit_elapsed_ms":70,"active":0,"duty":0,"core":"Running"},
+  "forward_step":{"start_adc":3573,"maximum_feedback_adc":3576,"minimum_feedback_adc":3570,"exit_adc":3573,"peak_forward_displacement_adc":3,"net_displacement_adc":0,"forward_drive_ticks":62,"reverse_counter_brake_ticks":262,"exit_reason":15,"exit_elapsed_ms":120,"active":0,"duty":0,"core":"Running"},
+  "pad_mismatch_ticks":0,
+  "result":"Both internal 20us directions stayed within the +/-8-count window and ended coasted before the 500ms timeout. This is a bounded diagnostic subtest only; it does not establish the full customer waveform or external H-bridge pin waveform."
+}
