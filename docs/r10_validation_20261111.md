@@ -317,3 +317,9 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 轨迹采样从每20ms改为每39ms（前3项仍1ms），24项可覆盖约800ms。源码SHA256=`baeefb71feb2ab9f2826d6785a291c2bfc25291c3f45f35444c88042249d2b22`；Ubuntu构建通过，BIN18,392B SHA256=`af3d22e445d42702dcfafd98c625fab0529e5c26ac70102de5c4d2243d3e94ab`，manifest=`build/releases/V10.6_R455A_REVERSE100_SETTLE220_TRACE39_T800_GUARD240_20261215/manifest.json`；2MHz under-reset下载。SWD首次发arm时DAPLink返回`IndexError`且未发送arm事件，单次重试成功。
 - 反向100µs从3644ADC到目标3451，最低/最终3454ADC，误差−3ADC、位移峰值190ADC；298ms进入COAST，stop_flags=1；未触发240ADC位移保护或800ms截止。反/正PWM tick2351/190，PA6/PB0 pad mismatch0；active=0、duty=0、core Running。24项trace实际记录14项至469ms，覆盖完整动作和COAST尾段；原始证据`firmware/evidence/r10_r16_motion_phase_20261215/r455a_reverse100_settle220_trace39_t800_posttest_telemetry.json`。
 - **与R454A正向100µs子测形成受限双向配对通过**：正向终点误差−5ADC，反向−3ADC，均进入COAST且在±8ADC窗内。此结果支持当前220‰诊断SETTLE设置下的局部双向100µs响应；仍非产品默认路径，R448A正向重复曾失败，完整客户曲线、跨5–8V表现和独立PA6/PB0电气波形未通过。当前板R455A停机、反馈约3454ADC。
+
+### 2026-12-15 R456A正向100µs重复性
+
+- 与R455A使用相同控制和记录源码（SHA256=`baeefb71feb2ab9f2826d6785a291c2bfc25291c3f45f35444c88042249d2b22`），正向1500→1600µs、220‰ SETTLE下限、800ms截止、240ADC保护。BIN18,392B SHA256=`216cc2c9d32d5c6dc54a2412d274b99f5ec438d2ece9c7a96d099bc309479a20`，manifest=`build/releases/V10.6_R456A_FORWARD100_REPEAT_SETTLE220_TRACE39_T800_GUARD240_20261215/manifest.json`；2MHz under-reset下载。
+- 起点3457ADC、目标3650，峰值3661、终点3655，误差−5ADC；570ms COAST，stop_flags=1，未触发240ADC位移保护或800ms截止；正/反PWM tick3240/1561，pad mismatch0，active=0、duty=0、core Running。原始快照`firmware/evidence/r10_r16_motion_phase_20261215/r456a_forward100_repeat_settle220_trace39_t800_posttest_telemetry.json`。
+- **正向100µs再次通过±8ADC**，与R454A误差同为−5ADC，显示这两次同工况响应一致；R448A先前仍有−29ADC失败，故还需扩大重复样本。采样器硬截止仍是480ms，当前24项trace只到471ms，没记录最后99ms；下一修改把trace有效时间扩至800ms，并用2位高时钟位恢复完整elapsed值。R10/R16整项仍未放行；当前板R456A停机、反馈约3655ADC。
