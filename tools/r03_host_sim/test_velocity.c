@@ -9,6 +9,7 @@ static uint32_t now_ms;
 static uint16_t feedback = 2000U;
 static uint16_t command_us = 1500U;
 static bool input_valid = true;
+static bool vdd_below;
 static int16_t measured_velocity, duty;
 static bool measured_valid;
 static unsigned failures;
@@ -24,6 +25,10 @@ bool PWM_Input_IsFresh(void) { return input_valid; }
 uint16_t PWM_Input_GetCommandUs(void) { return command_us; }
 uint16_t ADC_Feedback_UpdateFiltered(void) { return feedback; }
 uint16_t ADC_Feedback_GetFiltered(void) { return feedback; }
+uint32_t ADC_Feedback_GetRawSampleMs(void) { return now_ms; }
+bool ADC_Feedback_IsVddBelow(uint16_t nominal_mv, uint16_t warn_drop_mv,
+                             uint32_t max_age_ms)
+{ (void)nominal_mv; (void)warn_drop_mv; (void)max_age_ms; return vdd_below; }
 void HBridge_SetFrequency(uint16_t f) { (void)f; }
 void HBridge_SetSignedDuty(int16_t d) { duty = d; }
 void HBridge_Coast(void) { duty = 0; }
@@ -95,8 +100,22 @@ int main(void)
   run(2001U, 2000U, true);
   check("production phase arms on a meaningful command edge",
         duty > 0 && duty <= 300, 1);
-  run(2002U, 3506U, true);
-  run(2003U, 3516U, true);
+  vdd_below = true;
+  run(2002U, 2000U, true);
+  check("VDD-low fault reports the production low-voltage state",
+        Servo_Control_GetStatus().state, SERVO_STATE_VDD_LOW);
+  check("VDD-low fault immediately coasts an active production phase", duty, 0);
+  vdd_below = false;
+  run(2003U, 2000U, true);
+  check("VDD recovery does not resume the cancelled motion phase", duty, 0);
+  command_us = 1500U;
+  now_ms = 2004U;
+  Servo_Control_Init();
+  run(2004U, 2000U, true);
+  command_us = 2000U;
+  run(2005U, 2000U, true);
+  run(2006U, 3506U, true);
+  run(2007U, 3516U, true);
   check("production phase requests bounded counter-drive near target",
         duty < 0 && duty >= -220, 1);
   command_us = 1500U;
@@ -111,7 +130,7 @@ int main(void)
   check("low-speed counter-drive meets the 180-permille bridge gate",
         duty == -180, 1);
   input_valid = false;
-  run(2004U, 3516U, false);
+  run(2008U, 3516U, false);
   check("input loss cancels phase output and coasts", duty == 0, 1);
   input_valid = true;
   command_us = 1500U;

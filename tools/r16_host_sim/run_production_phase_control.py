@@ -30,7 +30,7 @@ def main():
         command = [
             "cc", "-std=" + std, "-Wall", "-Wextra", "-Wno-unused-variable", "-Werror",
             "-DSERVO_PRODUCTION_LCDM=1", "-DSERVO_ENABLE_LCDM_PRODUCTION_PHASE=1",
-            "-DBOARD_TSSOP20_DEBUG_PINS=0",
+            "-DBOARD_TSSOP20_DEBUG_PINS=1",
             "-I", str(ROOT / "tools/r02_host_sim"), "-I", str(ROOT / "inc"),
             str(ROOT / "tools/r03_host_sim/test_velocity.c"),
             str(ROOT / "src/servo_control.c"),

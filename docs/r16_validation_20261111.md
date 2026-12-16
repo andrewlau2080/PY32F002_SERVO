@@ -155,3 +155,4 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 - `inc/lcdm_production_motion.h`接入正式`src/servo_control.c::Servo_Control_Update1ms()`，不再停留于runtime UI诊断分支。只在有效输入且≥20µs命令边沿、目标误差>8ADC时启动；阶段命令用当前反馈速度决策，并通过现有方向反转等待、stall保护、VDD低/输入丢失coast路径。已学习的方向制动样本达到8条才采用预测距离，否则走32ADC保守回退；最大输出300‰，阶段超时800ms归零。settle/reverse-brake非零最小输出180‰，以满足桥端门槛。
 - 正式`servo_control.c`主机注入反馈测试在C99、C11、C99+UBSan、C11+UBSan各25/25，总计100/100；覆盖速度观察、命令边沿、正向drive、速度相关反向brake、180‰低速门槛、输入丢失coast及800ms超时归零。Ubuntu production LCDM构建通过，BIN18,516B SHA256=`a6b25999c51b2bd6f6c7837eb0534db6ed06d15bbd61d367ce776c123c454c84`，Flash应用余1,580B。证据见`firmware/evidence/r10_r16_production_phase_20261216/`。
 - 该功能为显式opt-in、默认关闭；候选没有下载。用户已拆除仿真器，当前无法进行任何实板动作。R16仍未通过：缺连续多段客户轨迹闭环、多轮位置/速度比较、外部真实双桥/马达波形和5–8V负载证据；客户外部PWM输入仍留最后。
+- 后续R15欠压守卫host回归将TSSOP20 VDD-low早退路径一并纳入production阶段器：C99/C11及UBSan共112/112，含低压coast和恢复不续跑；证据`firmware/evidence/r15_production_phase_vdd_guard_20261216/`。没有替代完整客户轨迹或真实输出验收。

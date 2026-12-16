@@ -89,3 +89,9 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 ## 2026-12-16 离板复跑
 
 - TSSOP20 LCDM与正式generic路径ADC/VDD故障源码检查13/13通过；fault telemetry检查通过。汇总见`firmware/evidence/host_recheck_20261216/report.json`。欠压注入、堵转和实际桥脚安全时序仍需硬件验证。
+
+## 2026-12-16 production阶段器欠压取消回归
+
+- 扩展正式`servo_control.c`阶段器host harness，使用`BOARD_TSSOP20_DEBUG_PINS=1`编译真实VDD-low早退分支，并加入`ADC_Feedback_IsVddBelow()`注入桩。已活动的production motion phase遇到VDD-low时报告`SERVO_STATE_VDD_LOW`并立即coast；VDD恢复后不会接续先前阶段，必须出现新的有效命令边沿才重新布防。
+- C99、C11、C99+UBSan、C11+UBSan各28/28，共112/112；原默认宏关闭速度回归仍20/20。报告与结果见`firmware/evidence/r15_production_phase_vdd_guard_20261216/`。该结果是源码注入回归，不是实体电压下降或桥脚波形。
+- 本轮没有改生产固件源码、没有新构建或下载；R495B仍是默认关闭的未下载候选，仿真器已拆。R15仍未通过：堵转/异常速度统一故障路径和所有桥臂互锁实体波形未验；须设备恢复后进行欠压及双路桥脚实测。
