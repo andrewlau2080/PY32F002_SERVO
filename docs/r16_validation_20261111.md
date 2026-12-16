@@ -139,3 +139,7 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 - **R422A/R423A补充（2026-12-15）**：一致的停速门槛使正向20µs动作在169ms coast，位移峰值+4/终点−4ADC；同镜像反向动作仍净−15ADC、峰值−16，尽管触发反向主动制动后最终coast。方向不对称未修复；外部双路波形和客户曲线对照仍缺，R16不通过。当前板R423A停机，证据`firmware/evidence/r10_r16_motion_phase_20261215/r422_to_r423_summary.json`。
 - **R424A反向限幅（2026-12-15）**：反向起动上限降到180‰后峰值位移仍−15ADC，188ms coast；比R423A仅改善1count，方向差异仍未解决。R16未通过，当前板R424A停机。见`firmware/evidence/r10_r16_motion_phase_20261215/r424a_reverse_drive180.json`。
 - **R425A双向短步（2026-12-15）**：同一镜像下正反20µs动作分别峰值+3/−5ADC，均在±8窗内coast。只证明受限短步的阶段切换和停位，不代表客户完整曲线；外部双桥波形和过零对照仍缺，R16未通过。当前板R425A停机，见`firmware/evidence/r10_r16_motion_phase_20261215/r425a_bidirectional_short_step.json`。
+
+## 2026-12-16 离板复跑
+
+- 阶段器、阶段器+output guard、USBee normalized brake boundary、13组synthetic plant sweep分别在C99/C11及UBSan四配置通过：25/25、18/18、8/8、13/13每配置。汇总与源哈希见`firmware/evidence/host_recheck_20261216/report.json`。不替代客户完整轨迹闭环、实体位置/速度与双桥电气对照。

@@ -1,0 +1,331 @@
+{
+  "additional_checks": {
+    "r01_hold_checker_fixed": {
+      "failed": 0,
+      "fix": "Parse complete if condition and branch body; actual overshoot HOLD remains gated by hold_entry_confirmed.",
+      "passed": 5
+    },
+    "r01_hold_checker_initial": {
+      "diagnosis": "Checker regex required hold_entry_confirmed immediately after !command_step; actual condition also gates !motion_phase_override.",
+      "failed": 1,
+      "passed": 4
+    },
+    "r03_velocity_adaptive_observer_rxring": {
+      "components": {
+        "adaptive_time": 19,
+        "lcdm_observer": 19,
+        "rx_ring": 171,
+        "velocity": 20
+      },
+      "failed": 0,
+      "passed": 229
+    },
+    "r08_output_guard_slew": {
+      "failed": 0,
+      "passed": 7
+    },
+    "r11_stability_timer": {
+      "compiler": "C11 -Wall -Wextra -Werror -fsanitize=undefined",
+      "failed": 0,
+      "passed": 48
+    },
+    "r11_synthetic_hold": {
+      "failed": 0,
+      "hold_delays_ms": [
+        26,
+        26,
+        26,
+        20,
+        26,
+        20
+      ],
+      "passed": 6
+    },
+    "r15_fault_telemetry": {
+      "result": "PASS",
+      "scope": "ADC low/high, debounce, input loss and range release"
+    },
+    "r16_phase": {
+      "failed": 0,
+      "passed": 100,
+      "per_variant": {
+        "C11": 25,
+        "C11_UBSan": 25,
+        "C99": 25,
+        "C99_UBSan": 25
+      }
+    },
+    "r16_phase_output_guard": {
+      "failed": 0,
+      "passed": 72,
+      "per_variant": {
+        "C11": 18,
+        "C11_UBSan": 18,
+        "C99": 18,
+        "C99_UBSan": 18
+      }
+    },
+    "r16_synthetic_plant": {
+      "failed": 0,
+      "passed": 52,
+      "per_variant": {
+        "C11": 13,
+        "C11_UBSan": 13,
+        "C99": 13,
+        "C99_UBSan": 13
+      }
+    },
+    "r16_usbee_brake_boundaries": {
+      "failed": 0,
+      "passed": 32,
+      "per_variant": {
+        "C11": 8,
+        "C11_UBSan": 8,
+        "C99": 8,
+        "C99_UBSan": 8
+      }
+    },
+    "r17_compare_inputs": {
+      "failed": 0,
+      "passed": 6
+    }
+  },
+  "date": "2026-12-16",
+  "outputs_note": "Full runner reports were first emitted under /tmp/servo_*_20261216; normalized counts and source hashes are embedded here. R01 initial checker false-negative and its corrected 5/5 rerun are both retained.",
+  "reports": {
+    "servo_r01_hold_20261216_fixed": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "harness_sha256": "98777900e503f81835a94331394aafd04da8ba3a72ae5afb735958081e705bf3",
+      "pass_count": 5,
+      "scope": "Production-source invariant checks for elapsed HOLD/offset timing and overshoot timer retention; no real timer, ADC, PWM or mechanics.",
+      "source_sha256": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400"
+    },
+    "servo_r01_source_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "generated_c_sha256": "0343017b43c4f7997bf382e844aa5d15736588803a33d24cd01be9af5af60f5f",
+      "harness_sha256": "4d4b10eeb88e3f8ec9fa7fad64d4c4981e97152e568f4b2cc0de5e37ec8a7c6f",
+      "pass_count": 29,
+      "scope": "Extracted production LCDM source functions and HOLD branch; no real timer, motor or mechanics.",
+      "source": "/Users/andrewlau/qtprj/Steering Engine/MOTOR/PY32F002_SERVO/src/app_entry.c",
+      "source_sha256": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400"
+    },
+    "servo_r02_adc_20261216": {
+      "diag_vdd_each_batch": false,
+      "files_sha256": {
+        "inc/board.h": "0082d2f466828fdeb222c75d03035b44e982056ae762343d3d1f7933cd32370c",
+        "src/adc_feedback.c": "ad439bd836ed8aa7a99886b3ec1f96183b5f8dd16d855fa0df723dd24a92db9c",
+        "tools/r02_host_sim/py32f0xx_hal.h": "48b64eb2455f3a3648f89f9efcd5d7b8283be03c745a511372d7667f5c62e1ba",
+        "tools/r02_host_sim/run_adc_tests.py": "5433f374440398062a8f59debbe1944a906302bfcf7e053d80da0dc23fd5ce93",
+        "tools/r02_host_sim/test_adc_feedback.c": "654e9bbc62d3c3534ed3df4e094fcc346cfe9d1c447d84b122ae4ea89a9a9992"
+      },
+      "profiles": {
+        "development": {
+          "exit_code": 0,
+          "fail_count": 0,
+          "pass_count": 59
+        },
+        "sop8": {
+          "exit_code": 0,
+          "fail_count": 0,
+          "pass_count": 59
+        }
+      },
+      "scope": "Production ADC source with simulated channel conversions, no physical ADC or motor."
+    },
+    "servo_r03_adaptive_time_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/servo_adaptive.h": "fd7c0c15fa84fd41ef108d0e5c1c778da7fb697c242db8ad1360768030927e16",
+        "inc/servo_model_store.h": "beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561",
+        "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+        "tools/r03_host_sim/run_adaptive_time_tests.py": "b74e204dd5a089f39a32dd2d13f6da6adf7a608691f5039792bb8424abc10797",
+        "tools/r03_host_sim/test_adaptive_time.c": "573daf8e4186b68c1a5272dffed1a3a6da9c825069da2b283bddf3d198b65157"
+      },
+      "pass_count": 19,
+      "scope": "Production adaptive estimator with injected velocity and timestamps; no motor or LCDM observer."
+    },
+    "servo_r03_lcdm_observer_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/lcdm_velocity_observer.h": "084a17f12f5ec497f302b169998d37102c45c16c08f233488a4f2941ee84be67",
+        "tools/r03_host_sim/run_lcdm_observer_test.py": "23fb20d0236614d8f4375977d656c9f4eaab0e93e7f27daca0bf82cde435afdf",
+        "tools/r03_host_sim/test_lcdm_observer.c": "19608a7c8ef5aeeab87c27231705a453a9a1e385168a09177efd7e27841a7833"
+      },
+      "pass_count": 19,
+      "scope": "Production LCDM observer helper with injected ADC and HAL ticks; no motor or ADC hardware."
+    },
+    "servo_r03_rx_ring_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/lcdm_rx_ring.h": "7b97ba594c51119de8a1b60ef15f3a5091bf53cf857dfc4b178de42bc048718b",
+        "src/app_entry.c": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400",
+        "tools/r03_host_sim/run_lcdm_rx_ring_test.py": "a8e8ab03223a414d70ef0979a214e593efff05e9593aa8cc7fe831ca4e923843",
+        "tools/r03_host_sim/test_lcdm_rx_ring.c": "6ac1eda0b4bbf9e83e2fe48ab8b0de3655786b0ce0d5eff2bad8bb215fa5994d"
+      },
+      "pass_count": 171,
+      "scope": "Production LCDM RX-ring helper; FIFO, 31-byte capacity, overflow accounting, and wraparound. No UART hardware or touch-panel timing."
+    },
+    "servo_r03_velocity_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "src/servo_control.c": "e371d1541a3fb00640576dddb767bc1b7bc9f1e6108cb6e366f22e8f8b825bd5",
+        "tools/r03_host_sim/run_velocity_tests.py": "dc7e41fc738fd7f1133bf8d959354c6be1b5420d36067830da64b3a6f39b0f29",
+        "tools/r03_host_sim/test_velocity.c": "093eca65153ae19f96f1e4daa7a69548413a57e047ccec26e5c7a7500dd6935f"
+      },
+      "pass_count": 20,
+      "scope": "Generic production control, injected position/time, captured learning input; no motor or LCDM."
+    },
+    "servo_r04_scheduler_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/lcdm_runtime_scheduler.h": "377c7de7be5e8eefcc80a0de6ddd563e360479e219a0de9b3254f01d5240172c",
+        "tools/r04_host_sim/run_runtime_scheduler_tests.py": "2a4434bea984e298ef000572f3c5a857169989787ea7dd839e4a8768be13cbc3",
+        "tools/r04_host_sim/test_runtime_scheduler.c": "9e4b1089bce6ef165c2236882c5cfa031f4b903da0b65609b1ad48d2607a74d8"
+      },
+      "pass_count": 5,
+      "scope": "Pure scheduler elapsed-time gate; no UI, timer, UART, or motor hardware."
+    },
+    "servo_r05_object_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/servo_adaptive.h": "fd7c0c15fa84fd41ef108d0e5c1c778da7fb697c242db8ad1360768030927e16",
+        "inc/servo_model_store.h": "beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561",
+        "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+        "tools/r05_host_sim/run_object_response_tests.py": "ea02045f3751495736f0e4cf4064360f6a2023ce65bde54cdfc845882aceddff",
+        "tools/r05_host_sim/test_object_response.c": "49389097c746640290b99d1398e34d6135fe918ff3bccf4bb296aef60fa6ed00"
+      },
+      "pass_count": 10,
+      "scope": "Production adaptive module with synthetic speed response at fixed duty; no physical voltage/load/bridge/mechanism."
+    },
+    "servo_r05_quality_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/servo_adaptive.h": "fd7c0c15fa84fd41ef108d0e5c1c778da7fb697c242db8ad1360768030927e16",
+        "inc/servo_model_store.h": "beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561",
+        "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+        "tools/r05_host_sim/run_adaptive_quality_tests.py": "9d472d5e611cd817edbc5a485e605fb7b9960ffec8f94136f14193a997245fd2",
+        "tools/r05_host_sim/test_adaptive_quality.c": "96a75a158c9b813901cea0817b98ba9d6ed3d284dc7d3c2a0df34761517052d8"
+      },
+      "pass_count": 15,
+      "scope": "Production adaptive learner with injected duty, velocity, time and validity; no real bridge, ADC or mechanism."
+    },
+    "servo_r07_control_20261216": {
+      "compile_command": [
+        "cc",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-I",
+        "/Users/andrewlau/qtprj/Steering Engine/MOTOR/PY32F002_SERVO/inc",
+        "/Users/andrewlau/qtprj/Steering Engine/MOTOR/PY32F002_SERVO/tools/r07_host_sim/test_control_adjustment.c",
+        "/Users/andrewlau/qtprj/Steering Engine/MOTOR/PY32F002_SERVO/src/servo_adaptive.c",
+        "-o",
+        "/tmp/servo_r07_control_20261216/r07_control_adjustment"
+      ],
+      "created_utc": "2026-12-16T04:38:22.334108+00:00",
+      "failed": 0,
+      "passed": 24,
+      "requirement": "R07",
+      "return_code": 0,
+      "scope": "Production adaptive gain/feedforward helpers and one-step EMA/confidence update with synthetic data; no board or physical plant.",
+      "source_sha256": {
+        "inc/servo_adaptive.h": "fd7c0c15fa84fd41ef108d0e5c1c778da7fb697c242db8ad1360768030927e16",
+        "src/app_entry.c": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400",
+        "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+        "tools/r07_host_sim/test_control_adjustment.c": "1e508e0beb05836cfb3f008fa0299156992ab48fa5e3365af63f2df5b27bb0e2"
+      },
+      "test_command": [
+        "/tmp/servo_r07_control_20261216/r07_control_adjustment"
+      ]
+    },
+    "servo_r08_trajectory_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/lcdm_trajectory.h": "bff1a5002c5c0691715aba3a1736421d0376e4a0a0d69dcc28f021cb021d8388",
+        "src/app_entry.c": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400",
+        "tools/r08_host_sim/run_lcdm_trajectory_test.py": "46c2e73da05d48ee140a52235a8a6f52e3b9102de6a901d686a2e435d1cd4188",
+        "tools/r08_host_sim/test_lcdm_trajectory.c": "cb3d3e0a2b9e7888a45192f8a8db11afd8fc45f15c0d4175ed7b57f2e7ed7d35"
+      },
+      "pass_count": 17,
+      "scope": "Production LCDM trajectory helper; elapsed-tick acceleration/speed bounds, direction reversal, endpoint completion, and stale-tick reseed. No motor or ADC hardware."
+    },
+    "servo_r09_brake_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/lcdm_brake_predictor.h": "ca097b0342400cca3eea8b6a7cbe83d9e54ec8548ffc83b6bcb96186bfadabf5",
+        "inc/servo_adaptive.h": "fd7c0c15fa84fd41ef108d0e5c1c778da7fb697c242db8ad1360768030927e16",
+        "src/app_entry.c": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400",
+        "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+        "tools/r09_host_sim/run_lcdm_brake_predictor_test.py": "0d4855b0ce240d9e932e8a8b14589451d6115d1de14c9ec58c597691cda2b982",
+        "tools/r09_host_sim/test_lcdm_brake_predictor.c": "0a8c8df183873e7bec10b67cc8854e8e7144017c482b000b20c828e90eae4690"
+      },
+      "pass_count": 10,
+      "scope": "Production LCDM braking-distance arithmetic; sample qualification, Q4/Q8 conversion, rounding, latency margin, and monotonic response. No motor, ADC, or physical braking evidence."
+    },
+    "servo_r10_brake_20261216": {
+      "exit_code": 0,
+      "files_sha256": {
+        "inc/lcdm_customer_brake.h": "5b5084b00fe66dead109259a7c7559bab78195f51edb4a7a92f1629245add403",
+        "src/app_entry.c": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400",
+        "tools/r10_host_sim/test_customer_brake.c": "563c06a40ae944268585ce85ceaec96d5f543b701a31606ada15315ad81f7450"
+      },
+      "scope": "Host arithmetic tests only; no target build or motor output.",
+      "tests_failed": 0,
+      "tests_passed": 12
+    },
+    "servo_r13_model_store_20261216": {
+      "exit_code": 0,
+      "fail_count": 0,
+      "files_sha256": {
+        "inc/servo_model_store.h": "beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561",
+        "src/servo_model_store.c": "b4b3d6de4e9a6f2dbb0a1ddb2542d1fe4e2a2df68a614c1c79040a3c80c0ec78",
+        "tools/r13_host_sim/fake_hal/py32f0xx_hal.h": "b46487f6d0fb0517cfce14489f3e09eac1c5bda7e7a1083d3fd1109eb2be1e5f",
+        "tools/r13_host_sim/run_model_store_test.py": "a9b56434002cf9998c728a5e0bcbb3074b61c3d6ebba84c80a58fabbb824668f",
+        "tools/r13_host_sim/test_model_store.c": "b5a52736ebfb1b22a98f193cd9ce25c8f3607e1e99d8d3f28ecc4d9e2024a830"
+      },
+      "pass_count": 33,
+      "scope": "Production dual-slot model store with mock Flash; CRC fallback, generations, context match/rejection, save identity/quality guards, qualification false, erase/program failures, and IRQ balance. No real Flash, power-loss timing, or production save scheduler."
+    },
+    "servo_r15_adc_fault_20261216": {
+      "checks": {
+        "TJC LCDM displays the VDD-low state": true,
+        "generic controller reports VDD_LOW with zero duty": true,
+        "generic low VDD exits before drive continuation": true,
+        "generic low VDD resets learner and coasts": true,
+        "invalid ADC coasts H-bridge": true,
+        "invalid ADC invalidates learner sample seed": true,
+        "invalid ADC resets LCDM observer seed": true,
+        "invalid ADC returns before closed-loop continuation": true,
+        "low VDD fault coasts H-bridge": true,
+        "low VDD publishes dedicated fault state and event": true,
+        "low VDD resets learner sample seed": true,
+        "production generic VDD guard is TSSOP20-only": true,
+        "undervoltage coast guard is TSSOP20-only": true
+      },
+      "display_source_sha256": "c68c0bce210ea224f52054958c817281f6567ab8d0b9c62a5d695d08e02b27b1",
+      "fail_count": 0,
+      "generic_control_source_sha256": "e371d1541a3fb00640576dddb767bc1b7bc9f1e6108cb6e366f22e8f8b825bd5",
+      "pass_count": 13,
+      "scope": "TSSOP20 LCDM and production generic source paths; no ADC hardware fault injection or output waveform measurement.",
+      "source_sha256": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400"
+    }
+  },
+  "scope": "Offline host/source regression only; no board writes, no motor motion, and no external PWM capture.",
+  "source_sha256": {
+    "src/app_entry.c": "dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400",
+    "src/servo_control.c": "e371d1541a3fb00640576dddb767bc1b7bc9f1e6108cb6e366f22e8f8b825bd5",
+    "tools/verify_r01_hold_latch.py": "98777900e503f81835a94331394aafd04da8ba3a72ae5afb735958081e705bf3"
+  }
+}

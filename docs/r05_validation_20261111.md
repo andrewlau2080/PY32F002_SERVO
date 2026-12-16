@@ -30,3 +30,7 @@
 - **后续实测**：采集同一时间轴的目标、signed duty、两路 H 桥输出、聚合 ADC/反馈速度、有效标志和模型计数；比较无效输入、低/高 ADC、停转/堵转、正反向及不同负载下模型是否拒学或只沿合理方向更新。
 
 2026-11-16复跑：生产 adaptive quality **15/15**、等效对象响应 **10/10**通过，证据分别见`firmware/evidence/r05_quality_20261115_rerun/`和`firmware/evidence/r05_object_20261115_rerun/`。对象响应测试仅注入合成速度响应，仍不能代表真实电源、负载、齿轮箱或H桥输出。
+
+## 2026-12-16 离板复跑
+
+- 合成固定占空对象响应10/10、adaptive样本质量15/15通过；证据汇总`firmware/evidence/host_recheck_20261216/report.json`。没有真实桥输出、负载或学习参数实测。

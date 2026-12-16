@@ -70,3 +70,12 @@
 - R425A正反20µs受限动作的反馈与observer速度符号一致：反向运动阶段反馈较起点最低−5ADC，速度样本到−7 Q4/ms，进入coast附近降至−1；正向阶段峰值+3ADC，制动阶段速度到+5 Q4/ms，进入coast时约−1。两轮都在保护窗内停止，core Running、active=0、duty=0。
 - 这补上了LCDM真实板上速度符号/减速阶段的定性证据，未使用仿真电机模型。它不等于速度计量校准：没有独立转速计/编码器作为基准，ADC轨迹本身也有计数量化和噪声；未测试真实UART突发负载。故**R03仍未通过**。摘要见`firmware/evidence/r03_review_20261215/r425_velocity_trace_review.json`，完整动作结果见`firmware/evidence/r10_r16_motion_phase_20261215/r425a_bidirectional_short_step.json`。
 - 当前板R425A，正反短步均结束coast，active=0/duty=0。后续优先用同一运动窗同步采集observer、原始/滤波反馈和外部速度基准；不重复这组已完成的短步。
+
+## 2026-12-16 外部PWM捕获链路优先核查
+
+- R481A只读检查PA3/TIM1 CC1捕获配置：AF13、捕获使能、中断使能、计数器运行均正确；3帧期间edge_count/pulse_count均为0、valid=0。当前PA3没有提供外部脉冲，故实板时间基准/边沿捕获验收未完成。期间active=0、duty=0，反馈稳定约2143ADC。证据`firmware/evidence/r01_ext_input_capture_hw_20261216.jsonl`。
+- 生产`src/pwm_input.c`的TIM/GPIO仿真捕获回归四种板型/覆盖配置各147/147通过，报告`firmware/evidence/r01_ext_pwm_host_20261216/report.json`。它仅验证软件定时和ISR，不验证板上PA3电平、真实周期抖动或输入源失联响应。外部输入源接通后，优先记录50Hz周期、脉宽误差/抖动及新鲜度超时；实板速度Observer对照和UART压力属于后续非输入台架项目。
+
+## 2026-12-16 离板复跑
+
+- 通用速度20/20、adaptive时间归一19/19、LCDM observer19/19、RX ring171/171通过，合计229/229。报告汇总`firmware/evidence/host_recheck_20261216/report.json`。未运行外部PWM捕获，实际UART压力和内部制动时基同步测量仍待做。

@@ -267,3 +267,7 @@ R02 仍未通过：需要先确认方向并改善起始阶段同步采集，再�
 - 对当前R413C板使用匹配ELF只读采样12帧，核心全程Running，active=0、duty=0；raw ADC `3487–3490`、filtered `3488–3490`、VDD估值`3293–3318mV`，位置ADC到VDD样本年龄最大34ms，TJC TX/UART错误计数为0。原始帧：`firmware/evidence/r02_review_20261215/board_readonly_r413c_20261215.jsonl`，SHA256=`ff84e88cce211c51b70b33ca7a23ca809768505676a12043de3e09f840068041`。这是静止软件遥测复核，不是同刻PA4/VDDA电压或高带宽供电测量。
 - 源码复核确认当前TSSOP20默认PA0激励与PA4 ADC按比例式路径处理；Q16 IIR保留小变化，四点采样去除单个高/低离群值。当前没有证据支持改VDD补偿：启用额外比例校正可能重复补偿；没有改算法、没有下载或驱动。
 - **R02仍部分完成**：还缺PA4对模拟地、VDDA对模拟地、PA0激励的同刻可信电压对照；更重负载下马达电源、VDDA/PA0和PA4的同步瞬态也未测。当前板仍R413C idle/coast。
+
+## 2026-12-16 离板复跑
+
+- 生产ADC反馈主机模拟在TSSOP20 development与SOP8配置各59/59通过；报告汇总`firmware/evidence/host_recheck_20261216/report.json`，不替代PA4/VDDA电压或负载瞬态实测。

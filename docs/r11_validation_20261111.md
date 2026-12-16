@@ -43,3 +43,7 @@
 - 对生产共享helper `inc/servo_stability_timer.h`重跑C11 `-Wall -Wextra -Werror -fsanitize=undefined`回归，48/48通过。覆盖首样本只启动计时、同tick不累计、抖动间隔按dt累计、超过4ms重启、条件中断清零及8ms/30ms门槛。结果在`firmware/evidence/r11_review_20261215/test_stability_timer`。
 - helper SHA256=`fceab5465c8f824d55b41a28e58adb96fc9796110d861f5578c39045c2b5384a`；测试源码SHA256=`323b3ccde9edefdddc599d89accb928cbf1ad2e7391304bf9d5404545dd059a0`；回归可执行文件SHA256=`66111d4f24b790ab6a5a236dde63f10053a4f5e031ef7a13394f4921b3b214b3`。
 - 本轮未修改控制算法、未构建或下载。R11仍待同版目标板固定目标长时保持、外力偏移后松开、二次换向和桥输出验证；软件计时通过不代表机械静稳通过。
+
+## 2026-12-16 离板复跑
+
+- `servo_stability_timer` C11+UBSan回归48/48通过；生产通用闭环合成对象由稳定候选到HOLD为26/26/26/20/26/20ms，6/6达到20ms门槛。证据及命令摘要`firmware/evidence/host_recheck_20261216/report.json`。实机长时静稳和外力偏移恢复仍未验证。

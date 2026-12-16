@@ -60,3 +60,7 @@ R01–R12 未通过项留待后续统一复核，本轮未重跑。
 - 存储源码SHA256=`b4b3d6de4e9a6f2dbb0a1ddb2542d1fe4e2a2df68a614c1c79040a3c80c0ec78`；头文件SHA256=`beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561`。
 - 本轮搜索仍只发现`Servo_ModelStore_Save()`声明和定义，没有生产调用；启动默认model/profile均为0，供电身份也fail-closed为0。未构建、下载或写入实板Flash。
 - 结果只复核存储层。R13仍缺可信模型快照生成、资格状态机、运行身份配置、生产提交调用、实板读回/复位/掉电验证；R14仍缺静止维护窗口、保存节流与实体Flash忙时控制验证。不可因mock测试通过而开启自动保存。
+
+## 2026-12-16 mock Flash复跑
+
+- 当前双槽生产store在mock Flash下33/33通过；完整哈希与测试范围见`firmware/evidence/host_recheck_20261216/report.json`。生产模型快照/资格调用、真实供电身份及实体掉电/复位验证仍未完成。

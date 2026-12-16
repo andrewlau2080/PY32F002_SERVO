@@ -35,3 +35,12 @@ R01–R16 未通过项留待后续统一复核，本轮未重跑。
 - 新增可重复测试`tools/r17_host_sim/test_compare_inputs.py`，检查VCD四通道映射与x未知电平断线、CSV纳秒和微秒单位、缺失通道及非法单位拒绝；6/6通过，日志`firmware/evidence/r17_review_20261215/parser_tests.txt`。
 - 当前`CUSTOMER.logicdata`与历史V10.5 VSG CSV再次通过旧输入路径渲染：91行VSG、3个客户Edge Finder事件块，页面输出在`/tmp/r17_review_20261215/`。这是历史数据对照，不是同步采集，也没有客户数字电平或我方真实双路PWM。
 - 对照工具SHA256=`4eeca81dfebbb92d426efc2d87076ae54b88228bb0a26d712a41bd6c700d6bd2`；新增测试SHA256=`03dc4558981846174c53452157620b0c42692a1bad768153cfbf16579042ce74`；测试和两解析器`py_compile`通过。R17整项未通过，后续仍需共同时间基准下客户参考、实际双桥输出及反馈同步捕获。
+
+## 2026-12-16 离板复跑
+
+- VCD/CSV compare-input解析测试6/6通过；当前波形工具本身可用。仍需将客户数字通道与我方同步双路PWM/反馈实测对齐；证据`firmware/evidence/host_recheck_20261216/report.json`。
+
+## 2026-12-16 客户导出页生成
+
+- 已将三份现有USBee数字CSV（`1000-1500`、`1500-2000`、`2000-1000`）逐一接入当前HTML/SVG页面工具；下方使用历史我方`build/servo_curve_live/servo_curve_live.csv`（524,650帧），并按六种PWM转变起点截取窗口显示VSG duty包络。生成页面位于`firmware/evidence/r17_customer_compare_20261216/`，页面每秒更新SVG URL。
+- 客户上方数字轨迹与我方下方VSG反馈/duty来自不同采集，页面已标注不可视为同步实测；客户模拟Analog1未进入这三份数字CSV，故当前页面仍缺模拟反馈曲线和真实双路H桥引脚波形。另一份`1000-2000`有USBee原始档案但没有对应已导出数字CSV，本轮不从未核验的采样时基推导曲线。R17仍未通过；现已完成三份可用数字参考的离板接入，剩余缺口是第四份数字导出、Analog1可靠导出以及我方同一时间基准双桥/反馈捕获。

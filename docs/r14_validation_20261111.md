@@ -66,3 +66,7 @@ R01–R13 未通过项留待后续统一复核，本轮未重跑。
 
 - 通过R13共用的当前生产双槽store mock Flash故障注入33/33；证据`firmware/evidence/r13_review_20261215/model_store/report.json`，SHA256=`bbef6da1690ed8ccaa6eeb6afcc1766815154d157727944a99d9c8dac4e98c67`。覆盖资格false、擦写失败、旧槽保留和PRIMASK恢复。
 - 这不覆盖保存资格状态机、最小保存间隔、coast维护窗口、实体Flash忙时或掉电。全工程仍无`Servo_ModelStore_Save()`生产调用；本轮未写Flash、未构建或下载。R14未通过，禁止把API布尔值当作可信运行时资格。
+
+## 2026-12-16 mock Flash复跑
+
+- 共用双槽store mock Flash 33/33通过，覆盖资格拒绝、擦写失败保留旧槽与PRIMASK恢复；报告`firmware/evidence/host_recheck_20261216/report.json`。该结果不覆盖资格状态机、节流、coast维护窗口或实体Flash忙时/掉电。

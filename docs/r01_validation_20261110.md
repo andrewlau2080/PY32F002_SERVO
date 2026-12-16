@@ -2554,3 +2554,10 @@ P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及�
 - **后续板况R423A（2026-12-15）**：R422A/R423A使用20µs内部阶跃、220‰、8-count位置窗并提前4 counts触发制动。正向受限动作偏移峰值+4、最终−4ADC，169ms coast；随后反向同幅动作峰值−16、终点−15ADC，138ms coast。两次结束active0/duty0、core Running。R01内部结论不变；R10双向一致性仍未通过，当前板镜像R423A。
 - **后续板况R424A（2026-12-15）**：反向20µs阶跃降低驱动上限至180‰后，峰值反馈仍比起点低15ADC，最终低12ADC；188ms coast，active0/duty0、core Running。R01内部结论不变；当前R10/R16诊断镜像R424A。
 - **后续板况R425A（2026-12-15）**：反向预刹提前量增至6 counts后，同镜像正反20µs短步分别峰值+3/−5ADC，均在±8窗内停稳并coast；active0/duty0、core Running。当前R01内部阶段仍通过，R10受限短行程子测通过但整项未通过；当前镜像R425A。
+- **2026-12-16当前板况（R481A）及R479A–R481A受限单步**：当前反向220‰诊断BIN，整片SHA256=`941333cf7f90ae59b9033fe9791974ff80686d0890d542919756c8d632cb441a`，20,076B应用匹配、20B间隙及尾384B保持，core Running。R479A反向尾误差+3、R481A重复尾误差0；R480A正向两轮尾误差−8与−1。各轮均进入COAST、未触发240ADC保护或800ms截止，结束active=0/duty=0。正反向内部100µs局部子测目前均有重复通过，但R10/R16整项和外部PWM输入仍未通过。详见R10验证记录。
+
+- **2026-12-16外部PWM输入优先核查**：R481A只读8帧及归档3帧中，PA3配置为AF13，TIM1 CC1捕获/中断/计数器均使能；但采集窗口内edge_count=pulse_count=0、input valid=0，无法验证外部输入边沿、周期、脉宽或失联恢复。期间core Running、signed duty=0，反馈raw约2143–2146ADC，无电机动作。证据`firmware/evidence/r01_ext_input_capture_hw_20261216.jsonl` SHA256=`b7eb39ae14b91f8667ec4a80bb42fbdc0e40462cd12c81491c68fb9dfce6a67`。`src/pwm_input.c`主机捕获回归四种配置各147/147通过，报告`firmware/evidence/r01_ext_pwm_host_20261216/report.json`；这只验证ISR/定时器仿真，不能代替板上信号。实测需要PA3接入已知50Hz、约1500µs信号并共地；捕获稳定后再按受限幅度验证脉宽变化、输入范围边界和信号丢失恢复。当前无外部边沿，未触发动作。
+
+### 2026-12-16 源码映射/HOLD离板复核
+
+- 当前`src/app_entry.c`源码映射/HOLD分支抽取回归29/29通过；HOLD计时与超调锁定源码检查器首次报4/5，检查器正则遗漏`!motion_phase_override`条件导致误报。已修`tools/verify_r01_hold_latch.py`改为解析完整`if`条件和分支体，复跑5/5通过；生产源SHA256=`dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400`，检查器SHA256=`98777900e503f81835a94331394aafd04da8ba3a72ae5afb735958081e705bf3`。证据`firmware/evidence/host_recheck_20261216/report.json`（SHA256=`b3f96475785f7eb3925a4d220c52272cdb0e1e921959a43cb10071cfd4ac6fc7`）。这是源码/映射检查，不验证实体输入或机械运动；外部PWM测试仍留到最后。

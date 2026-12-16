@@ -37,3 +37,7 @@
 - 当前生产轨迹 helper复跑**17/17通过**，证据`firmware/evidence/r08_review_20261215/trajectory/`。
 - 旧`tools/r08_host_sim/test_slew.py`因从`app_entry.c`抽取`lcdm_servo_apply_slew()`而失效；该函数已迁移到`inc/lcdm_output_guard.h`。现将R08 slew检查改为直接编译调用生产输出guard helper，**7/7通过**。完整输出guard C99/C11 + UBSan各**9/9通过**，结果见`firmware/evidence/r08_review_20261215/output_guard/results.txt`。
 - 本次只修测试入口，未改运动控制固件、未构建/下载、未驱动机构。R08仍缺当前固件下真实行程、反向运动、输出时序及物理PWM波形，因此整项不通过。
+
+## 2026-12-16 离板复跑
+
+- 生产轨迹helper17/17、output guard slew7/7通过；证据汇总`firmware/evidence/host_recheck_20261216/report.json`。不包含真实机械行程、反向连续性或PWM波形。

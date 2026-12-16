@@ -16,8 +16,8 @@
   },
   "pass_count": 13,
   "fail_count": 0,
-  "source_sha256": "1b510935087d1914954adff2b95b83dd97f22e2d46d2ff24fbdc7149fbd76ee5",
-  "generic_control_source_sha256": "a75a55db5b530cc0d08b68616429f19190ce2b0d39009ce491103bdc2c0cf1a7",
-  "display_source_sha256": "483d137361c0caef97c7e4c2ba385bedb6dc09ff6afb47b1080659b0534ea76a",
+  "source_sha256": "a6dc3a5791eb12e8c25194b7ecfeb444a4d08c29719c0b8db622cd494c777788",
+  "generic_control_source_sha256": "e371d1541a3fb00640576dddb767bc1b7bc9f1e6108cb6e366f22e8f8b825bd5",
+  "display_source_sha256": "c68c0bce210ea224f52054958c817281f6567ab8d0b9c62a5d695d08e02b27b1",
   "scope": "TSSOP20 LCDM and production generic source paths; no ADC hardware fault injection or output waveform measurement."
 }

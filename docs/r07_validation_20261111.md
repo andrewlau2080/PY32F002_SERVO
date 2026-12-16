@@ -55,3 +55,7 @@
 - 源码SHA256：`src/servo_adaptive.c`=`f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861`；控制测试=`1e508e0beb05836cfb3f008fa0299156992ab48fa5e3365af63f2df5b27bb0e2`；控制报告=`04d10f71d297ecada477323e3e70eb3854d850b114911b182c808503f3242b2c`。
 - 未构建、未下载、未做实板动作。R07整项仍未通过：正反向物理增益/置信度和负载效果未测，customer profile仍绕过普通自适应路径；当前板保持R413C idle/coast。
 - 将上述fallback限幅修复并入最新R04 force-coast/UI压力候选构建：`build/releases/V10.6_R04_SINGLE_FRAME_SCHEDULER_R07_CLAMP_20261215/`，BIN 18,936B，SHA256=`3c197e010bc66edaf2ee1dd1b80e1de749038c4932b1f337b9a774f904f1865f`。manifest=`built:true`、`flashed:false`，包含R04调度跟踪/UI重绘压力，编译强制H桥coast；板未改动。
+
+## 2026-12-16 离板复跑
+
+- production adaptive gain/feedforward控制检查24/24通过；证据`firmware/evidence/host_recheck_20261216/report.json`。真实置信度和负载工况仍需板上同步验证。

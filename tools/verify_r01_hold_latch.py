@@ -9,6 +9,46 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def brace_block(source, opening):
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    return None
+
+
+def has_confirmed_overshoot_hold(loop):
+    for match in re.finditer(r"\bif\s*\(", loop):
+        opening = loop.find("(", match.start())
+        depth = 0
+        closing = None
+        for index in range(opening, len(loop)):
+            if loop[index] == "(":
+                depth += 1
+            elif loop[index] == ")":
+                depth -= 1
+                if depth == 0:
+                    closing = index
+                    break
+        if closing is None:
+            continue
+        condition = loop[opening + 1:closing]
+        required = ("!command_step", "hold_entry_confirmed", "s_lcdm_servo_overshoot_adc")
+        if not all(token in condition for token in required):
+            continue
+        body_open = loop.find("{", closing)
+        if body_open < 0:
+            continue
+        body = brace_block(loop, body_open)
+        if body is not None and "lcdm_servo_enter_hold(" in body:
+            return True
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT / "src/app_entry.c")
@@ -45,8 +85,7 @@ def main():
             "hold_entry_confirmed = ServoStabilityTimer_Update" in loop and
             "stable_elapsed_ms, 8U, 4U" in loop,
         "overshoot HOLD branch requires confirmed stability":
-            re.search(r"if\s*\(\(!command_step\)\s*&&\s*hold_entry_confirmed"
-                      r"(?:(?!\n\s*\}).)*s_lcdm_servo_overshoot_adc", loop, re.S) is not None,
+            has_confirmed_overshoot_hold(loop),
         "overshoot HOLD preserves offset-confirmation timer":
             "ServoStabilityTimer hold_deviation_timer = s_lcdm_servo_hold_deviation_timer;" in loop and
             "s_lcdm_servo_hold_deviation_timer = hold_deviation_timer;" in loop,

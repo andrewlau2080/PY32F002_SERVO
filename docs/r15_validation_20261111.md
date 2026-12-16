@@ -85,3 +85,7 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 - `tools/r01_host_sim/test_fault_telemetry.py`此前提取生产早退分支时，测试桩的`lcdm_servo_customer_profile_clear`仍为无参数定义；生产函数现要求`uint8_t reason`，导致测试编译失败。已修正测试桩签名并重跑：ADC低/高越界、失联、PWM范围释放的故障遥测回归通过。
 - TSSOP20 ADC/VDD故障路径源码检查再次13/13通过，覆盖ADC/VDD异常coast、learner seed失效、错误状态/事件发布和立即早退。结果见`firmware/evidence/r15_review_20261215/`；修改后测试脚本SHA256=`02f009d9312ad800227da539fad67d194e48d60c7c4e25356f5cb6d55638ed38`。
 - 这次修复只恢复测试桩与现行接口的一致性，不改固件。未构建、下载或进行动作。R15仍缺堵转/异常速度/周期故障的统一降级、欠压实板注入和双路桥互锁/死区波形，整项未通过。
+
+## 2026-12-16 离板复跑
+
+- TSSOP20 LCDM与正式generic路径ADC/VDD故障源码检查13/13通过；fault telemetry检查通过。汇总见`firmware/evidence/host_recheck_20261216/report.json`。欠压注入、堵转和实际桥脚安全时序仍需硬件验证。
