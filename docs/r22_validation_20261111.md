@@ -20,3 +20,8 @@
 
 - R02只读SWD从R413C采集12帧：raw ADC 3487–3490、filtered 3488–3490、MCU VDD估算3293–3318mV、active=0/duty=0。原始日志`firmware/evidence/r02_review_20261215/board_readonly_r413c_20261215.jsonl`。
 - 该快照没有独立PA4对模拟地电压、同刻可溯源VDDA读数、实体角度或PWM→角度映射，故不用于角度校准。R22仍需在TSSOP20按600–2400µs日常范围记录命令、角度、PA4电压/raw、目标/反馈和供电；无需为此触碰机械端点，SOP8仍暂缓。
+
+## 2026-12-16 R492A静止只读补充
+
+- R492A core全程Running、active=0、duty=0时采10帧，raw ADC 2289–2292、VDD估值3324–3331mV；PWM输入无效且没有动作。证据`firmware/evidence/r02_r22_readonly_r492a_20261216/live_samples.jsonl`。
+- 该帧没有PA4独立电压、实体角度或有效输入命令，不能更新PWM→角度校准；R22仍未通过。

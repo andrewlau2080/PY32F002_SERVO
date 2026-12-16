@@ -271,3 +271,9 @@ R02 仍未通过：需要先确认方向并改善起始阶段同步采集，再�
 ## 2026-12-16 离板复跑
 
 - 生产ADC反馈主机模拟在TSSOP20 development与SOP8配置各59/59通过；报告汇总`firmware/evidence/host_recheck_20261216/report.json`，不替代PA4/VDDA电压或负载瞬态实测。
+
+## 2026-12-16 R492A静止只读复核
+
+- R492A匹配ELF只读SWD采10帧，历时6.456s；核心全程Running、phase COAST、active=0、duty=0。位置raw ADC 2289–2292，VDD估值3324–3331mV；PWM输入当前无效（pulse=65535），本次无控制动作。
+- 首先请求冻结式ADC批采样，但所选R492A ELF没有该诊断符号，工具在写快照请求前拒绝；未复位、未写Flash，随后改用普通只读帧完成采集。证据`firmware/evidence/r02_r22_readonly_r492a_20261216/live_samples.jsonl`，SHA256=`650e27189ba295f86cc8d4110a0205f4e14ae5b825f4cfcb7e5d0ab422bb31ac`。
+- 该静止窗口只补当前RAW/VDD遥测，不是PA4/VDDA同刻可溯源电压或负载瞬态，未建立补偿系数。R02仍缺独立电压测量及带载供电关联证据；算法保持不变。
