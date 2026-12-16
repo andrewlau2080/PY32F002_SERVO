@@ -143,3 +143,9 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 ## 2026-12-16 离板复跑
 
 - 阶段器、阶段器+output guard、USBee normalized brake boundary、13组synthetic plant sweep分别在C99/C11及UBSan四配置通过：25/25、18/18、8/8、13/13每配置。汇总与源哈希见`firmware/evidence/host_recheck_20261216/report.json`。不替代客户完整轨迹闭环、实体位置/速度与双桥电气对照。
+
+### 2026-12-16 正式路径接入边界补充
+
+- 复核`--production-lcdm`主循环后，客户阶段算法的生产入口确定为`Servo_Control_Update1ms()`内部：PWM目标、ADC反馈、速度估算、学习器和最终signed-duty/反转暂停均在同一函数。把`LcdmMotionPhase_Update()`留在`SERVO_ENABLE_LCDM_RUNTIME_UI_TEST`分支的R483A错误做法已再次排除。
+- 接入阶段状态机时必须沿用输入有效性、VDD故障、启动等待、堵转恢复、hold和反转死区早退/保护；特别是阶段反向输出必须经过现有方向切换暂停。低层`HBridge_Brake()`当前等同coast，不能把函数名当成主动刹车证据。
+- 此次只完成调用图与保护边界复核，源码未变；正式阶段集成、生产函数的host闭环回归、实体桥脚输出和5–8V范围仍未通过。当前板R494A force-coast，无动作。客户外部PWM输入验证仍留最后。

@@ -436,3 +436,10 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 ### 2026-12-16 当前源离板复跑
 
 - customer brake duty缩放helper12/12通过；阶段决策层C99/C11及UBSan四配置各25/25，USBee制动边界向量各8/8，guard联测各18/18，合成plant sweep各13/13通过。证据`firmware/evidence/host_recheck_20261216/report.json`。本轮只验证模块/代理plant；R483A已撤回，正式`servo_control.c`阶段集成、实体双桥波形和供电范围仍未通过。
+
+### 2026-12-16 正式闭环阶段控制接入点与保护边界复核
+
+- 沿`--production-lcdm`实际主循环复核：`src/app_entry.c`每个1ms节拍直接调用`Servo_Control_Update1ms()`；目标由`PWM_Input_GetCommandUs()`映射，反馈由`ADC_Feedback_UpdateFiltered()`读取，速度与`Servo_Adaptive_Update()`在同一函数内更新。客户阶段决策若只接在`app_entry.c` runtime UI分支，或在该函数之后改写H桥占空，仍不属于正式闭环。
+- 正式输出的安全边界也位于该函数内部：VDD/输入/启动早退、保留目标、hold/pre-coast、堵转恢复、反向暂停与最终`HBridge_SetSignedDuty()`。阶段规划器须在同一控制状态机中选择目标驱动/反向制动输出，并继续经过已有反转暂停、stall/VDD和零输出保护；不能让新分支绕开这些门槛。`HBridge_Brake()`在低层仍是coast，主动刹车只能由受保护的反向signed duty表达。
+- **当前结果只是路径审查，没有声称已集成**：生产入口和最终输出位置已定位；客户阶段控制仍未进入`servo_control.c`正式闭环。下一软件实现需采用明确的命令边沿门槛和锁存目标，超时/无效反馈归零，并为阶段状态增加直接编译该生产控制函数的host闭环测试；实际板上客户PWM输入仍排到最后。
+- 当前板仍R494A force-coast，整片SHA256=`0c0a50c8a203741439a68b1fc19f94f2aa4081c2f2985f36021f90664f1e51d1`；本次未改固件、未构建、未下载、未驱动马达。R10/R16仍未通过；外部H桥实测及5–8V负载验证继续保留。
