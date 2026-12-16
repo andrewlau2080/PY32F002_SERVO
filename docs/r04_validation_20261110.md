@@ -135,3 +135,10 @@
 - 下载前重新整片备份SHA256=`4949edecf8d0d9a7defe3a57f4d639231073436b1675bf0550eb3115cce0ae32`。2MHz under-reset下载后整片SHA256=`8eb45f9b080c1f5eb59f1e39494c6926a729c317bca3c86851e3303712c95c38`，应用与BIN逐字节匹配、尾384B保持、core Running。当前板R492A。
 - 单次显式反向测试以反馈2285ADC为起点、目标2265ADC。首3ms请求duty −180‰，输出guard后最终duty由−80‰升至−180‰；请求到首次活动槽为871µs，反向PA1/PA2首次GPIO IDR mismatch=0。60ms硬截止时反馈2285ADC，测试期间反馈2284–2287ADC；exit active=0、duty=0、core Running，无位置保护锁。此轮只确认MCU IDR与软件反向方向一致，不能证明驱动器端电压、桥死区或负载电流。
 - 证据在`firmware/evidence/r04_timestamp_r492a_20261216/`（启用内部命令源、arm事件、汇总及原始符号读回）；写前/写后整片读回见`build/board_readback/20261216_pre_r492a/`和`build/board_readback/20261216_r492a_flash/`。R04仍未整体通过：独立时基校准和实体双向桥脚波形缺失；外部PWM输入仍留最后。
+
+## 2026-12-16 SysTick pending-wrap时间戳修复（R493A候选，未下载）
+
+- 源码检查发现`Board_Micros()`/`Board_MicrosQ4()`读取`HAL_GetTick()`与SysTick递减计数器时，若计数器已重装而SysTick中断尚未执行`HAL_IncTick()`，原实现会漏掉一个毫秒，产生接近1ms的时间戳回退。新增`inc/board_time.h`纯转换helper；快照读取增加SysTick pending位和前后计数器比较，检测pending/wrap后暂时将毫秒基数加一。此修复处理读数一致性，不校准HSI绝对频率。
+- `tools/r04_host_sim/test_runtime_scheduler.c`补5个边界用例（pending重装、跨边界单调性、Q4、HAL tick回绕、无效分频）；首轮10项中9项通过，暴露无效分频分支漏计pending毫秒，已修复后10/10通过。日志`firmware/evidence/r04_systick_pending_20261216/`，`git diff --check`通过。
+- 涉及源码哈希：`inc/board_time.h`=`23c3e4248df1b657a796aa59e9bfd81d3e09cd56f3719ddab382c37690cad252`；`src/board.c`=`4021ce4ba231d5e7e450dcdf64dc98a59374778d39de6ebf56ba72013e588458`；测试`tools/r04_host_sim/test_runtime_scheduler.c`=`c0d85de94051df6c57826a13f99420c7eb728660bb9772659f7a52c826205111`。Ubuntu force-coast R04 UI压力构建`V10.6_R493A_R04_SYSTICK_PENDING_20261216/`通过，BIN 18,980B，SHA256=`fb0ee60659ac31d9f1edf90f92b5bb840c06c6d66387fe492b012fd0c7182fb2`；manifest标记`built=true, flashed=false`。
+- 当前板仍是R492A，整片SHA256=`8eb45f9b080c1f5eb59f1e39494c6926a729c317bca3c86851e3303712c95c38`；R493A尚未下载。R04仍未通过：这只能修复软件快照边界，不能替代独立时基校准、真实驱动器端双向桥脚波形和边沿延迟测量。外部PWM输入验证继续留到最后。

@@ -8,7 +8,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = (
+    "inc/board_time.h",
     "inc/lcdm_runtime_scheduler.h",
+    "src/board.c",
     "tools/r04_host_sim/test_runtime_scheduler.c",
     "tools/r04_host_sim/run_runtime_scheduler_tests.py",
 )
@@ -38,7 +40,7 @@ def main():
         "pass_count": result.stdout.count("PASS:"),
         "fail_count": result.stdout.count("FAIL:"),
         "exit_code": result.returncode,
-        "scope": "Pure scheduler elapsed-time gate; no UI, timer, UART, or motor hardware.",
+        "scope": "Pure SysTick snapshot conversion and scheduler elapsed-time gate; no UI, timer register, UART, or motor hardware.",
     }
     (args.output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Scheduler checks:", report["pass_count"], "passed,",

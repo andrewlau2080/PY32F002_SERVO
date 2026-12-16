@@ -1,0 +1,11 @@
+PASS: same tick does not schedule
+PASS: one tick schedules one frame
+PASS: short delay is represented by real elapsed time
+PASS: long gap is consumed once for safe overrun handling
+PASS: tick counter wrap uses unsigned elapsed time
+PASS: SysTick pending wrap advances millisecond base
+PASS: SysTick wrap snapshot remains monotonic
+PASS: Q4 timestamp includes pending millisecond
+PASS: pending timestamp handles HAL tick wrap
+PASS: zero divider fails to millisecond boundary
+0 failure(s)

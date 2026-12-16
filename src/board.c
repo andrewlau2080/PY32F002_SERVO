@@ -2,6 +2,7 @@
 #include "main.h"
 #include "servo_config.h"
 #include "hbridge.h"
+#include "board_time.h"
 
 #ifndef BOARD_HSI_TRIM_OFFSET
 #define BOARD_HSI_TRIM_OFFSET (-5)
@@ -146,9 +147,11 @@ uint32_t Board_Micros(void)
 {
   uint32_t tick_1;
   uint32_t tick_2;
+  uint32_t previous;
   uint32_t val;
   uint32_t load = SysTick->LOAD + 1U;
   uint32_t ticks_per_us = SystemCoreClock / 1000000U;
+  uint8_t pending_or_wrapped;
 
   if (ticks_per_us == 0U)
   {
@@ -158,20 +161,28 @@ uint32_t Board_Micros(void)
   do
   {
     tick_1 = HAL_GetTick();
+    previous = SysTick->VAL;
+    pending_or_wrapped = ((SCB->ICSR & (1UL << 26)) != 0U) ? 1U : 0U;
     val = SysTick->VAL;
     tick_2 = HAL_GetTick();
-  } while (tick_1 != tick_2);
+    if (val > previous)
+    {
+      pending_or_wrapped = 1U;
+    }
+  } while ((tick_1 != tick_2) || ((val > previous) && (pending_or_wrapped == 0U)));
 
-  return (tick_1 * 1000U) + ((load - 1U - val) / ticks_per_us);
+  return Board_MicrosFromSysTick(tick_2, val, load, ticks_per_us, pending_or_wrapped);
 }
 
 uint32_t Board_MicrosQ4(void)
 {
   uint32_t tick_1;
   uint32_t tick_2;
+  uint32_t previous;
   uint32_t val;
   uint32_t load = SysTick->LOAD + 1U;
   uint32_t ticks_per_us = SystemCoreClock / 1000000U;
+  uint8_t pending_or_wrapped;
 
   if (ticks_per_us == 0U)
   {
@@ -181,10 +192,15 @@ uint32_t Board_MicrosQ4(void)
   do
   {
     tick_1 = HAL_GetTick();
+    previous = SysTick->VAL;
+    pending_or_wrapped = ((SCB->ICSR & (1UL << 26)) != 0U) ? 1U : 0U;
     val = SysTick->VAL;
     tick_2 = HAL_GetTick();
-  } while (tick_1 != tick_2);
+    if (val > previous)
+    {
+      pending_or_wrapped = 1U;
+    }
+  } while ((tick_1 != tick_2) || ((val > previous) && (pending_or_wrapped == 0U)));
 
-  return (tick_1 * 16000U) +
-         ((((load - 1U - val) * 16U) + (ticks_per_us / 2U)) / ticks_per_us);
+  return Board_MicrosQ4FromSysTick(tick_2, val, load, ticks_per_us, pending_or_wrapped);
 }
