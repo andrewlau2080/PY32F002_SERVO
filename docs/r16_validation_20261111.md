@@ -149,3 +149,9 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 - 复核`--production-lcdm`主循环后，客户阶段算法的生产入口确定为`Servo_Control_Update1ms()`内部：PWM目标、ADC反馈、速度估算、学习器和最终signed-duty/反转暂停均在同一函数。把`LcdmMotionPhase_Update()`留在`SERVO_ENABLE_LCDM_RUNTIME_UI_TEST`分支的R483A错误做法已再次排除。
 - 接入阶段状态机时必须沿用输入有效性、VDD故障、启动等待、堵转恢复、hold和反转死区早退/保护；特别是阶段反向输出必须经过现有方向切换暂停。低层`HBridge_Brake()`当前等同coast，不能把函数名当成主动刹车证据。
 - 此次只完成调用图与保护边界复核，源码未变；正式阶段集成、生产函数的host闭环回归、实体桥脚输出和5–8V范围仍未通过。当前板R494A force-coast，无动作。客户外部PWM输入验证仍留最后。
+
+### 2026-12-16 正式生产闭环阶段器首版（R495B，构建未下载）
+
+- `inc/lcdm_production_motion.h`接入正式`src/servo_control.c::Servo_Control_Update1ms()`，不再停留于runtime UI诊断分支。只在有效输入且≥20µs命令边沿、目标误差>8ADC时启动；阶段命令用当前反馈速度决策，并通过现有方向反转等待、stall保护、VDD低/输入丢失coast路径。已学习的方向制动样本达到8条才采用预测距离，否则走32ADC保守回退；最大输出300‰，阶段超时800ms归零。settle/reverse-brake非零最小输出180‰，以满足桥端门槛。
+- 正式`servo_control.c`主机注入反馈测试在C99、C11、C99+UBSan、C11+UBSan各25/25，总计100/100；覆盖速度观察、命令边沿、正向drive、速度相关反向brake、180‰低速门槛、输入丢失coast及800ms超时归零。Ubuntu production LCDM构建通过，BIN18,516B SHA256=`a6b25999c51b2bd6f6c7837eb0534db6ed06d15bbd61d367ce776c123c454c84`，Flash应用余1,580B。证据见`firmware/evidence/r10_r16_production_phase_20261216/`。
+- 该功能为显式opt-in、默认关闭；候选没有下载。用户已拆除仿真器，当前无法进行任何实板动作。R16仍未通过：缺连续多段客户轨迹闭环、多轮位置/速度比较、外部真实双桥/马达波形和5–8V负载证据；客户外部PWM输入仍留最后。

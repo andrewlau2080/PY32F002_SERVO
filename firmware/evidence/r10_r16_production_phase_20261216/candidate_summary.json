@@ -1,0 +1,31 @@
+{
+  "candidate": "V10.6_R495B_PRODUCTION_PHASE_20261216",
+  "production_feedback_phase": true,
+  "flashed": false,
+  "external_pwm_tested": false,
+  "host_report": "host_report.json",
+  "host_test_total": 100,
+  "host_test_failed": 0,
+  "bin_bytes": 18516,
+  "bin_sha256": "a6b25999c51b2bd6f6c7837eb0534db6ed06d15bbd61d367ce776c123c454c84",
+  "production_app_budget_bytes": 20096,
+  "app_budget_remaining_bytes": 1580,
+  "text_bytes": 18392,
+  "data_bytes": 124,
+  "bss_bytes": 2308,
+  "build_flags": [
+    "LTO=1",
+    "BOARD_TSSOP20_DEBUG_PINS=1",
+    "SERVO_ENABLE_TJC_LCDM=1",
+    "SERVO_PRODUCTION_LCDM=1",
+    "SERVO_ENABLE_PA0_POT_POWER=1",
+    "SERVO_TJC_UART_ALT_PINS=1",
+    "TJC_LCDM_BAUD_OVERRIDE=230400",
+    "SERVO_TJC_RX_ENABLE=1",
+    "SERVO_ENABLE_COMM=1",
+    "SERVO_ENABLE_LCDM_PRODUCTION_PHASE=1",
+    "SERVO_ADC_SAMPLE_COUNT=4"
+  ],
+  "board_status": "User disassembled the simulator; R494A is the last verified firmware before disassembly. No current board connection or motion test.",
+  "scope": "Opt-in production Servo_Control_Update1ms() phase path only; physical bridge, motion and customer PWM validation remain open."
+}

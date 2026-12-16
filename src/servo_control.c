@@ -7,6 +7,17 @@
 #include "r01_raw_prebrake_vote.h"
 #include "r01_breakaway_pulse.h"
 
+#ifndef SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+#define SERVO_ENABLE_LCDM_PRODUCTION_PHASE 0
+#endif
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+#if !defined(SERVO_PRODUCTION_LCDM) || (SERVO_PRODUCTION_LCDM != 1)
+#error Production feedback phase requires SERVO_PRODUCTION_LCDM=1
+#endif
+#include "lcdm_production_motion.h"
+static LcdmProductionMotionState s_lcdm_production_motion;
+#endif
+
 #ifndef SERVO_R01_PRODUCTION_LOOP_TEST
 #define SERVO_R01_PRODUCTION_LOOP_TEST 0
 #endif
@@ -586,6 +597,12 @@ void Servo_Control_Init(void)
   s_startup_until_ms = HAL_GetTick() + Servo_Params_Get()->startup_delay_ms;
   s_reverse_pause_until_ms = 0U;
   s_reverse_brake_until_ms = 0U;
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+  LcdmProductionMotion_Reset(&s_lcdm_production_motion);
+  s_lcdm_production_motion.last_command_us =
+      Servo_Params_Get()->pulse_center_us;
+  s_lcdm_production_motion.command_seeded = 1U;
+#endif
   s_stall_ms = 0U;
   s_recover_until_ms = 0U;
 #if BOARD_TSSOP20_DEBUG_PINS
@@ -674,6 +691,11 @@ void Servo_Control_Update1ms(void)
   uint32_t us_span = params->pulse_high_us - params->pulse_lower_us;
   uint16_t deadband_count = params->deadband_count_min;
   uint16_t hold_limit;
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+  LcdmProductionMotionOutput production_motion_output = {
+    LCDM_MOTION_PHASE_COAST, 0, false, false
+  };
+#endif
 #if SERVO_R01_TEST_PRELOAD_FORCE_RAMP
   uint16_t preload_force_duty = 0U;
 #endif
@@ -769,6 +791,11 @@ void Servo_Control_Update1ms(void)
   if (ADC_Feedback_IsVddBelow(params->vdd_nominal_mv,
                               params->vdd_warn_drop_mv, 100U))
   {
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+    LcdmProductionMotion_Reset(&s_lcdm_production_motion);
+    s_lcdm_production_motion.last_command_us = input_us;
+    s_lcdm_production_motion.command_seeded = 1U;
+#endif
     /* Do not learn or keep holding a learned output while the supply is low. */
     Servo_Adaptive_Update(now_ms, 0, 0, false);
     HBridge_Coast();
@@ -844,6 +871,11 @@ void Servo_Control_Update1ms(void)
 
   if (!input_valid)
   {
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+    LcdmProductionMotion_Reset(&s_lcdm_production_motion);
+    s_lcdm_production_motion.last_command_us = input_us;
+    s_lcdm_production_motion.command_seeded = 1U;
+#endif
 #if BOARD_TSSOP20_DEBUG_PINS
     s_breakaway_available = false;
     s_breakaway_command_us = 0U;
@@ -1064,6 +1096,30 @@ void Servo_Control_Update1ms(void)
   }
 
   error = (int16_t)((int32_t)effective_target - (int32_t)feedback);
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+  {
+    bool brake_reverse = (velocity_q4 < 0);
+    uint16_t brake_accel_q8 = brake_reverse ?
+        g_servo_adaptive_brake_accel_q8_reverse :
+        g_servo_adaptive_brake_accel_q8_forward;
+    uint16_t brake_samples = brake_reverse ?
+        g_servo_adaptive_brake_samples_reverse :
+        g_servo_adaptive_brake_samples_forward;
+    int32_t phase_error_q4 = (int32_t)error * 16;
+    production_motion_output = LcdmProductionMotion_Update(
+        &s_lcdm_production_motion, now_ms, input_us, input_valid,
+        velocity_valid, phase_error_q4, velocity_q4, control_max_duty,
+        brake_accel_q8, brake_samples);
+    if (production_motion_output.phase == LCDM_MOTION_PHASE_TIMEOUT)
+    {
+      HBridge_Coast();
+      s_status.state = SERVO_STATE_STALL_PROTECT;
+      s_status.motor_duty = 0;
+      s_stall_ms = 0U;
+      return;
+    }
+  }
+#endif
   if (s_hold_settle_target_adc != effective_target)
   {
     s_hold_settle_target_adc = effective_target;
@@ -1459,7 +1515,11 @@ void Servo_Control_Update1ms(void)
 #endif
     s_precoast_until_ms = now_ms + (longer_reverse ? 18U : 12U);
   }
-  if (s_precoast_until_ms != 0U && time_before(now_ms, s_precoast_until_ms))
+  if (s_precoast_until_ms != 0U && time_before(now_ms, s_precoast_until_ms)
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+      && !production_motion_output.active
+#endif
+      )
   {
     HBridge_Coast();
     s_status.state = SERVO_STATE_DRIVE;
@@ -1511,7 +1571,11 @@ void Servo_Control_Update1ms(void)
                                                     params->hold_settle_ms,
                                                     SERVO_HOLD_SETTLE_MAX_SAMPLE_GAP_MS);
 
-  if (hold_confirmed && !micro_drive)
+  if (hold_confirmed && !micro_drive
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+      && !production_motion_output.active
+#endif
+      )
   {
     /* 进入到位区后按参数选择滑行、持续刹车或短刹车后滑行。 */
     if (s_hold_active == 0U)
@@ -1878,6 +1942,15 @@ void Servo_Control_Update1ms(void)
       s_r01_test_active_brake_slow_samples = 0U;
       duty = 0;
     }
+  }
+#endif
+
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+  if (production_motion_output.active)
+  {
+    /* Keep the feedback phase inside the existing direction pause, stall
+     * detection, motor-reverse, and final H-bridge output path. */
+    duty = production_motion_output.signed_duty_permille;
   }
 #endif
 

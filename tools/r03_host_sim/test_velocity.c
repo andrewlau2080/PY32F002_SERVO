@@ -7,16 +7,21 @@
 static ServoParams params;
 static uint32_t now_ms;
 static uint16_t feedback = 2000U;
+static uint16_t command_us = 1500U;
 static bool input_valid = true;
 static int16_t measured_velocity, duty;
 static bool measured_valid;
 static unsigned failures;
+volatile uint16_t g_servo_adaptive_brake_accel_q8_forward;
+volatile uint16_t g_servo_adaptive_brake_accel_q8_reverse;
+volatile uint16_t g_servo_adaptive_brake_samples_forward;
+volatile uint16_t g_servo_adaptive_brake_samples_reverse;
 
 uint32_t HAL_GetTick(void) { return now_ms; }
 const ServoParams *Servo_Params_Get(void) { return &params; }
 bool Servo_Params_FlagEnabled(uint32_t f) { return (params.flags & f) != 0U; }
 bool PWM_Input_IsFresh(void) { return input_valid; }
-uint16_t PWM_Input_GetCommandUs(void) { return 1500U; }
+uint16_t PWM_Input_GetCommandUs(void) { return command_us; }
 uint16_t ADC_Feedback_UpdateFiltered(void) { return feedback; }
 uint16_t ADC_Feedback_GetFiltered(void) { return feedback; }
 void HBridge_SetFrequency(uint16_t f) { (void)f; }
@@ -80,5 +85,45 @@ int main(void)
   check("positive full-scale velocity saturates", measured_velocity, 32767);
   run(102U, 0U, true);
   check("negative full-scale velocity saturates", measured_velocity, -32768);
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+  command_us = 1500U;
+  now_ms = 2000U; feedback = 2000U; input_valid = true;
+  params.reverse_pause_ms = 0U;
+  Servo_Control_Init();
+  run(2000U, 2000U, true);
+  command_us = 2000U;
+  run(2001U, 2000U, true);
+  check("production phase arms on a meaningful command edge",
+        duty > 0 && duty <= 300, 1);
+  run(2002U, 3506U, true);
+  run(2003U, 3516U, true);
+  check("production phase requests bounded counter-drive near target",
+        duty < 0 && duty >= -220, 1);
+  command_us = 1500U;
+  now_ms = 5000U;
+  feedback = (uint16_t)(Servo_Control_MapPulseToAdc(2000U) - 25U);
+  Servo_Control_Init();
+  run(5000U, feedback, true);
+  command_us = 2000U;
+  run(5001U, feedback, true);
+  feedback = (uint16_t)(Servo_Control_MapPulseToAdc(2000U) - 24U);
+  run(5002U, feedback, true);
+  check("low-speed counter-drive meets the 180-permille bridge gate",
+        duty == -180, 1);
+  input_valid = false;
+  run(2004U, 3516U, false);
+  check("input loss cancels phase output and coasts", duty == 0, 1);
+  input_valid = true;
+  command_us = 1500U;
+  now_ms = 3000U; feedback = 2000U;
+  Servo_Control_Init();
+  run(3000U, 2000U, true);
+  command_us = 2000U;
+  run(3001U, 2000U, true);
+  for (uint32_t t = 3002U; t <= 3801U; ++t)
+    run(t, 2000U, true);
+  check("phase timeout fails closed with zero output",
+        duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_STALL_PROTECT, 1);
+#endif
   return failures ? 1 : 0;
 }

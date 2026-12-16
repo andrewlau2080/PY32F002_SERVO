@@ -443,3 +443,11 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 正式输出的安全边界也位于该函数内部：VDD/输入/启动早退、保留目标、hold/pre-coast、堵转恢复、反向暂停与最终`HBridge_SetSignedDuty()`。阶段规划器须在同一控制状态机中选择目标驱动/反向制动输出，并继续经过已有反转暂停、stall/VDD和零输出保护；不能让新分支绕开这些门槛。`HBridge_Brake()`在低层仍是coast，主动刹车只能由受保护的反向signed duty表达。
 - **当前结果只是路径审查，没有声称已集成**：生产入口和最终输出位置已定位；客户阶段控制仍未进入`servo_control.c`正式闭环。下一软件实现需采用明确的命令边沿门槛和锁存目标，超时/无效反馈归零，并为阶段状态增加直接编译该生产控制函数的host闭环测试；实际板上客户PWM输入仍排到最后。
 - 当前板仍R494A force-coast，整片SHA256=`0c0a50c8a203741439a68b1fc19f94f2aa4081c2f2985f36021f90664f1e51d1`；本次未改固件、未构建、未下载、未驱动马达。R10/R16仍未通过；外部H桥实测及5–8V负载验证继续保留。
+
+### 2026-12-16 正式闭环阶段控制首版（R495B，构建未下载）
+
+- 新增`inc/lcdm_production_motion.h`，由正式`Servo_Control_Update1ms()`在目标命令变化≥20µs且位置误差>8ADC时启动；读取既有反馈速度和方向性制动学习值，使用R09停车预测/R16阶段器产生drive、reverse-brake、brake-coast、settle、coast。初始输出上限300‰、反向制动及非零settle最低180‰、制动基准220‰，绝对阶段超时800ms；超时和无效输入都归零。反向占空继续走原有电机反向映射、reverse-pause、stall保护及最终H桥接口。VDD低和输入失联清除阶段状态。
+- `SERVO_ENABLE_LCDM_PRODUCTION_PHASE` 默认为0；Makefile只允许与production LCDM组合并拒绝runtime UI/诊断阶段混编。`tools/build_v10_ubuntu.py --production-feedback-phase`为明确opt-in构建参数，并核对编译命令确实包含feature宏。没有改变默认生产配置。
+- 新主机回归直接编译正式`src/servo_control.c`，覆盖原有20项速度测试及4项阶段输出：命令边沿启动、速度驱动反向制动、低速反向输出不低于180‰、输入失联归零、超时归零；C99/C11及UBSan四配置各25/25，共100/100。报告`firmware/evidence/r10_r16_production_phase_20261216/host_report.json`。这只验证源码和注入反馈，不替代实机/桥脚证据。
+- Ubuntu production LCDM opt-in构建`V10.6_R495B_PRODUCTION_PHASE_20261216/`通过，BIN 18,516B，SHA256=`a6b25999c51b2bd6f6c7837eb0534db6ed06d15bbd61d367ce776c123c454c84`；20,096B应用区余1,580B，text/data/BSS=18,392/124/2,308B，链接器栈预算检查通过。manifest归档于`firmware/evidence/r10_r16_production_phase_20261216/manifest.json`。候选未下载；默认feature关闭。
+- **R10仍未通过**：仿真器已由用户拆除，无法做受限实板阶段/机械验证；还缺PA6/PB0及马达端双向波形、死区/零速时序和5–8V带载记录。用户要求的外部PWM输入验证继续最后处理。最后已知板镜像为R494A force-coast，拆除后不代表当前可运行板况。
