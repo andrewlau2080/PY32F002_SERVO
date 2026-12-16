@@ -728,8 +728,8 @@ def main():
         ("g_r04_scheduler_dropped_tick_count", 4, False),
         ("g_r04_scheduler_max_dropped_ticks", 2, False),
         ("g_r04_scheduler_overrun_context_nibbles", 2, False),
-        ("g_motion_phase_forward_pwm_ticks", 4, False),
-        ("g_motion_phase_reverse_pwm_ticks", 4, False),
+        ("g_motion_phase_output_request_us", 4, False),
+        ("g_motion_phase_output_event_us", 4, False),
         ("g_motion_phase_forward_pa6_high_ticks", 4, False),
         ("g_motion_phase_forward_pb0_high_ticks", 4, False),
         ("g_motion_phase_forward_pad_mismatch_ticks", 4, False),
@@ -785,6 +785,7 @@ def main():
         ("g_motion_phase_reverse_pad_mismatch_ticks", 4, False),
         ("s_tjc_tx_error_count", 4, False),
         ("s_tjc_uart_error_count", 4, False),
+        ("SystemCoreClock", 4, False),
     )
     if args.motion_phase or args.arm_motion_phase or args.enable_motion_phase_input or args.inject_touch_jog or args.redraw_r01_lcd:
         phase_names = {
@@ -812,7 +813,7 @@ def main():
             "g_r04_scheduler_dropped_tick_count",
             "g_r04_scheduler_max_dropped_ticks",
             "g_r04_scheduler_overrun_context_nibbles",
-            "g_motion_phase_forward_pwm_ticks", "g_motion_phase_reverse_pwm_ticks",
+            "g_motion_phase_output_request_us", "g_motion_phase_output_event_us",
             "g_motion_phase_forward_pa6_high_ticks", "g_motion_phase_forward_pb0_high_ticks",
             "g_motion_phase_forward_pad_mismatch_ticks",
             "g_motion_phase_reverse_pa1_high_ticks", "g_motion_phase_reverse_pa2_high_ticks",
@@ -834,7 +835,7 @@ def main():
             "s_lcdm_servo_current_duty", "s_lcdm_servo_current_state",
             "s_duty", "s_state",
             "s_tjc_tx_cmd_count", "s_tjc_tx_error_count", "s_tjc_uart_error_count",
-            "s_last_raw", "s_vdd_mv"
+            "s_last_raw", "s_vdd_mv", "SystemCoreClock"
         }
         names = tuple(item for item in names if item[0] in phase_names)
     if args.pwm_capture:
@@ -907,6 +908,12 @@ def main():
                     "motion_valid_loops": max(series("g_lcdm_motion_phase_valid_loops"), default=0),
                     "forward_pwm_ticks_start_end": [series("g_motion_phase_forward_pwm_ticks")[0], series("g_motion_phase_forward_pwm_ticks")[-1]] if series("g_motion_phase_forward_pwm_ticks") else [],
                     "reverse_pwm_ticks_start_end": [series("g_motion_phase_reverse_pwm_ticks")[0], series("g_motion_phase_reverse_pwm_ticks")[-1]] if series("g_motion_phase_reverse_pwm_ticks") else [],
+                    "output_request_us": series("g_motion_phase_output_request_us"),
+                    "output_event_us": series("g_motion_phase_output_event_us"),
+                    "output_latency_us": [((event - request) & 0xFFFFFFFF)
+                                           for request, event in zip(
+                                               series("g_motion_phase_output_request_us"),
+                                               series("g_motion_phase_output_event_us"))],
                     "commands_us": sorted({row.get("symbols", {}).get("g_r01_production_test_pulse_us") for row in frames}),
                     "sweep_stages": sorted(set(series("g_r01_test_sweep_stage"))),
                     "sweep_results": sorted(set(series("g_r01_test_sweep_result"))),

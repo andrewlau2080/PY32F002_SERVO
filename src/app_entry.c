@@ -1078,10 +1078,15 @@ static void lcdm_runtime_service_motor_control(uint8_t context)
 
 static void lcdm_runtime_wait_ms_with_control(uint32_t ms)
 {
-  for (uint32_t i = 0U; i < ms; i++)
+  uint32_t start_ms = HAL_GetTick();
+
+  while ((uint32_t)(HAL_GetTick() - start_ms) < ms)
   {
     lcdm_runtime_service_motor_control(R04_SERVICE_CONTEXT_WAIT);
-    wait_systick_ticks(SystemCoreClock / 1000U);
+    if ((uint32_t)(HAL_GetTick() - start_ms) < ms)
+    {
+      __WFI();
+    }
   }
   lcdm_runtime_service_motor_control(R04_SERVICE_CONTEXT_WAIT);
 }
@@ -1195,6 +1200,37 @@ static uint32_t systick_elapsed_since(uint32_t *previous)
 
 static void pa7_tjc_delay_ms_with_led(uint32_t ms)
 {
+#if SERVO_ENABLE_LCDM_RUNTIME_UI_TEST
+  uint32_t start_ms = HAL_GetTick();
+  uint32_t last_led_elapsed = UINT32_MAX;
+
+  while ((uint32_t)(HAL_GetTick() - start_ms) < ms)
+  {
+    uint32_t elapsed_ms = (uint32_t)(HAL_GetTick() - start_ms);
+    if ((elapsed_ms < ms) && (elapsed_ms != last_led_elapsed))
+    {
+      uint32_t phase = (s_pa7_tjc_rx_byte_count != 0U) ? (elapsed_ms % 120U) : (elapsed_ms % 500U);
+      uint32_t on_ms = (s_pa7_tjc_rx_byte_count != 0U) ? 20U : 40U;
+
+      if (phase < on_ms)
+      {
+        GPIOA->BRR = GPIO_PIN_5;
+      }
+      else
+      {
+        GPIOA->BSRR = GPIO_PIN_5;
+      }
+      last_led_elapsed = elapsed_ms;
+    }
+
+    lcdm_runtime_service_motor_control(R04_SERVICE_CONTEXT_WAIT);
+    if ((uint32_t)(HAL_GetTick() - start_ms) < ms)
+    {
+      __WFI();
+    }
+  }
+  lcdm_runtime_service_motor_control(R04_SERVICE_CONTEXT_WAIT);
+#else
   for (uint32_t i = 0; i < ms; i++)
   {
     uint32_t phase = (s_pa7_tjc_rx_byte_count != 0U) ? (i % 120U) : (i % 500U);
@@ -1208,13 +1244,8 @@ static void pa7_tjc_delay_ms_with_led(uint32_t ms)
     {
       GPIOA->BSRR = GPIO_PIN_5;
     }
-#if SERVO_ENABLE_LCDM_RUNTIME_UI_TEST
-    lcdm_runtime_service_motor_control(R04_SERVICE_CONTEXT_WAIT);
-#endif
     wait_systick_ticks(SystemCoreClock / 1000U);
   }
-#if SERVO_ENABLE_LCDM_RUNTIME_UI_TEST
-  lcdm_runtime_service_motor_control(R04_SERVICE_CONTEXT_WAIT);
 #endif
 }
 
@@ -1391,7 +1422,7 @@ static void pa7_tjc_write_cmd(const char *cmd)
   pb2_tjc_drain_rx();
   while (remaining > 0U)
   {
-    uint16_t chunk = (remaining > 16U) ? 16U : (uint16_t)remaining;
+    uint16_t chunk = (remaining > 4U) ? 4U : (uint16_t)remaining;
     (void)HAL_UART_Transmit(&s_lcdm_runtime_uart, (uint8_t *)cursor, chunk, LCDM_TJC_TX_TIMEOUT_MS);
     cursor += chunk;
     remaining -= chunk;
@@ -4160,8 +4191,26 @@ static int16_t lcdm_servo_loop_update_fast(void)
     {
       /* Residual correction must work on either side of the target. Keep the
        * phase planner active while the absolute position error is outside
-       * the stop band; the hard travel guard and timeout remain independent. */
+       * the stop band, but cap residual torque below the initial 300-permille
+       * drive. A 180-permille cap stalled on one repeat, so allow 220 here
+       * while still preventing the residual path from using full initial torque. */
       s_lcdm_motion_phase_soft_brake = (abs_error <= 5U);
+      if (phase_config.drive_duty_permille > 220U)
+      {
+        phase_config.drive_duty_permille = 220U;
+      }
+      if (phase_config.untrained_drive_duty_permille > 220U)
+      {
+        phase_config.untrained_drive_duty_permille = 220U;
+      }
+      if (phase_config.brake_duty_permille > 220U)
+      {
+        phase_config.brake_duty_permille = 220U;
+      }
+      if (phase_config.approach_min_duty_permille > 220U)
+      {
+        phase_config.approach_min_duty_permille = 220U;
+      }
     }
 
     if (s_lcdm_motion_phase_position_guard_latched || s_lcdm_motion_phase_soft_brake)
@@ -4185,8 +4234,10 @@ static int16_t lcdm_servo_loop_update_fast(void)
           (phase_output.phase == LCDM_MOTION_PHASE_DRIVE ||
            phase_output.phase == LCDM_MOTION_PHASE_SETTLE))
       {
-        const uint16_t cap = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE < 180U ?
-            SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE : 180U;
+        /* Residual correction must exceed this motor's measured breakaway
+         * demand after a counter-torque pulse; retain the configured motion
+         * cap and independent travel/time guards. */
+        const uint16_t cap = SERVO_LCDM_MOTION_PHASE_MAX_DUTY_PERMILLE;
         int16_t requested_duty = phase_output.signed_duty_permille;
         if (requested_duty > (int16_t)cap)
         {

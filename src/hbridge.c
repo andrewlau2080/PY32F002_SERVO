@@ -34,8 +34,8 @@ static volatile uint32_t s_hard_coast_deadline_ms;
 static volatile uint8_t s_hard_coast_deadline_armed;
 
 #if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
-__attribute__((used)) volatile uint32_t g_motion_phase_forward_pwm_ticks;
-__attribute__((used)) volatile uint32_t g_motion_phase_reverse_pwm_ticks;
+__attribute__((used)) volatile uint32_t g_motion_phase_output_request_us;
+__attribute__((used)) volatile uint32_t g_motion_phase_output_event_us;
 /* GPIO IDR samples verify the MCU pad level during the software-PWM on slot. */
 __attribute__((used)) volatile uint32_t g_motion_phase_forward_pa6_high_ticks;
 __attribute__((used)) volatile uint32_t g_motion_phase_forward_pb0_high_ticks;
@@ -43,6 +43,7 @@ __attribute__((used)) volatile uint32_t g_motion_phase_forward_pad_mismatch_tick
 __attribute__((used)) volatile uint32_t g_motion_phase_reverse_pa1_high_ticks;
 __attribute__((used)) volatile uint32_t g_motion_phase_reverse_pa2_high_ticks;
 __attribute__((used)) volatile uint32_t g_motion_phase_reverse_pad_mismatch_ticks;
+static volatile uint8_t s_motion_phase_output_latency_pending;
 #endif
 
 #if SERVO_R01_PRODUCTION_LOOP_TEST
@@ -235,6 +236,11 @@ static void init_output_pin(GPIO_TypeDef *port, uint16_t pin)
 
 void HBridge_Init(void)
 {
+#if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
+  g_motion_phase_output_request_us = 0U;
+  g_motion_phase_output_event_us = 0U;
+  s_motion_phase_output_latency_pending = 0U;
+#endif
 #if SERVO_HBRIDGE_FORCE_HIZ
   GPIO_InitTypeDef gpio = {0};
   gpio.Mode = GPIO_MODE_ANALOG;
@@ -340,6 +346,13 @@ void HBridge_SetSignedDuty(int16_t duty)
   uint16_t magnitude = (duty < 0) ? (uint16_t)(-duty) : (uint16_t)duty;
   uint16_t on_time = (uint16_t)(((uint32_t)magnitude * s_pwm_period_us) / HBRIDGE_DUTY_MAX);
   __disable_irq();
+#if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
+  if ((duty != 0) && (s_duty == 0))
+  {
+    g_motion_phase_output_request_us = Board_Micros();
+    s_motion_phase_output_latency_pending = 1U;
+  }
+#endif
   s_duty = duty;
   s_pwm_on_time_us = on_time;
   if (duty > 0)
@@ -369,6 +382,9 @@ void HBridge_SetHardCoastDeadline(uint32_t deadline_ms)
 void HBridge_Coast(void)
 {
   __disable_irq();
+#if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
+  s_motion_phase_output_latency_pending = 0U;
+#endif
 #if SERVO_DIRECTION_PROBE
   if (s_direction_probe_active) { direction_probe_finish(4U); }
 #endif
@@ -438,7 +454,13 @@ void HBridge_TickISR(void)
   {
     apply_forward();
 #if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
-    g_motion_phase_forward_pwm_ticks++;
+    if (s_motion_phase_output_latency_pending != 0U)
+    {
+      g_motion_phase_output_event_us = Board_Micros();
+      g_motion_phase_forward_pad_mismatch_ticks =
+          (((GPIOA->IDR & GPIO_PIN_6) == 0U) || ((GPIOB->IDR & GPIO_PIN_0) == 0U)) ? 1U : 0U;
+      s_motion_phase_output_latency_pending = 0U;
+    }
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
     g_r01_bridge_forward_on_ticks++;
@@ -457,7 +479,13 @@ void HBridge_TickISR(void)
   {
     apply_reverse();
 #if SERVO_ENABLE_LCDM_MOTION_PHASE_TEST
-    g_motion_phase_reverse_pwm_ticks++;
+    if (s_motion_phase_output_latency_pending != 0U)
+    {
+      g_motion_phase_output_event_us = Board_Micros();
+      g_motion_phase_reverse_pad_mismatch_ticks =
+          (((GPIOA->IDR & GPIO_PIN_1) == 0U) || ((GPIOA->IDR & GPIO_PIN_2) == 0U)) ? 1U : 0U;
+      s_motion_phase_output_latency_pending = 0U;
+    }
 #endif
 #if SERVO_R01_PRODUCTION_LOOP_TEST
     g_r01_bridge_reverse_on_ticks++;
