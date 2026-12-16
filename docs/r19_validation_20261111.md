@@ -52,3 +52,15 @@
 - 构建附带`source.tar.gz`内42个源文件逐个与manifest源哈希匹配（42/42）。当前工作树中42项有2项不同（`src/app_entry.c`、`src/servo_adaptive.c`），说明该候选只能按归档源码复核，不能声称由当前工作树直接重建；归档SHA256=`22022642a4c7e4865e25df51b92ed112374856c504c92d650c3e8d6c41c0f921`，manifest SHA256=`f9bb0d56eb89f95d4ba153ba1c62af7d58fd098cf3df9307e8a1f4da8f230d30`。
 - R413C post-test整片读回20,480B，SHA256=`1509c6cb423118d971e5e2716e1a2535801dddbbce040ff3c31cf3f8361eeb75`，与readback报告一致；BIN为19,596B，读回应用逐字节匹配，MCU版本串`P50 V10.6R13LCD`，核心Running。证据目录`build/board_readback/20261215_r413c_posttest/`；该目录`before.bin`实际为读回镜像。
 - 这是R01内部验收诊断固件，证明该诊断构建、归档源、产物和板上镜像有可追溯身份；不等于最终产品发布档案。R19仍部分完成，需选定产品候选、从当前完整源重建、审核manifest并完成其板上身份闭环。本次只读文件并核对哈希，没有访问/复位/写入目标板。
+
+## 2026-12-16 当前工作树身份审计（R482A生产尺寸候选）
+
+- `V10.6_R482A_PRODUCTION_SIZE_AUDIT_20261216/manifest.json`记录生产LCDM配置及4类构建产物。BIN17,424B SHA256=`71b15562d3a9703639d48b272ca7ea802b10a45df174700cd050cf485a9fe058`，ELF/HEX/MAP尺寸及哈希列在manifest；该候选未下载。
+- manifest列出43个源码/配置输入。逐项核对当前工作树43/43匹配；构建附带`source.tar.gz`中43/43成员也与manifest一致，归档SHA256=`f417033d09d72e2a9ffca09f46c7a71b244153eb5de2646be07489711be8b71a`。因此本次生产尺寸审计可由该工作树快照重现；这只闭合构建输入身份审计，不是产品发布身份。
+- 当前实板仍为R481A诊断固件，整片SHA256=`941333cf7f90ae59b9033fe9791974ff80686d0890d542919756c8d632cb441a`；未写入R482A。R19产品项仍需正式产品候选、放行清单及唯一最终镜像闭环。
+
+## 2026-12-16 最新生产输入身份重建（R493A）
+
+- R04诊断源码继续变化后，重新从当前工作树构建`V10.6_R493A_PRODUCTION_IDENTITY_20261216/`，明确启用production LCDM、关闭motion-phase测试及外部PWM测试。BIN 17,424B SHA256=`71b15562d3a9703639d48b272ca7ea802b10a45df174700cd050cf485a9fe058`，与R482A尺寸候选BIN相同；本轮新manifest与归档仍是当前输入快照。
+- 新manifest的43个source/config输入逐项对照当前工作树43/43匹配，`source.tar.gz`成员43/43也匹配；BIN/ELF/HEX/MAP身份在manifest内列全。镜像未下载，未更改板况。
+- 这更新了R19的当前生产输入身份审计，仍不等于最终产品发布批准：产品功能、尚未通过的需求、真实H桥波形及最终板镜像闭环未完成。

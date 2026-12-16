@@ -87,3 +87,51 @@
 - R04候选在R07 `Servo_Adaptive_GetFeedForwardDuty()` fallback限幅修正后重建，避免R04压力候选与当前源码不同步。路径：`build/releases/V10.6_R04_SINGLE_FRAME_SCHEDULER_R07_CLAMP_20261215/`；BIN 18,936B，SHA256=`3c197e010bc66edaf2ee1dd1b80e1de749038c4932b1f337b9a774f904f1865f`。
 - manifest确认R04 timing trace、250ms UI redraw stress、`SERVO_HBRIDGE_FORCE_COAST=1`、`built=true`、`flashed=false`。编译通过；未下载、未驱动。当前板仍R413C idle/coast。
 - 本次不增加R04板上时基证据；仍需独立时基/逻辑分析仪核验实际服务节奏，压力候选不能代表已完成硬件验收。
+
+## 2026-12-16 板上250ms UI重绘压力复测（R484A，未通过）
+
+- 候选`V10.6_R484A_R04_FC_20261216/`由当前源码构建，BIN 18,936B SHA256=`3c197e010bc66edaf2ee1dd1b80e1de749038c4932b1f337b9a774f904f1865f`；manifest源码哈希与当前源码一致，启用250ms整页重绘压力、R04计时trace、关闭TJC RX及`SERVO_HBRIDGE_FORCE_COAST=1`。下载前整片备份SHA256=`941333cf7f90ae59b9033fe9791974ff80686d0890d542919756c8d632cb441a`；under-reset下载后读回SHA256=`ec1cd95a69385bf17442ab53fdacb7172ca427728783e253d38da5b19ab5f887`，18,936B应用与BIN逐字节匹配，末384B参数区与下载前一致，核心Running。当前板运行R484A force-coast诊断固件。
+- attach后触发内部1503→1506→1503µs命令扫描，40.233秒采107个SWD样本，首末核心Running，无SWD读重试/错误；PWM命令扫描同步通过。`control_duty`恒0；诊断软件请求计数增加1,586、请求峰值40，但force-coast表示这不是实桥输出证据。
+- UI重绘压力窗口内R04 timing samples=32,226，累计丢tick=7,865，最大单次执行611µs，>1000µs执行=0，最大观测环间隔2,001µs；计数显示此压力下调度明显积压，故R04未通过。实际时基尚未用独立仪器校准；需优化LCD整页重绘占用或建立非阻塞刷新后重测，并用逻辑分析仪核对周期及输出延迟。
+- 证据CSV SHA256=`bb4c4aba1218f9e7c9a389f6dcd8413c5d9cf9ebf81dc724440c5123a60f4e65`、JSON SHA256=`bbce76b3e7125efb4904a850b121f99fb5beb3bac938ed267a542da065be8595`，存于`firmware/evidence/r04_ui_stress_20261216/`。本次没有实际H桥动作；未验证实体PWM引脚。
+- 随后对同一精确ELF进行一次5ms scheduler lag RAM注入（不复位、不写Flash），运行核心保持Running、control duty=0、force-coast=true；注入后max dropped ticks从1增至11，累计从37,608增至37,637，fault-observed=true。该结果证明超时分支遥测/降级在此镜像下被触发；因UI重绘已造成高基线积压，不把它当作健康时序验收。JSON：`firmware/evidence/r04_ui_stress_20261216/r04_drop_injection_20261216.json`。
+
+## 2026-12-16 常规UI负载对照（R485A，force-coast）
+
+- 为隔离周期整页重绘的成本，构建R485A基线：保持LCDM内部1503→1506→1503扫描、TJC RX关闭及force-coast，关闭`SERVO_R04_UI_REDRAW_STRESS`。BIN 18,624B SHA256=`a23cc8974e726821f8f01406f7343b13773c45d89dbba2fd9d66a6e63ac213c7`。下载前为R484A（整片SHA256=`ec1cd95a69385bf17442ab53fdacb7172ca427728783e253d38da5b19ab5f887`）；under-reset写入R485A后整片SHA256=`a965c12a3d216777f76322f4014e8b2781f928946141fec8ddb5010bb22676c3`，应用匹配BIN、末384B参数区保持、core Running。当前板为R485A force-coast。
+- 精确ELF attach采集40.208秒/133样本，首末PWM帧1503µs、扫描峰值1506µs并回中，命令同步通过；SWD读错误0。scheduler丢tick计数由830增至1,280（窗口新增450，约11.2/s），最大单次值为12（窗口起点已经为12），control duty保持0。
+- 与R484A每250ms整页重绘窗口新增7,865 tick（约195.5/s）相比，关闭周期重绘后新增丢tick减少约94%。这支持全页绘制/UART阻塞是主要压力来源，但基线仍有积压，且SWD轮询本身及计时器精度未排除。实桥PWM和命令至引脚延迟未测，R04仍未通过。对照CSV SHA256=`b0f0445d2409a730c24a7aab7c5a173c833e64fa0fa97aca66153d29f6b06546`、JSON SHA256=`e1a47bef5681476832f44dc14fe76fc02d3d0a4b39c489ebdaaa0c4c0227149e`，位于`firmware/evidence/r04_ui_baseline_20261216/`。
+
+## 2026-12-16 离板复跑
+
+- elapsed-time scheduler gate主机检查5/5通过；证据`firmware/evidence/host_recheck_20261216/report.json`。这不包含独立硬件时基、真实UI/UART负载或输出延迟测量。
+
+## 2026-12-16 LCD等待调度修复及同条件压力复测（R486A/R488A）
+
+- 根因：LCD等待 helper 在每次fast-loop后又固定忙等1ms；fast-loop执行时间也叠加到调度周期，整页重绘期间因此重复漏tick。`src/app_entry.c`现改为按HAL tick目标等待，并用WFI等下一次中断；LCD启动延时沿用同一策略。进一步把HAL UART发送块从16字节缩至4字节，限制单次串口阻塞时间，命令内容/顺序不变。
+- R486A使用tick-aware wait，R488A再加入4字节TX块。R488A host scheduler回归5/5；force-coast构建`V10.6_R488A_R04_TX4_FC_20261216/`通过，BIN 18,920B SHA256=`00053ca336a84122c87ab558e67e56cf0f371492c45757323ac21775066c87ab`；当前`src/app_entry.c` SHA256=`9d9ed44eadd93f6d25d37a34e12f06618eac38fb6e6d244944869843b8c40d9a`。独立量产配置也构建通过，仍为17,424B/SHA256=`71b15562d3a9703639d48b272ca7ea802b10a45df174700cd050cf485a9fe058`；诊断修复未进入产品镜像。
+- R485A下载前整片SHA256=`a965c12a3d216777f76322f4014e8b2781f928946141fec8ddb5010bb22676c3`。R488A under-reset下载后整片SHA256=`e36fdde143759e23a966c507700e335ad39b3956b22530942e334e09db08484b`，18,920B应用匹配BIN、末384B保留、核心运行；当前板R488A force-coast。
+- R488A同样触发内部1503→1506→1503µs命令扫描，40.342秒/106样本，帧同步通过、SWD错误0、control duty恒0。scheduler丢tick从0增至0，最大丢tick保持0；timing samples=40,236，最大间隔1,203µs，最大fast-loop执行574µs，>1000µs执行0。监控结束时恰处WFI睡眠态，随后只读SWD status确认核心Running。相较R484A压力窗口7,865个新增丢tick，R488A本轮为0，UI压力下调度漏tick问题已修复并通过本镜像实测。
+- 数据CSV SHA256=`694d7822538d7b1301e7a7ad0eb0f66949fc6f0462573e694c6501e7029b9ce7`、JSON SHA256=`5c087a431a4a3411869c58e02681a554ef1e511266bbbd99e5496cfc104b86db`，位于`firmware/evidence/r04_ui_stress_r488a_20261216/`。R04剩余独立时基校准和实体桥脚/命令至输出延迟；force-coast不产生实际H桥PWM，电气项仍待验证。
+
+## 2026-12-16 受限内部动作与MCU引脚读回（R489F）
+
+- 为直接观察软件PWM请求到MCU引脚的间隔，在`src/hbridge.c`增加仅motion-phase诊断编译的tick差和首次活动槽GPIO IDR匹配标记；`tools/read_r01_symbols_swd.py`接入相应符号。中间候选因Flash分别超限172B、40B、16B和12B，均未下载；缩小计数宽度并复用已有pad-mismatch字段后，候选`V10.6_R489F_R04_PAD_LATENCY_20261216/`构建通过，BIN 20,044B SHA256=`79dfb178ac4f97ad829dfd75f6e8365e8244bcd8a198d04fd799bc8b2a723b1a`，距离保留尾区上限仅52B。源码SHA256：`src/hbridge.c`=`f36c31d335c05995bf8ea6b984e4405eede279889ca219347c34a6834073186b`；读取工具`tools/read_r01_symbols_swd.py`=`2980fa6ff48fe573e4b832dc95d6ed859c6e3148574722fe1856e9a4b292e772`。
+- 下载前R489B整片备份SHA256=`fdc00fa56c73d0d9121fae5e119007b0e32023ab83c6dc5578834494d506503f`。R489F按2MHz under-reset下载并整片回读，20,480B SHA256=`1a79c1f9b180178368882f3d3e19b84856fbdd083d44dacba3a682bb949064be`；20,044B应用逐字节匹配BIN、末384B与下载前一致、核心Running。当前板R489F，不是force-coast。
+- 显式arm一次60ms内部PWM运动相位测试：配置180‰上限、10µs命令步、8-count行程保护；起始raw/filtered约2267–2268，目标2286。峰值反馈2276（相对锚点最多+9 count），60ms后结束，exit duty=0、active=0；之后复读core Running、duty=0。首次输出活动槽的请求延迟为1×20µs tick；正向PA6/PB0 pad mismatch标记=0，表示该次MCU IDR读回符合预期电平。PWM活动tick正向370、反向56。该结果量化的是20µs粒度的内部ISR请求到GPIO IDR读回，不是外部仪器测得的边沿时间或驱动器/马达端波形；没有实桥示波器/逻辑分析仪，因此电气边沿仍未验。
+- 本窗口scheduler累计35个历史丢tick、最大单次4ms；后续空闲只读复查计数未增加，计数在arm前未清零，故不能归因于这次60ms动作。此前R488A同条件整页UI压力窗口丢tick为0。`src/hbridge.c` SHA256=`f36c31d335c05995bf8ea6b984e4405eede279889ca219347c34a6834073186b`；`tools/read_r01_symbols_swd.py` SHA256=`2980fa6ff48fe573e4b832dc95d6ed859c6e3148574722fe1856e9a4b292e772`。R04仍未整体通过：独立时间基准逐周期校准及实际桥脚波形缺失。证据`firmware/evidence/r04_pad_latency_r489f_20261216/readback.jsonl`和`summary.json`；下载前后读回`build/board_readback/20261216_pre_r489f/`、`post_r489f/`。
+
+## 2026-12-16 SysTick微秒时间戳重复测量（R491A）
+
+- R490C把请求时间和活动槽时间相减后只保留一个值；后续控制阶段的再次输出会覆盖它，出现19.8ms读数，与1000Hz软件PWM周期不符，判为诊断记录歧义，不作为R04结果。R491A改为分别保留请求时刻和首次活动槽时刻的32bit `Board_Micros()` 时间戳，离板按无符号差复算；维持首次输出GPIO IDR mismatch标记。读取工具同时读取`SystemCoreClock`，读回24MHz。
+- `V10.6_R491A_R04_TIMESTAMP_20261216/`构建通过，BIN 20,088B SHA256=`c09bc997de9ecab01c122c99e15c7e255265738161d56dce41387797ca072994`，保留区前余8B。`src/hbridge.c` SHA256=`a69638f4c658a43456ddf0128e9f416753f03168cb2b47e979fd25ea0a51852a`；`tools/read_r01_symbols_swd.py` SHA256=`dca4b649331f8d7a50a26d9407e6ed4ae0e0c6709ccbda524faffe3b5eac85cc`。
+- 下载前R490C整片SHA256=`988bcb699b6b58a85662c2d8163af424d6c4cc207eaea83d96370f737921f437`。R491A under-reset下载后20,480B整片SHA256=`4949edecf8d0d9a7defe3a57f4d639231073436b1675bf0550eb3115cce0ae32`；20,088B应用匹配BIN、尾384B保留、core Running。当前板R491A。
+- 两次同方向受限step的请求→首个HBridge PWM活动槽时间差分别939µs、914µs；PA6/PB0 MCU IDR mismatch均为0。第一轮60ms退出，起点2279、峰值2282、active/duty归零；第二轮49ms进入COAST，起点2285、反馈区间2284–2287、active/duty归零。两次动作均在诊断8-count保护范围内，未触及端点。证据`firmware/evidence/r04_timestamp_r491a_20261216/`（含两次raw JSONL和摘要）。
+- 这是两个内部PWM正向受限样本，计时来自MCU的SysTick微秒读数；读数重复性相差25µs。它仍不是独立校准时基，也不显示实际驱动器端电压边沿或完整占空波形。R04保持部分完成，需独立逻辑分析仪/示波器确认SysTick时间误差、双向桥脚与电气输出延迟；R488A的UI重绘压力结果仍为0新增丢tick，当前R491A窗口历史丢tick=35未增长。
+
+## 2026-12-16 反向受限输出读回（R492A）
+
+- 在R491A基线整片SHA256=`4949edecf8d0d9a7defe3a57f4d639231073436b1675bf0550eb3115cce0ae32`上，构建反向内部PWM候选`V10.6_R492A_R04_REVERSE_TIMESTAMP_20261216/`。配置为1500→1490µs、60ms硬截止、180‰上限、8ADC位置保护；BIN 20,088B SHA256=`b5e05daae6db69a3d3df131f5cfe742bbd474c549372d2366de6e4c23694afaa`。`src/hbridge.c`=`a69638f4c658a43456ddf0128e9f416753f03168cb2b47e979fd25ea0a51852a`；微秒读回工具沿用R491A哈希`dca4b649331f8d7a50a26d9407e6ed4ae0e0c6709ccbda524faffe3b5eac85cc`。
+- 下载前重新整片备份SHA256=`4949edecf8d0d9a7defe3a57f4d639231073436b1675bf0550eb3115cce0ae32`。2MHz under-reset下载后整片SHA256=`8eb45f9b080c1f5eb59f1e39494c6926a729c317bca3c86851e3303712c95c38`，应用与BIN逐字节匹配、尾384B保持、core Running。当前板R492A。
+- 单次显式反向测试以反馈2285ADC为起点、目标2265ADC。首3ms请求duty −180‰，输出guard后最终duty由−80‰升至−180‰；请求到首次活动槽为871µs，反向PA1/PA2首次GPIO IDR mismatch=0。60ms硬截止时反馈2285ADC，测试期间反馈2284–2287ADC；exit active=0、duty=0、core Running，无位置保护锁。此轮只确认MCU IDR与软件反向方向一致，不能证明驱动器端电压、桥死区或负载电流。
+- 证据在`firmware/evidence/r04_timestamp_r492a_20261216/`（启用内部命令源、arm事件、汇总及原始符号读回）；写前/写后整片读回见`build/board_readback/20261216_pre_r492a/`和`build/board_readback/20261216_r492a_flash/`。R04仍未整体通过：独立时基校准和实体双向桥脚波形缺失；外部PWM输入仍留最后。

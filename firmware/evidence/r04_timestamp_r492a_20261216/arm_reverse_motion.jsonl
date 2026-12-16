@@ -1,0 +1,1 @@
+{"event": "MOTION_PHASE_ARM_SENT", "before": {"core": "State.RUNNING", "arm_request": 0, "armed": 0, "active": 0, "duty": 0}, "from_pulse_us": 1500, "internal_pwm_source": "configured alternating command; verify input_pulse_us telemetry"}
