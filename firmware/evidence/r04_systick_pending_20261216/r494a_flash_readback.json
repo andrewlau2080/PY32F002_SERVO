@@ -1,0 +1,14 @@
+{
+  "target": "py32f002ax5",
+  "flash_bytes": 20480,
+  "bin_bytes": 19060,
+  "preflash_sha256": "b05a01fadad558ebac15fce8dfb59be86c68c86f5941d05994d72d978d2e48c6",
+  "postflash_sha256": "0c0a50c8a203741439a68b1fc19f94f2aa4081c2f2985f36021f90664f1e51d1",
+  "bin_sha256": "0fc41f5f260e0213b7d096319148f35214371595b0dd2ff783dc2807b5f575ed",
+  "application_match": true,
+  "tail384_preserved": true,
+  "core": "RUNNING",
+  "flash_mode": "2MHz under-reset",
+  "force_coast": true,
+  "external_pwm_test": false
+}

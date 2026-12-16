@@ -2,9 +2,11 @@
   "files_sha256": {
     "inc/board_time.h": "23c3e4248df1b657a796aa59e9bfd81d3e09cd56f3719ddab382c37690cad252",
     "inc/lcdm_runtime_scheduler.h": "377c7de7be5e8eefcc80a0de6ddd563e360479e219a0de9b3254f01d5240172c",
+    "src/app_entry.c": "ce1495b21e6d652ca5deb65ab8674cb9b62a80e7e0b3ebd564f23272d12216c1",
     "src/board.c": "4021ce4ba231d5e7e450dcdf64dc98a59374778d39de6ebf56ba72013e588458",
+    "tools/read_r01_symbols_swd.py": "4109501615f9e3b8f8d9740349ee906e95240ea5f23bb9f55a8fc9b9dbe5d6ae",
     "tools/r04_host_sim/test_runtime_scheduler.c": "c0d85de94051df6c57826a13f99420c7eb728660bb9772659f7a52c826205111",
-    "tools/r04_host_sim/run_runtime_scheduler_tests.py": "d1dde7d2813472657cd85431b7ea26da9e5057d054e6dbfc13735ad6ec3e6a64"
+    "tools/r04_host_sim/run_runtime_scheduler_tests.py": "5b085589f5cf0482b0afc657d0fe937143e4c39ade56af66c11051ae53a7cbcc"
   },
   "pass_count": 10,
   "fail_count": 0,

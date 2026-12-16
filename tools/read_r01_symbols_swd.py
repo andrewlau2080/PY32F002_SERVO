@@ -528,6 +528,8 @@ def main():
                         help="read external PWM telemetry plus PA3/TIM1 register configuration, without motion commands")
     parser.add_argument("--motion-phase", action="store_true",
                         help="read only the limited LCDM motion-phase telemetry symbols")
+    parser.add_argument("--r04-timing", action="store_true",
+                        help="read only the R04 scheduler/timing diagnostic symbols")
     parser.add_argument("--arm-motion-phase", action="store_true",
                         help="enable the configured internal alternating PWM and one-shot guarded motion after zero-duty checks")
     parser.add_argument("--arm-motion-phase-only", action="store_true",
@@ -728,6 +730,18 @@ def main():
         ("g_r04_scheduler_dropped_tick_count", 4, False),
         ("g_r04_scheduler_max_dropped_ticks", 2, False),
         ("g_r04_scheduler_overrun_context_nibbles", 2, False),
+        ("g_r04_timing_samples", 4, False),
+        ("g_r04_timing_bin_0_lt500", 2, False),
+        ("g_r04_timing_bin_1_500_899", 2, False),
+        ("g_r04_timing_bin_2_900_1100", 2, False),
+        ("g_r04_timing_bin_3_1101_1500", 2, False),
+        ("g_r04_timing_bin_4_1501_2000", 2, False),
+        ("g_r04_timing_bin_5_2001_4000", 2, False),
+        ("g_r04_timing_bin_6_4001_10000", 2, False),
+        ("g_r04_timing_bin_7_gt10000", 2, False),
+        ("g_r04_timing_max_interval_us", 4, False),
+        ("g_r04_timing_max_exec_us", 4, False),
+        ("g_r04_timing_exec_over_1000us", 4, False),
         ("g_motion_phase_output_request_us", 4, False),
         ("g_motion_phase_output_event_us", 4, False),
         ("g_motion_phase_forward_pa6_high_ticks", 4, False),
@@ -787,7 +801,19 @@ def main():
         ("s_tjc_uart_error_count", 4, False),
         ("SystemCoreClock", 4, False),
     )
-    if args.motion_phase or args.arm_motion_phase or args.enable_motion_phase_input or args.inject_touch_jog or args.redraw_r01_lcd:
+    if args.r04_timing:
+        timing_names = {
+            "g_r04_scheduler_dropped_tick_count", "g_r04_scheduler_max_dropped_ticks",
+            "g_r04_scheduler_overrun_context_nibbles", "g_r04_timing_samples",
+            "g_r04_timing_bin_0_lt500", "g_r04_timing_bin_1_500_899",
+            "g_r04_timing_bin_2_900_1100", "g_r04_timing_bin_3_1101_1500",
+            "g_r04_timing_bin_4_1501_2000", "g_r04_timing_bin_5_2001_4000",
+            "g_r04_timing_bin_6_4001_10000", "g_r04_timing_bin_7_gt10000",
+            "g_r04_timing_max_interval_us", "g_r04_timing_max_exec_us",
+            "g_r04_timing_exec_over_1000us",
+        }
+        names = tuple(item for item in names if item[0] in timing_names)
+    elif args.motion_phase or args.arm_motion_phase or args.enable_motion_phase_input or args.inject_touch_jog or args.redraw_r01_lcd:
         phase_names = {
             "g_servo_adaptive_brake_accel_q8_forward",
             "g_servo_adaptive_brake_accel_q8_reverse",

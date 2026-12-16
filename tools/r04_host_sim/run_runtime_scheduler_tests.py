@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 FILES = (
     "inc/board_time.h",
     "inc/lcdm_runtime_scheduler.h",
+    "src/app_entry.c",
     "src/board.c",
+    "tools/read_r01_symbols_swd.py",
     "tools/r04_host_sim/test_runtime_scheduler.c",
     "tools/r04_host_sim/run_runtime_scheduler_tests.py",
 )

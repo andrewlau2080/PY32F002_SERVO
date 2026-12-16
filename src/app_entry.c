@@ -896,17 +896,7 @@ static uint8_t s_r04_sweep_started;
 
 static uint32_t lcdm_r04_time_us(void)
 {
-  uint32_t ms0 = HAL_GetTick();
-  uint32_t val = SysTick->VAL;
-  uint32_t ms1 = HAL_GetTick();
-  uint32_t reload = SysTick->LOAD + 1U;
-  if (ms0 != ms1)
-  {
-    val = SysTick->VAL;
-    ms0 = ms1;
-  }
-  uint32_t phase_us = (reload != 0U) ? (((reload - val) * 1000U) / reload) : 0U;
-  return ms0 * 1000U + phase_us;
+  return Board_Micros();
 }
 
 static void lcdm_r04_record_interval(uint32_t interval_us)

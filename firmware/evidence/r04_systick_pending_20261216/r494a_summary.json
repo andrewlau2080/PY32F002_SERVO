@@ -1,0 +1,33 @@
+{
+  "board": "R494A force-coast diagnostic",
+  "core_states": [
+    "State.RUNNING",
+    "State.RUNNING",
+    "State.RUNNING"
+  ],
+  "sample_count": 3,
+  "elapsed_s": 4.307,
+  "timing_samples_start_end": [
+    150018,
+    154319
+  ],
+  "observed_trace_rate_per_s": 998.51,
+  "scheduler_dropped_ticks_start_end": [
+    38,
+    38
+  ],
+  "scheduler_max_drop_start_end": [
+    4,
+    4
+  ],
+  "max_fast_loop_exec_us": 616,
+  "executions_over_1000us": 0,
+  "max_interval_us_since_window_reset": 8946,
+  "bin_900_1100_saturated": true,
+  "limitations": [
+    "Timing uses MCU SysTick-derived Board_Micros; no independent clock calibration.",
+    "Max interval and bins are cumulative since firmware diagnostic window reset; 900\u20131100 bin saturated.",
+    "No physical H-bridge waveform measured; force-coast was enabled."
+  ],
+  "raw_sha256": "21f0c8a242c650a6c7c4e9b779213de5171c8f5fd172f3ecc2e91ea6b2b5b410"
+}
