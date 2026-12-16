@@ -486,6 +486,7 @@ try:
         if cfg["adc_snapshot"]:
             target.write32(cfg["symbols"]["g_adc_diag_snapshot_request"][0], 0)
         out["core_end"] = str(target.get_state())
+        out["monotonic_after_s"] = time.monotonic()
         print(json.dumps(out), flush=True)
         if sample + 1 < cfg["samples"]:
             time.sleep(cfg["interval_ms"] / 1000.0)
@@ -530,6 +531,8 @@ def main():
                         help="read only the limited LCDM motion-phase telemetry symbols")
     parser.add_argument("--r04-timing", action="store_true",
                         help="read only the R04 scheduler/timing diagnostic symbols")
+    parser.add_argument("--r04-clock", action="store_true",
+                        help="read only uwTick and SystemCoreClock for a host-monotonic clock comparison")
     parser.add_argument("--arm-motion-phase", action="store_true",
                         help="enable the configured internal alternating PWM and one-shot guarded motion after zero-duty checks")
     parser.add_argument("--arm-motion-phase-only", action="store_true",
@@ -556,6 +559,13 @@ def main():
         parser.error("--arm-feedback-tolerance-adc must be in 1..32")
     if args.r01_ramp and args.r01_step_us not in (-3, 3):
         parser.error("--r01-ramp requires --r01-step-us 3 or -3")
+    if args.r04_clock and args.r04_timing:
+        parser.error("--r04-clock and --r04-timing are separate read-only modes")
+    if (args.r04_clock or args.r04_timing) and (
+            args.stop or args.arm_r01_motion or args.arm_r01_motion_only or
+            args.arm_motion_phase or args.arm_motion_phase_only or
+            args.enable_motion_phase_input or args.inject_touch_jog):
+        parser.error("R04 timing modes are read-only and cannot be combined with arm/write options")
     if args.watch_r01_ms and (not args.arm_r01_motion_only or
                               not 100 <= args.watch_r01_ms <= 10000):
         parser.error("--watch-r01-ms requires an arm-only R01 test and a 100..10000 ms window")
@@ -801,7 +811,9 @@ def main():
         ("s_tjc_uart_error_count", 4, False),
         ("SystemCoreClock", 4, False),
     )
-    if args.r04_timing:
+    if args.r04_clock:
+        names = tuple(item for item in names if item[0] in {"uwTick", "SystemCoreClock"})
+    elif args.r04_timing:
         timing_names = {
             "g_r04_scheduler_dropped_tick_count", "g_r04_scheduler_max_dropped_ticks",
             "g_r04_scheduler_overrun_context_nibbles", "g_r04_timing_samples",
@@ -810,7 +822,7 @@ def main():
             "g_r04_timing_bin_4_1501_2000", "g_r04_timing_bin_5_2001_4000",
             "g_r04_timing_bin_6_4001_10000", "g_r04_timing_bin_7_gt10000",
             "g_r04_timing_max_interval_us", "g_r04_timing_max_exec_us",
-            "g_r04_timing_exec_over_1000us",
+            "g_r04_timing_exec_over_1000us", "uwTick", "SystemCoreClock",
         }
         names = tuple(item for item in names if item[0] in timing_names)
     elif args.motion_phase or args.arm_motion_phase or args.enable_motion_phase_input or args.inject_touch_jog or args.redraw_r01_lcd:

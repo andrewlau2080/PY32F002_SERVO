@@ -1,0 +1,30 @@
+{
+  "board": "R494A force-coast",
+  "samples": 31,
+  "core_states": [
+    "State.RUNNING",
+    "State.SLEEPING"
+  ],
+  "host_clock": "Ubuntu time.monotonic() before/after each SWD read; midpoint used",
+  "duration_s_midpoint": 31.013432,
+  "uwTick_delta": 31003,
+  "endpoint_hz": 999.663632,
+  "regression_hz": 999.607669,
+  "nominal_error_ppm": -392.33,
+  "per_interval_hz_median": 999.6478,
+  "per_interval_hz_range": [
+    997.889497,
+    1000.969245
+  ],
+  "swd_read_latency_ms_range": [
+    28.343,
+    33.044
+  ],
+  "system_core_clock_hz": 24000000,
+  "scope_limits": [
+    "Independent host monotonic comparison estimates long-term average frequency, not traceable absolute calibration.",
+    "Sampling cadence includes 1 s sleep plus SWD read latency; interval rates contain host scheduling jitter.",
+    "Does not measure individual SysTick edges, fast-loop jitter, or H-bridge electrical edges."
+  ],
+  "raw_sha256": "a9366a1cd41f4192304f6747e200dd7170ee83de463fab3dc70214fc4403ec30"
+}
