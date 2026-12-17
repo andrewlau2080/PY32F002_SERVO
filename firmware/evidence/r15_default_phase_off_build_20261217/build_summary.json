@@ -1,0 +1,12 @@
+{
+  "candidate": "V10.6_R495D_DEFAULT_PHASE_OFF_TIMEOUT_GUARD_20261217",
+  "production_feedback_phase": false,
+  "built": true,
+  "flashed": false,
+  "bin_bytes": 17484,
+  "bin_sha256": "d5f2bbcb31d76ccd688ad957fa47a46b8ad557727489359c65011fa94746d779",
+  "text_bytes": 17360,
+  "data_bytes": 124,
+  "bss_bytes": 2292,
+  "scope": "Default production LCDM build confirms opt-in phase remains disabled; not flashed."
+}

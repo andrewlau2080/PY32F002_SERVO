@@ -106,3 +106,4 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 - `src/servo_control.c`阶段器800ms超时分支现调用`Servo_Adaptive_Update(..., false)`清除跨故障样本基准，复位速度观察种子和HOLD计时，并把故障状态帧目标归到当前反馈、误差归零；H桥保持coast、状态为`STALL_PROTECT`。新增回归断言覆盖学习样本无效及遥测清理。
 - production phase综合注入回归132/132（C99、C11及各自UBSan各33/33）；默认宏关闭速度回归20/20；production LCDM opt-in Ubuntu构建R495C通过。BIN 18,548B，SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，应用Flash余1,548B，text/data/BSS=18,424/124/2,308B。证据在`firmware/evidence/r10_r15_r16_phase_timeout_20261217/`及构建目录`build/releases/V10.6_R495C_PRODUCTION_PHASE_TIMEOUT_GUARD_20261217/`。
 - 候选未下载，默认功能仍关闭。该回归覆盖软件超时降级，不等于堵转/异常速度全分类、真实欠压/ADC故障注入或实体双桥互锁；R15仍未通过。
+- 单独的默认配置production LCDM交叉构建R495D也通过，确认`production_feedback_phase=false`：BIN 17,484B，SHA256=`d5f2bbcb31d76ccd688ad957fa47a46b8ad557727489359c65011fa94746d779`，未下载。构建日志与manifest见`firmware/evidence/r15_default_phase_off_build_20261217/`。
