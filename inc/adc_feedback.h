@@ -4,6 +4,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#ifndef SERVO_R15_ADC_FAULT_INJECTION
+#define SERVO_R15_ADC_FAULT_INJECTION 0
+#endif
+
+#if SERVO_R15_ADC_FAULT_INJECTION
+/* Diagnostic-only SWD controls. Override is inactive unless the explicit key
+ * is written; production builds do not contain these symbols or code. */
+extern volatile uint32_t g_r15_adc_injection_key;
+extern volatile uint16_t g_r15_adc_injection_raw;
+extern volatile uint8_t g_r15_adc_injection_age_ms;
+#endif
+
 void ADC_Feedback_Init(void);
 uint16_t ADC_Feedback_ReadRaw(void);
 uint16_t ADC_Feedback_ReadFastRaw(void);

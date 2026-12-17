@@ -25,6 +25,9 @@
 #ifndef SERVO_R01_TEST_ADC_JUMP_LIMIT_COUNT
 #define SERVO_R01_TEST_ADC_JUMP_LIMIT_COUNT 0U
 #endif
+#ifndef SERVO_R15_ADC_FAULT_INJECTION
+#define SERVO_R15_ADC_FAULT_INJECTION 0
+#endif
 #ifndef SERVO_ADC_SAMPLE_COUNT
 #define SERVO_ADC_SAMPLE_COUNT 4U
 #endif
@@ -56,6 +59,23 @@ volatile uint32_t s_adc_raw_sample_ms;
 volatile uint32_t s_adc_raw_sample_us_q4;
 volatile uint16_t g_adc_vdd_compensated_last;
 static uint8_t s_filter_seeded;
+#if SERVO_R15_ADC_FAULT_INJECTION
+#define SERVO_R15_ADC_INJECTION_KEY 0x52313541UL
+volatile uint32_t g_r15_adc_injection_key;
+volatile uint16_t g_r15_adc_injection_raw;
+volatile uint8_t g_r15_adc_injection_age_ms;
+
+static uint16_t adc_injected_value(uint16_t measured)
+{
+  if (g_r15_adc_injection_key == SERVO_R15_ADC_INJECTION_KEY)
+  {
+    uint16_t injected = g_r15_adc_injection_raw;
+    s_adc_raw_sample_ms = HAL_GetTick() - g_r15_adc_injection_age_ms;
+    return (injected > 4095U) ? 4095U : injected;
+  }
+  return measured;
+}
+#endif
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
 /* Diagnostic-only last batch, exposed for a post-run SWD read. */
 volatile uint16_t g_adc_diag_sample0;
@@ -368,6 +388,9 @@ uint16_t ADC_Feedback_ReadRaw(void)
   s_last_raw = (uint16_t)(sum / sample_count);
   s_adc_raw_sample_ms = HAL_GetTick();
   s_adc_raw_sample_us_q4 = Board_MicrosQ4();
+#if SERVO_R15_ADC_FAULT_INJECTION
+  s_last_raw = adc_injected_value(s_last_raw);
+#endif
   return s_last_raw;
 }
 
@@ -376,6 +399,9 @@ uint16_t ADC_Feedback_ReadFastRaw(void)
   s_last_raw = read_selected_channel_once();
   s_adc_raw_sample_ms = HAL_GetTick();
   s_adc_raw_sample_us_q4 = Board_MicrosQ4();
+#if SERVO_R15_ADC_FAULT_INJECTION
+  s_last_raw = adc_injected_value(s_last_raw);
+#endif
   return s_last_raw;
 }
 

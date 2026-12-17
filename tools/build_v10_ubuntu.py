@@ -176,6 +176,8 @@ def main():
                         help='repaint the LCDM diagnostic page every 250 ms for R04 load testing')
     parser.add_argument('--force-coast', action='store_true',
                         help='force H-bridge outputs to coast for non-moving diagnostics')
+    parser.add_argument('--r15-adc-fault-injection', action='store_true',
+                        help='add explicit-key SWD ADC override for R15 fault-path testing; requires production LCDM and force-coast')
     parser.add_argument('--disable-tjc-rx', action='store_true',
                         help='omit LCDM touch UART RX to reduce RAM/Flash for read-only diagnostics')
     parser.add_argument('--disable-tjc-lcdm', action='store_true',
@@ -600,6 +602,9 @@ def main():
         parser.error('--production-lcdm requires --profile lcdm')
     if args.production_feedback_phase and not (args.production_lcdm or args.production_loop_r01_test):
         parser.error('--production-feedback-phase requires --production-lcdm or the guarded production-loop R01 test')
+    if args.r15_adc_fault_injection and not (
+            args.profile == 'lcdm' and args.production_lcdm and args.force_coast):
+        parser.error('--r15-adc-fault-injection requires --profile lcdm --production-lcdm --force-coast')
     if args.production_lcdm and (args.internal_step_test or args.r04_ui_redraw_stress):
         parser.error('--production-lcdm cannot be combined with diagnostic test modes')
     if args.lcdm_motion_phase_test and (args.profile != 'lcdm' or args.production_lcdm or
@@ -812,6 +817,8 @@ def main():
         flags = flags + ['SERVO_ADC_LONG_SAMPLE_DIAGNOSTIC=1']
     if args.force_coast:
         flags = flags + ['SERVO_HBRIDGE_FORCE_COAST=1']
+    if args.r15_adc_fault_injection:
+        flags = flags + ['SERVO_R15_ADC_FAULT_INJECTION=1']
     if args.direction_probe:
         if not args.force_coast or not args.internal_step_test:
             parser.error('--direction-probe requires --internal-step-test --force-coast')
@@ -877,6 +884,8 @@ def main():
         print((out / 'build.log').read_text()[-4000:])
         raise SystemExit(result.returncode)
     build_log = (out / 'build.log').read_text(errors='replace')
+    if args.r15_adc_fault_injection and '-DSERVO_R15_ADC_FAULT_INJECTION=1' not in build_log:
+        raise SystemExit('R15 ADC injection macro is absent from the compiler command; candidate rejected')
     if args.production_feedback_phase and '-DSERVO_ENABLE_LCDM_PRODUCTION_PHASE=1' not in build_log:
         raise SystemExit('Production feedback-phase macro is absent from the compiler command; candidate rejected')
     if args.lcdm_motion_phase_test and (
@@ -1012,6 +1021,7 @@ def main():
                   provenance='Reconstructed V9.6 behavior; not a byte-exact recovery of the original C source')
     report['diagnostic_lcd_ui_disabled'] = args.disable_tjc_lcdm
     report['adc_sample_count'] = args.adc_sample_count
+    report['r15_adc_fault_injection'] = args.r15_adc_fault_injection
     report['r01_fixed_feedback_origin'] = args.r01_fixed_feedback_origin
     report['r01_staircase_direction'] = args.r01_staircase_direction
     report['r01_test_micro_kick_ms'] = args.r01_test_micro_kick_ms

@@ -133,3 +133,10 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 ## 2026-12-17 后续板况（R498D覆盖R498C）
 
 - R498D under-reset写后整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持、core Running；R01受限步进已结束，active=0、duty=0。没有发生贴轨/过期注入，故R15仍未通过，外部PWM继续最后。
+
+## 2026-12-17 R499B生产ADC故障SWD注入
+
+- 为实测正式`Servo_Control_Update1ms()` ADC贴轨/样本过期守卫，新增仅在`SERVO_R15_ADC_FAULT_INJECTION=1`构建时存在的RAM覆盖键和值/年龄变量；覆盖仅影响ADC读数，未改变生产故障判定逻辑。`tools/build_v10_ubuntu.py`新增受限构建参数，要求LCDM production + force-coast；`Makefile`拒绝在非production或非force-coast配置启用注入。涉及`Makefile`、`inc/adc_feedback.h`、`src/adc_feedback.c`、`tools/build_v10_ubuntu.py`、`tools/trigger_r15_adc_guard_swd.py`。
+- 首次构建因Makefile未把新变量转成编译宏而被构建器拒绝归档；加入显式宏映射与安全配置检查后R499B构建通过。板上脚本首轮在写入注入键前因pyOCD拒绝未对齐32位读取退出；下轮发现ELF启用short-enum，脚本已改为按真实字节布局读取状态/桥状态及`motor_duty`。高轨失败分支会清除注入键。上述失败均未驱动电机；第二轮首个注入周期触发后保持强制coast。
+- R499B BIN 17,712B，SHA256=`764c7fc42ddb5450633666a178c5a6375ca0007f31f4d806590092737e610d68`；ELF SHA256=`4fe24dcb762c6454538aa0a777e0036409927254af3b66384928e94f9617d583`。下载前板R498D全片20,480B SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`；2MHz under-reset后全片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，17,712B应用逐字节匹配、余下2,768B与下载前相同，SP=`0x20000c00`、PC=`0x08004215`、core Running。manifest注明force-coast和注入宏，未启用运动诊断。
+- SWD注入结果：初始raw=2328、NO_SIGNAL、bridge duty=0；raw=4095和raw=0分别触发`ADC_FAULT(5)`；raw=2000且样本年龄13ms仍保持故障；正常新样本后恢复至NO_SIGNAL。全部阶段motor duty=0、bridge duty=0、bridge state=COAST；结束raw=2329、注入键清零、core Running。主报告=`firmware/evidence/r15_adc_rail_guard_20261217/board_r499b_adc_injection_full.json`，SHA256=`bf69859d8c84dfd24f38ef165876c00e4fe8aa08deea94c6b447af5b60fe38a6`；先前高轨/过期/恢复报告仍保留为`board_r499b_adc_injection.json`。这是板上真实控制代码的SWD RAM数据注入，不是PA4电气开短路、实体欠压或阈值精度测量；force-coast构建也不能证明H桥焊盘互锁/死区波形。R15整项仍未通过；堵转/异常速度及电气桥臂实测待做，外部PWM留到最后。

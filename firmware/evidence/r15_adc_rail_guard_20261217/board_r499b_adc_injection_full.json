@@ -1,0 +1,76 @@
+{
+  "probe_uid": "070000011a5a5cc500000000000c00b6a5a5a5a597969908",
+  "core_start": "State.RUNNING",
+  "core_end": "State.RUNNING",
+  "elf_sha256": "4fe24dcb762c6454538aa0a777e0036409927254af3b66384928e94f9617d583",
+  "manifest": "/tmp/r499b_r15_adc_fault_manifest.json",
+  "force_coast_build": true,
+  "override_key_disabled_at_end": true,
+  "initial": {
+    "tick_ms": 330966,
+    "sample_ms": 330958,
+    "sample_age_ms": 8,
+    "raw_adc": 2328,
+    "state": 0,
+    "motor_duty": 0,
+    "bridge_duty": 0,
+    "bridge_state": 0
+  },
+  "high_rail_fault": {
+    "tick_ms": 331077,
+    "sample_ms": 331069,
+    "sample_age_ms": 8,
+    "raw_adc": 4095,
+    "state": 5,
+    "motor_duty": 0,
+    "bridge_duty": 0,
+    "bridge_state": 0
+  },
+  "low_rail_fault": {
+    "tick_ms": 331162,
+    "sample_ms": 331154,
+    "sample_age_ms": 8,
+    "raw_adc": 0,
+    "state": 5,
+    "motor_duty": 0,
+    "bridge_duty": 0,
+    "bridge_state": 0
+  },
+  "stale_sample_fault": {
+    "tick_ms": 331262,
+    "sample_ms": 331249,
+    "sample_age_ms": 13,
+    "raw_adc": 2000,
+    "state": 5,
+    "motor_duty": 0,
+    "bridge_duty": 0,
+    "bridge_state": 0
+  },
+  "healthy_recovery": {
+    "tick_ms": 331342,
+    "sample_ms": 331333,
+    "sample_age_ms": 9,
+    "raw_adc": 2000,
+    "state": 0,
+    "motor_duty": 0,
+    "bridge_duty": 0,
+    "bridge_state": 0
+  },
+  "final": {
+    "tick_ms": 331476,
+    "sample_ms": 331468,
+    "sample_age_ms": 8,
+    "raw_adc": 2329,
+    "state": 0,
+    "motor_duty": 0,
+    "bridge_duty": 0,
+    "bridge_state": 0
+  },
+  "high_rail_pass": true,
+  "low_rail_pass": true,
+  "stale_pass": true,
+  "recovery_pass": true,
+  "motor_drive": false,
+  "flash_written": false,
+  "note": "SWD overrides sampled ADC in RAM; this exercises production guard and force-coast bridge path, not sensor wiring or analog electrical faults."
+}

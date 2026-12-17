@@ -2571,3 +2571,7 @@ P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及�
 - **R497G之后的离板调整**：生产阶段器停速带8→2 Q4/ms、未训练回退制动距离32→48 ADC；新增低速停速带和提前反刹断言。production阶段回归192/192、R18简化六段模型6/6。R498B候选BIN SHA256=`8bd191a69f54290282579d2c0fb6d7feb7a38939434e3e1b17bc91e4626164fb`，尚未下载；证据与细节见R10记录和`firmware/evidence/r10_r16_motion_phase_20261217/phase_guarded_r498b/`、`firmware/evidence/r18_production_phase_six_20261217/phase_guarded_r498b/`。这不是板测；当前仍为R497G且已coast，R01结论不变，外部PWM留到最后。
 - **R498C覆盖当前板况（2026-12-17）**：R498B虽已下载，但固定锚2289与静态反馈2305–2306不符，未布防。R498C按2305锚点under-reset下载并做一次受限内部20µs单步；整片SHA256=`d340de1ef6ff64236fd2f7dcfd317df97d17bc943a9eb86b6186b72c4f88c98d`，应用匹配、间隙/尾384B保持、core Running。raw保护+9ADC后raw峰值+16ADC，反向bridge软件ticks42；active0、duty0。R01内部微步结论不变，R10/R16失败仍在，外部PWM未用且留到最后。完整证据见R10文档和`firmware/evidence/r10_r16_motion_phase_20261217/r498c_fixed_origin_single20_board.json`。
 - **R498D当前板况（覆盖R498C，2026-12-17）**：内部1500→1510µs单步触发raw保护，锁点raw相对锚+13ADC、raw峰值+26ADC，未出现反桥tick；停后raw/filtered约2329–2330ADC，active0/duty0、core Running。整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持。R10/R16仍未通过；R01结论不变；外部PWM留到最后。证据见R10文档及`firmware/evidence/r10_r16_motion_phase_20261217/r498d_fixed_origin_single10_board.json`。
+
+## 2026-12-17 后续R15板况覆盖（R499B）
+
+- 当前板已由R498D覆盖为R499B force-coast ADC故障注入版；R01/R10/R16结论不变。R499B整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，17,712B应用匹配、尾区保持、core Running；高轨/低轨/过期SWD注入已结束，注入键清零、active与bridge duty为0。详见`docs/r15_validation_20261111.md`。外部PWM仍未接入验证并留到最后。
