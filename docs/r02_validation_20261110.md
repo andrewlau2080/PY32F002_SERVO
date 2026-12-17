@@ -283,3 +283,8 @@ R02 仍未通过：需要先确认方向并改善起始阶段同步采集，再�
 - 使用与板上R499B逐字节匹配的ELF，通过DAPLink attach读取10秒窗口；核心始终Running，未停核、未读ADC_DR、未触发运动或Flash写入。首次快照把ADC样本tick放在长串行读取序列中，得到不可信的负样本年龄；工具`tools/capture_r02_adc_registers_swd.py`随后把raw/VDD/sample tick放到末尾连续读取，并复采。首次读序数据只保留作失败记录，不作为结论。
 - 最终72帧/9.870秒：raw ADC 2327–2330（中位2328），VDD估值3320–3338mV（中位3336）；PA4 MODER=analog、PUPDR=no-pull。tick与样本时间戳分开SWD读取，6–9ms的年龄包含总线读取延时，不能据此推断实时守卫的准确样本年龄。CSV=`firmware/evidence/r02_r499b_static_20261217/live_coherent.csv` SHA256=`64fc9e3e8fe1497fc99bc5502d04191bdf170e690937df391f929d583a1814ae`；摘要=`firmware/evidence/r02_r499b_static_20261217/summary.json` SHA256=`b150115fdee66d1374760006f8dfec6d3671e499a8703e08940b742f0e0d39b8`。采集器修正后SHA256=`23a39fb7d7a28abaa644b3d36716d7771a6873a0682c0abeacb20ff9fa164a18`。
 - 这只更新force-coast板的数字静态基线，不能给出PA4/VDDA实际伏特值、马达电源、负载瞬态或角度校准；没有理由改比例补偿。R02仍未通过上述实测门槛，当前R499B保持active=0/duty=0。
+
+## 2026-12-17 旧版电源原理图交叉核对
+
+- 检视项目根目录`../C8051F850 SCH.pdf`（2020-08-25旧版C8051F850原理图，SHA256=`c4aaf75f0aabfc7fc1699c90cec6406532bf171c18b0f8b25477d7d25d0a01d1`）：该图把舵机电机/H桥接至DC6V输入，逻辑MCU由ME6209-3.3V产生VDD；VR1为5k电位器，接逻辑VDD/GND，滑臂接MCU ADC输入。它支持“旧版设计中马达电源与MCU VDD分开、反馈可能按VDD比例激励”的结论。
+- 文件明确是C8051F850旧版，不是当前PY32F002 TSSOP20仿真板原理图，不能证明当前板PA0/PA4实际走线、电机电源测点或共地状态。当前R499B/R500B的VREFINT只估MCU供电；R02仍需当前板电路版本/走线对应、独立PA4/VDDA测量和带载同刻数据，未加VDD比例补偿。
