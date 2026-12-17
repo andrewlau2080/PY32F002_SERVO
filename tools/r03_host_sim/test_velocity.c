@@ -131,6 +131,23 @@ int main(void)
           motion_output.phase == LCDM_MOTION_PHASE_REVERSE_BRAKE &&
           motion_output.signed_duty_permille == -180, 1);
   }
+  {
+    LcdmProductionMotionState motion_state;
+    LcdmProductionMotionOutput motion_output;
+    LcdmProductionMotion_Reset(&motion_state);
+    (void)LcdmProductionMotion_Update(&motion_state, 0U, 1500U, true, true,
+                                      0, 0, 220U, 0U, 0U);
+    motion_output = LcdmProductionMotion_Update(
+        &motion_state, 1U, 1510U, true, true, 14 * 16, 0,
+        220U, 0U, 0U);
+    check("10-us command change stays below production planner arm threshold",
+          motion_output.active, 0);
+    motion_output = LcdmProductionMotion_Update(
+        &motion_state, 2U, 1520U, true, true, 28 * 16, 0,
+        220U, 0U, 0U);
+    check("planner arms when accumulated command reaches 20 us",
+          motion_output.active && motion_output.newly_armed, 1);
+  }
   command_us = 1500U;
   now_ms = 2000U; feedback = 2000U; input_valid = true;
   params.reverse_pause_ms = 0U;

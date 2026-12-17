@@ -480,3 +480,10 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - **R498C失败，R10/R16仍未通过。** 新的48-count回退制动距离使反桥阶段出现，但没有把惯性残差压进保护窗；本轮后停止追加运动。当前板R498C、active=0、duty=0、core Running。下一步先用已有事件和生产状态机确定“raw guard停机后滑行”所需刹车相位/保护窗关系，再决定下一候选；不能把反桥ticks记作客户曲线验收。外部PWM仍最后。
 - **R498D更小10µs步进复核（2026-12-17）**：写前R498C整片SHA256=`d340de1ef6ff64236fd2f7dcfd317df97d17bc943a9eb86b6186b72c4f88c98d`；R498D BIN 14,484B SHA256=`e92b11cbfc75203394be931b38a372ff0525ffa7478b44cfa26c34a15331248c`，以2312ADC重锚、10µs步进、220‰、±8ADC及2秒保护。under-reset写后全片=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、间隙/尾384B保持、core Running。锚点2312±3通过；一次1500→1510µs后，锁原因2、锁点raw+13、filtered位移峰值+3、raw最大+26ADC；锁时软件duty仍+220‰，正桥537tick、反桥0、pad mismatch=0。停后raw/filtered稳定2329–2330，active0/duty0。证据`firmware/evidence/r10_r16_motion_phase_20261217/r498d_fixed_origin_single10_board.json`。
 - **R498D失败**：更小脉宽仍在滤波速度/方向赶上前触发raw保护，随后超出±8ADC窗口；这说明仅加大fallback距离不足以解决10µs低能量步进下的观测延迟。当前板R498D、停稳反馈约2330ADC、active=0、duty=0、core Running。R10/R16仍未通过；暂停继续调大幅度，先完善raw速度/制动触发与guard联动的离板时序测试，再决定下一板测。外部PWM仍最后。
+
+### 2026-12-17 R498D路径归因复核
+
+- 对照`inc/lcdm_production_motion.h`的`arm_step_us=20`与R498D manifest中的10µs命令，确认R498D没有满足production motion planner的启动边沿；因此该轮**不是生产阶段器10µs性能测试**。production planner只在有效命令变化≥20µs后active。R498D测到的是显式arm诊断下的旧micro-step路径及其raw guard行为。
+- R498D raw guard在+13ADC锁存、峰值+26ADC，锁点软件duty仍+220‰且无反桥tick；R498C 20µs命令满足阶段器启动门槛，确实产生42个反向bridge软件tick，但raw峰值仍+16ADC。两轮都失败，但失败机制不同：R498C是已进入生产阶段器而制动未能压住滑行；R498D是低于阶段器门槛，不能用于判断production planner能否控制该小步。
+- 离板控制路径检查的下一项是给production planner的启动边界加显式测试，并确认当命令变化不足20µs时系统应由标准闭环而非阶段planner接管；对10µs生产定位问题，需先定义安全的阶段器小步启动策略和新的输出/位移保护，再考虑板测。当前不追加动作，不因R498D结果调高驱动或扩大保护窗。外部PWM仍留最后。
+- 已在`tools/r03_host_sim/test_velocity.c`加入边界断言：1500→1510µs不布防；相对原命令累积至1520µs后，production planner布防。正式`servo_control.c`阶段器回归现在C99/C11及各自UBSan共**200/200**通过；新增证据`firmware/evidence/r10_r16_motion_phase_20261217/arm_boundary_r498d/`。测试源SHA256=`2fab71168b471279073e0c631dfdd09eb87c53b0885c5710b97553a6c2214415`，报告SHA256=`f1fe96adeefc9cbbdcad41841c11059183b513db223f117216c6767abe609001`。这验证启动门槛的代码行为，不会改变10µs小步不启动planner的设计，也不等于新的实板通过。
