@@ -166,3 +166,7 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 - 找到此前导出的8通道CSV：`firmware/evidence/logicdata_exports_20261122/{1000-1500,1500-2000,2000-1000}_all8.csv`。新增`tools/analyze_customer_logic_csv.py`，不预设接线/极性，统计Channel 2/3/6/7转换数，并按相邻转换间隔≤150µs分出持续≥4ms片段；每段报告跨度、重复周期、高/低电平时长和高电平比例。报告=`firmware/evidence/r17_customer_trace_analysis_20261217/report.json`，分析器SHA256=`d591e612bca5570406be93d6c6f2ca0e1f864a38f4c4c68f27dc727b7e7eb5f3`，报告SHA256=`c34544aaa323b66cb3689bd0c2302fb5465f5bb80954bfac3752b6e0fc41fc6`。
 - 三份文件分别有42,039/50,483/78,007行、覆盖9.424/10.260/18.725秒；只有Channel 6发生切换（19,458/20,070/35,002次），Channel 2/3/7在导出中恒定。Channel 6长片段周期中位均约62.5µs；1000→1500与1500→2000文件各重复出现约94.6ms、median high 56µs（89.6%高电平比例）的长段，2000→1000文件重复约175.7ms、median high 48.5µs（77.6%）；相邻较短低比例片段约27–36ms或45–50ms。统计边界是描述性分段，不把高/低电平直接命名为drive/brake/coast。
 - 这修正了“仍缺三份CSV导出”的旧记录：数字文件本身已在仓库，且已有页面可显示；现在有可量化的Channel 6序列特征作为后续控制曲线设计线索。仍缺Channel 2/3/6/7到物理桥臂的可靠映射、第四份1000→2000导出、Analog1/反馈，以及我方同一时基双桥/速度/位置实测。因此客户策略阶段语义仍未被完全解码，R16仍未通过；仿真板外部PWM输入仍留最后。
+
+## 2026-12-17 当前板覆盖（R499B force-coast）
+
+- R10/R16最后运动诊断仍是R498C/D，未被后续覆盖结论推翻：R498C停点超±8，R498D低于production planner 20µs启动门槛。现板R499B已用于R15和R02/R04只读检查，整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，force-coast、core Running、active=0/duty=0；本板没有R10/R16运动或外部PWM输入。R16仍未通过。

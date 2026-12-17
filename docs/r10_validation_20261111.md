@@ -488,3 +488,7 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 离板控制路径检查的下一项是给production planner的启动边界加显式测试，并确认当命令变化不足20µs时系统应由标准闭环而非阶段planner接管；对10µs生产定位问题，需先定义安全的阶段器小步启动策略和新的输出/位移保护，再考虑板测。当前不追加动作，不因R498D结果调高驱动或扩大保护窗。外部PWM仍留最后。
 - 已在`tools/r03_host_sim/test_velocity.c`加入边界断言：1500→1510µs不布防；相对原命令累积至1520µs后，production planner布防。正式`servo_control.c`阶段器回归现在C99/C11及各自UBSan共**200/200**通过；新增证据`firmware/evidence/r10_r16_motion_phase_20261217/arm_boundary_r498d/`。测试源SHA256=`2fab71168b471279073e0c631dfdd09eb87c53b0885c5710b97553a6c2214415`，报告SHA256=`f1fe96adeefc9cbbdcad41841c11059183b513db223f117216c6767abe609001`。这验证启动门槛的代码行为，不会改变10µs小步不启动planner的设计，也不等于新的实板通过。
 - 边界回归后只读重新读取DAPLink整片Flash：20,480B，SHA256仍为`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，与R498D原读回一致，core Running；证据备份`build/board_readback/20261217_r498d_recheck/`。未写Flash、未运行动作。SWD显示的版本字符串仍为通用`P50 V10.6R13LCD`/`P50 V10.6`，因此板身份以整片哈希及应用逐字节匹配记录为准。
+
+## 2026-12-17 后续当前板覆盖（R499B force-coast）
+
+- R498D仍是最新R10/R16运动结果：10µs未启动production planner，raw锁点+13、峰值+26ADC、无反桥tick；R498C 20µs已运行planner但峰值+16ADC。其后R499B用于R15 ADC守卫SWD注入，已覆盖R498D；R499B整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，应用匹配、force-coast、core Running、active=0/duty=0。没有在R499B上运行R10/R16运动，也没有外部PWM。R10/R16失败原因与结论不变；先完成raw速度/guard联动设计及独立双桥测量条件，再安排受限运动。

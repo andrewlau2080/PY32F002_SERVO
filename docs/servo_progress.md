@@ -32,7 +32,7 @@
 | R07 自适应控制参数 | 🟨 离板通过 | 控制边界/变化率回归24/24；fallback duty不越过max duty；R05/R06受影响回归复跑通过 | 真实增益、置信度、最终duty与反馈同步验证；customer profile集成策略和板上效果。 |
 | R08 连续轨迹 | 🟨 离板通过 | 轨迹边界17/17；旧slew测试入口已改为调用生产helper，7/7；输出guard C99/C11 + UBSan各9/9 | 当前板版本的真实行程、反向与波形连续性。 |
 | R09 制动距离预测 | 🟨 离板通过 | 停车距离算法含极值输入边界10/10、候选构建 | 实测速度/减速度、预测刹车点与实际停点对照。 |
-| R10 反向制动 | 🟨 部分完成 | R479A/R481A反向100µs尾误差+3/0ADC；R480A正向重复尾误差−8/−1ADC；production `servo_control.c` opt-in回归200/200；R498C已观察到反桥软件ticks。 | R498C峰值+16ADC、R498D+26ADC，均未达±8。R498D的10µs未启动production planner；还缺raw速度联动、重复合格停点、客户完整轨迹、H桥波形及5–8V带载。 |
+| R10 反向制动 | 🟨 部分完成 | R479A/R481A反向100µs尾误差+3/0ADC；R480A正向重复尾误差−8/−1ADC；production `servo_control.c` opt-in回归200/200；R498C已观察到反桥软件ticks。当前R499B force-coast、core Running、active=0/duty=0。 | R498C峰值+16ADC、R498D+26ADC，均未达±8。R498D的10µs未启动production planner；还缺raw速度联动、重复合格停点、客户完整轨迹、H桥波形及5–8V带载。 |
 | R11 到位与HOLD | 🟨 部分完成 | 稳定计时器UBSan回归48/48（提交`ae58f38`）；两控制路径已有离板结果 | 实板长时静稳、外力偏移后释放恢复、HOLD桥输出及稳定时间。 |
 | R12 性能指标 | 🟨 规格已明确 | 角度/回中规格来源已核对并写入记录 | 同版实体角度误差、过冲、静态抖动和稳定时间测量。 |
 | R13 学习模型持久化 | 🟨 部分实现 | 当前双槽store mock Flash回归33/33；CRC/身份筛选和记录自检 | 生产模型快照与保存调用、运行资格、掉电/复位与漂移验证。 |
@@ -41,8 +41,8 @@
 | R16 客户曲线适配 | 🟨 部分完成 | production `servo_control.c` opt-in阶段器200/200（C99/C11+UBSan各50/50）；guard联测18/18；客户边界8/8；三份全通道数字CSV提取出仅Channel 6变化及周期/长段统计；R498C已触发42个反向bridge软件tick。 | R498C惯性峰值+16ADC；R498D 10µs低于20µs planner启动门槛，不能算planner实测。客户阶段语义、完整曲线和真实双路电气对照未完成。 |
 | R17 波形对照 | 🟨 工具可用 | VCD/CSV解析器回归6/6；三份USBee CSV页面和分段统计报告已生成 | 客户通道映射/Analog1与我方同步双路PWM/反馈尚缺；页面仍非同步比较。 |
 | R18 六段往返 | 🟨 模型通过 | production opt-in阶段器确定性简化plant六段6/6，误差−3至+3ADC、峰值占空≤300‰；旧通用控制器稳定门槛6/6（20–26ms）。 | LCDM目标板同机构重复六段往返、双向反馈和物理波形记录。 |
-| R19 版本与构建身份 | 🟨 部分完成 | R482A生产配置manifest产物及43/43工作树/归档源文件哈希匹配；候选未下载 | 最终产品候选、发布清单和唯一板镜像身份闭环。 |
-| R20 下载与验收流程 | 🟨 流程有记录 | R498B/C/D按2MHz under-reset下载并整片读回，应用/间隙/尾384B核对通过。 | 仅诊断镜像流程；最终产品候选下载及R01–R22放行清单未完成。 |
+| R19 版本与构建身份 | 🟨 部分完成 | 当前工作树 production LCDM 构建BIN 17,764B；47/47工作树/归档输入及4项产物哈希匹配；未下载 | provenance仍为V9.6重建、并非原始C源码字节恢复；最终产品候选、放行清单和唯一板镜像身份闭环。 |
+| R20 下载与验收流程 | 🟨 流程有记录 | R499B当前force-coast镜像已核对；R498B/C/D诊断镜像under-reset下载及整片读回有记录。 | 新production候选未下载；非外部PWM整机验收和R01–R22放行清单未完成。 |
 | R21 工况模型适配 | 🟨 部分实现 | model/profile/fingerprint/supply继续fail-closed；当前双槽store回归33/33 | 配置真实profile/供电身份、首台档案和跨工况适配验证。 |
 | R22 校准与实体量程 | 🟨 文档完成 | R499B静态raw/VDD快照已记录，PA4 analog/no-pull；规格/名义映射表已整理 | 独立PA4/VDDA电压、实体角度、行程和PWM映射校准。 |
 
@@ -94,7 +94,8 @@
 
 ## 2026-12-17 最新实板状态与后续（覆盖以下旧板况）
 
-- 用户已确认本轮仿真器/板始终接通。当前R498D under-reset写后整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持、core Running；停后active=0、duty=0，反馈约2329–2330ADC。2026-12-17边界回归后只读复查整片哈希相同、core Running，未写Flash或动作；证据`build/board_readback/20261217_r498d_recheck/`。
+- 当前仿真器已接通。R499B force-coast覆盖R498D：整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，17,712B应用匹配、尾部2,768B与下载前一致、core Running；active=0、duty=0。R499B完成R15高/低ADC轨、过期样本RAM注入及恢复，以及R02静态ADC/VDD和R04只读时钟对照；未运行R10/R16运动、未写Flash、未触发外部PWM。证据见R15/R02/R04验证文档及对应`firmware/evidence/`目录。
+- R498D边界回归后只读复查（切换至R499B前）整片哈希仍为`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`、core Running；证据`build/board_readback/20261217_r498d_recheck/`。
 - R10/R16阶段规划已进入正式`Servo_Control_Update1ms()` opt-in路径。当前停速带2 Q4/ms、无训练回退刹车距离48ADC；主机阶段回归200/200，确定性R18六段模型6/6。新增边界断言确认1500→1510µs不启动planner，累计到1520µs才启动。R498C的20µs命令满足门槛，出现42个反桥软件tick但raw超±8ADC；R498D的10µs命令低于门槛，未运行该planner，旧micro-step路径锁点+13ADC、峰值+26ADC、无反桥tick。证据`firmware/evidence/r10_r16_motion_phase_20261217/arm_boundary_r498d/`。应先补raw速度/输出仲裁离板审查再决定受限板测；不能将R498D当作production planner的10µs结果，也不能把软件GPIO计数当作波形证据。
 - R01内部阶段一灵敏度及阶段二100µs路径等效按用户要求暂时放行：R413C两次同向消隙后+1µs响应通过；R410A单次与R412A分段+100µs差4ADC。外部输入PWM和完整产品验收仍未做。
 - 先完成其余可独立软件/板测项目；PA3外部PWM输入、脉宽和失联恢复验证最后处理。R02/R04/R05/R06/R07/R08/R09/R11–R22剩余整机或工况证据按上表与各Rxx文档继续推进。

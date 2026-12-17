@@ -64,3 +64,9 @@
 - R04诊断源码继续变化后，重新从当前工作树构建`V10.6_R493A_PRODUCTION_IDENTITY_20261216/`，明确启用production LCDM、关闭motion-phase测试及外部PWM测试。BIN 17,424B SHA256=`71b15562d3a9703639d48b272ca7ea802b10a45df174700cd050cf485a9fe058`，与R482A尺寸候选BIN相同；本轮新manifest与归档仍是当前输入快照。
 - 新manifest的43个source/config输入逐项对照当前工作树43/43匹配，`source.tar.gz`成员43/43也匹配；BIN/ELF/HEX/MAP身份在manifest内列全。镜像未下载，未更改板况。
 - 这更新了R19的当前生产输入身份审计，仍不等于最终产品发布批准：产品功能、尚未通过的需求、真实H桥波形及最终板镜像闭环未完成。
+
+## 2026-12-17 当前工作树重建（production LCDM）
+
+- 使用固定Ubuntu工具链从当前工作树构建`build/releases/V10.6_TSSOP20_PRODUCTION_REBUILD_20261217/`。manifest标记`production_lcdm=true`、`production_feedback_phase=false`、`production_loop_r01_test=false`、`r01_external_input_test=false`、`force_coast=false`、`flashed=false`；BIN 17,764B SHA256=`29caff3aaf31dbf0c9c2fc7a53195026ce4ea8f8ecea3bf27dd4d0e01ecbcc7a`，manifest SHA256=`e8ea5fe85d55572c9ea9b23697aad3dead89d152aee634bbe4bdaacfa29deeb8`。
+- 47/47源码/配置输入与当前工作树匹配，归档`source.tar.gz`中47/47输入匹配；ELF/BIN/HEX/MAP共4项产物大小及SHA256均与manifest一致。Ubuntu构建成功。该构建没有做外部PWM输入验证，亦未下载，仿真板保持R499B force-coast。
+- **限制与状态**：manifest声明`provenance="Reconstructed V9.6 behavior; not a byte-exact recovery of the original C source"`。因此这是可复现的当前production配置构建候选，不是经产品放行的唯一镜像；R19只完成当前输入与产物身份复核，R20仍未通过。候选本身非force-coast，不能用作本轮板测镜像。后续先关闭非外部PWM需求及产品放行条件，再决定唯一版本；外部PWM留最后。
