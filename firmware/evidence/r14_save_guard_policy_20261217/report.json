@@ -28,7 +28,7 @@
   "files_sha256": {
     "inc/servo_model_save_guard.h": "aea779336b29e6ea8917899c7188c4428380dcc53131408dbc0971b941821f2f",
     "inc/servo_model_store.h": "beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561",
-    "tools/r14_host_sim/test_model_save_guard.c": "3e31ad5cbdaf080d0e1063f2473433dd59e835c31bc03cf7476773d95b6e2e49",
-    "tools/r14_host_sim/run_model_save_guard.py": "9832939d31e532b43855fc698f28518b4a9fe54386bba38ab0f4875dba7f5683"
+    "tools/r14_host_sim/test_model_save_guard.c": "e6f3488dc4fd2e08961c6ac7698b2eb1f32cca34f73e0990a820feb202f26741",
+    "tools/r14_host_sim/run_model_save_guard.py": "777fd6ac08cee86b75d0bf788ef219b0d7144cb19f0ce7c953e6553da5c47a09"
   }
 }

@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = (
@@ -26,18 +27,20 @@ def main():
                                          ("c11", "c11", False),
                                          ("c99_ubsan", "c99", True),
                                          ("c11_ubsan", "c11", True)):
-        binary = args.output / ("test_model_save_guard_" + variant)
-        command = ["cc", "-std=" + standard, "-Wall", "-Wextra", "-Werror",
-                   "-I", str(ROOT / "inc"),
-                   str(ROOT / "tools/r14_host_sim/test_model_save_guard.c"),
-                   "-o", str(binary)]
-        if sanitize:
-            command.append("-fsanitize=undefined")
-        build = subprocess.run(command, capture_output=True, text=True)
-        (args.output / (variant + "_compile.log")).write_text(build.stdout + build.stderr)
-        if build.returncode:
-            raise SystemExit("Model-save guard compile failed: " + variant)
-        result = subprocess.run([str(binary.resolve())], capture_output=True, text=True)
+        with tempfile.TemporaryDirectory(prefix="model_save_guard_") as temp_dir:
+            binary = Path(temp_dir) / ("test_model_save_guard_" + variant)
+            command = ["cc", "-std=" + standard, "-Wall", "-Wextra", "-Werror",
+                       "-I", str(ROOT / "inc"),
+                       str(ROOT / "tools/r14_host_sim/test_model_save_guard.c"),
+                       "-o", str(binary)]
+            if sanitize:
+                command.append("-fsanitize=undefined")
+            build = subprocess.run(command, capture_output=True, text=True)
+            (args.output / (variant + "_compile.log")).write_text(
+                build.stdout + build.stderr)
+            if build.returncode:
+                raise SystemExit("Model-save guard compile failed: " + variant)
+            result = subprocess.run([str(binary.resolve())], capture_output=True, text=True)
         text = result.stdout + result.stderr
         (args.output / (variant + "_results.txt")).write_text(text)
         passed = sum(line.startswith("PASS:") for line in result.stdout.splitlines())

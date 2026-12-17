@@ -1,1 +1,258 @@
-#include <stdio.h>\n#include <string.h>\n\n#include "servo_model_save_guard.h"\n\nstatic unsigned failures;\n\nstatic void check(const char *name, bool pass)\n{\n  printf("%s: %s\n", pass ? "PASS" : "FAIL", name);\n  if (!pass) failures++;\n}\n\nstatic ServoModelSaveGuardEvidence evidence(uint32_t now_ms)\n{\n  ServoModelSaveGuardEvidence value = {0};\n  value.now_ms = now_ms;\n  value.feedback_adc = 2000U;\n  value.input_valid = true;\n  value.feedback_valid = true;\n  value.vdd_healthy = true;\n  value.fault_free = true;\n  value.bridge_coasted = true;\n  value.maintenance_window = true;\n  return value;\n}\n\nstatic ServoLearnedModel model(void)\n{\n  ServoLearnedModel value;\n  memset(&value, 0, sizeof(value));\n  value.model_id = 11U;\n  value.profile_id = 3U;\n  value.calibration_fingerprint = 0xA1234567UL;\n  value.reference_motor_supply_mv = 5000U;\n  value.confidence_permille = 700U;\n  value.motion_sample_count = 32U;\n  value.brake_sample_count = 12U;\n  value.successful_move_count = 4U;\n  value.speed_gain_q8_forward = 256U;\n  value.speed_gain_q8_reverse = 256U;\n  value.brake_accel_q8_forward = 180U;\n  value.brake_accel_q8_reverse = 160U;\n  value.mean_abs_stop_error_count = 8U;\n  value.p95_overshoot_count = 16U;\n  value.mean_settle_time_ms = 100U;\n  return value;\n}\n\nstatic void seed_and_stabilize(ServoModelSaveGuardState *state,\n                               ServoModelSaveGuardEvidence *sample,\n                               uint32_t start_ms)\n{\n  *sample = evidence(start_ms);\n  (void)ServoModelSaveGuard_Update(state, sample, NULL, NULL, false);\n  for (uint32_t elapsed = 1U;\n       elapsed <= SERVO_MODEL_SAVE_STATIONARY_MS; ++elapsed)\n  {\n    sample->now_ms = start_ms + elapsed;\n    (void)ServoModelSaveGuard_Update(state, sample, NULL, NULL, false);\n  }\n}\n\nint main(void)\n{\n  ServoModelSaveGuardState state;\n  ServoModelSaveGuardEvidence sample;\n  ServoLearnedModel candidate = model();\n  ServoLearnedModel saved = model();\n  ServoModelSaveGuard_Reset(&state);\n  sample = evidence(100U);\n  check("first healthy sample only seeds stationary timer",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  for (uint32_t t = 101U; t <= 1100U; ++t)\n  {\n    sample.now_ms = t;\n    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n  }\n  sample.now_ms = 1101U;\n  check("permission is required after stationary dwell",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  sample.explicit_permission = true;\n  sample.now_ms = 1102U;\n  check("one explicit permission edge grants one qualified save",\n        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  sample.now_ms++;\n  check("permission cannot grant a second save in the same boot",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 2000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("long stationary dwell then permission permits initial model",\n        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  ServoModelSaveGuard_Reset(&state);\n  sample = evidence(3000U);\n  sample.explicit_permission = true;\n  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n  for (uint32_t t = 3001U; t <= 4000U; ++t)\n  {\n    sample.now_ms = t;\n    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n  }\n  sample.now_ms = 4001U;\n  check("permission held from before dwell is not treated as fresh approval",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  sample.explicit_permission = false;\n  sample.now_ms++;\n  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("fresh permission edge after dwell grants save",\n        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  const unsigned unsafe_count = 6U;\n  for (unsigned i = 0U; i < unsafe_count; ++i)\n  {\n    ServoModelSaveGuard_Reset(&state);\n    seed_and_stabilize(&state, &sample, 5000U + i * 2000U);\n    sample.explicit_permission = false;\n    sample.now_ms++;\n    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n    sample.now_ms++;\n    switch (i)\n    {\n      case 0: sample.input_valid = false; break;\n      case 1: sample.feedback_valid = false; break;\n      case 2: sample.vdd_healthy = false; break;\n      case 3: sample.fault_free = false; break;\n      case 4: sample.bridge_coasted = false; break;\n      default: sample.maintenance_window = false; break;\n    }\n    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n    sample.input_valid = true;\n    sample.feedback_valid = true;\n    sample.vdd_healthy = true;\n    sample.fault_free = true;\n    sample.bridge_coasted = true;\n    sample.maintenance_window = true;\n    sample.explicit_permission = true;\n    sample.now_ms++;\n    check("unsafe evidence resets stillness and denies save",\n          !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  }\n\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 20000U);\n  sample.applied_duty_permille = 1;\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("nonzero software output denies save",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 22000U);\n  sample.feedback_adc = 2002U;\n  sample.now_ms++;\n  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("feedback motion restarts stillness dwell",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  ServoModelSaveGuard_Reset(&state);\n  sample = evidence(24000U);\n  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n  sample.now_ms += SERVO_MODEL_SAVE_MAX_SAMPLE_GAP_MS + 1U;\n  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("stale sample gap restarts stillness dwell",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 26000U);\n  candidate.confidence_permille = SERVO_MODEL_SAVE_MIN_CONFIDENCE - 1U;\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("low confidence candidate denied",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  candidate = model();\n  candidate.brake_sample_count = SERVO_MODEL_SAVE_MIN_BRAKE_SAMPLES - 1U;\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 28000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("insufficient direction brake samples denied",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  candidate = model();\n  candidate.motion_sample_count = SERVO_MODEL_SAVE_MIN_MOTION_SAMPLES - 1U;\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 38000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("insufficient motion samples denied",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  candidate = model();\n  candidate.successful_move_count = SERVO_MODEL_SAVE_MIN_SUCCESSFUL_MOVES - 1U;\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 40000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("too few successful moves denied",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n  candidate = model();\n  candidate.reference_motor_supply_mv = 0U;\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 42000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("unknown motor supply identity denied",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  candidate = model();\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 30000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("unchanged saved model is not rewritten",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, &saved, true));\n  candidate.confidence_permille += SERVO_MODEL_SAVE_MIN_CONFIDENCE_GAIN - 1U;\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 32000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("sub-threshold confidence change is not persisted",\n        !ServoModelSaveGuard_Update(&state, &sample, &candidate, &saved, true));\n  candidate.confidence_permille++;\n  ServoModelSaveGuard_Reset(&state);\n  seed_and_stabilize(&state, &sample, 34000U);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("material confidence improvement can be persisted",\n        ServoModelSaveGuard_Update(&state, &sample, &candidate, &saved, true));\n  candidate = model();\n  candidate.mean_abs_stop_error_count -= SERVO_MODEL_SAVE_MIN_ERROR_IMPROVEMENT;\n  check("material stop-error improvement is recognized",\n        ServoModelSaveGuard_HasMaterialImprovement(&candidate, &saved));\n  candidate = model();\n  candidate.model_id++;\n  check("different model identity cannot overwrite active profile",\n        !ServoModelSaveGuard_HasMaterialImprovement(&candidate, &saved));\n\n  ServoModelSaveGuard_Reset(&state);\n  uint32_t wrap_start = UINT32_MAX - 500U;\n  seed_and_stabilize(&state, &sample, wrap_start);\n  sample.explicit_permission = true;\n  sample.now_ms++;\n  check("stationary dwell works across millisecond tick wrap",\n        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));\n\n  printf("Model-save guard checks: %s (%u failures)\n",\n         failures ? "FAIL" : "PASS", failures);\n  return failures ? 1 : 0;\n}\n
+#include <stdio.h>
+#include <string.h>
+
+#include "servo_model_save_guard.h"
+
+static unsigned failures;
+
+static void check(const char *name, bool pass)
+{
+  printf("%s: %s\n", pass ? "PASS" : "FAIL", name);
+  if (!pass) failures++;
+}
+
+static ServoModelSaveGuardEvidence evidence(uint32_t now_ms)
+{
+  ServoModelSaveGuardEvidence value = {0};
+  value.now_ms = now_ms;
+  value.feedback_adc = 2000U;
+  value.input_valid = true;
+  value.feedback_valid = true;
+  value.vdd_healthy = true;
+  value.fault_free = true;
+  value.bridge_coasted = true;
+  value.maintenance_window = true;
+  return value;
+}
+
+static ServoLearnedModel model(void)
+{
+  ServoLearnedModel value;
+  memset(&value, 0, sizeof(value));
+  value.model_id = 11U;
+  value.profile_id = 3U;
+  value.calibration_fingerprint = 0xA1234567UL;
+  value.reference_motor_supply_mv = 5000U;
+  value.confidence_permille = 700U;
+  value.motion_sample_count = 32U;
+  value.brake_sample_count = 12U;
+  value.successful_move_count = 4U;
+  value.speed_gain_q8_forward = 256U;
+  value.speed_gain_q8_reverse = 256U;
+  value.brake_accel_q8_forward = 180U;
+  value.brake_accel_q8_reverse = 160U;
+  value.mean_abs_stop_error_count = 8U;
+  value.p95_overshoot_count = 16U;
+  value.mean_settle_time_ms = 100U;
+  return value;
+}
+
+static void seed_and_stabilize(ServoModelSaveGuardState *state,
+                               ServoModelSaveGuardEvidence *sample,
+                               uint32_t start_ms)
+{
+  *sample = evidence(start_ms);
+  (void)ServoModelSaveGuard_Update(state, sample, NULL, NULL, false);
+  for (uint32_t elapsed = 1U;
+       elapsed <= SERVO_MODEL_SAVE_STATIONARY_MS; ++elapsed)
+  {
+    sample->now_ms = start_ms + elapsed;
+    (void)ServoModelSaveGuard_Update(state, sample, NULL, NULL, false);
+  }
+}
+
+int main(void)
+{
+  ServoModelSaveGuardState state;
+  ServoModelSaveGuardEvidence sample;
+  ServoLearnedModel candidate = model();
+  ServoLearnedModel saved = model();
+  ServoModelSaveGuard_Reset(&state);
+  sample = evidence(100U);
+  check("first healthy sample only seeds stationary timer",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  for (uint32_t t = 101U; t <= 1100U; ++t)
+  {
+    sample.now_ms = t;
+    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+  }
+  sample.now_ms = 1101U;
+  check("permission is required after stationary dwell",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  sample.explicit_permission = true;
+  sample.now_ms = 1102U;
+  check("one explicit permission edge grants one qualified save",
+        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  sample.now_ms++;
+  check("permission cannot grant a second save in the same boot",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 2000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("long stationary dwell then permission permits initial model",
+        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  ServoModelSaveGuard_Reset(&state);
+  sample = evidence(3000U);
+  sample.explicit_permission = true;
+  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+  for (uint32_t t = 3001U; t <= 4000U; ++t)
+  {
+    sample.now_ms = t;
+    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+  }
+  sample.now_ms = 4001U;
+  check("permission held from before dwell is not treated as fresh approval",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  sample.explicit_permission = false;
+  sample.now_ms++;
+  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("fresh permission edge after dwell grants save",
+        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  const unsigned unsafe_count = 6U;
+  for (unsigned i = 0U; i < unsafe_count; ++i)
+  {
+    ServoModelSaveGuard_Reset(&state);
+    seed_and_stabilize(&state, &sample, 5000U + i * 2000U);
+    sample.explicit_permission = false;
+    sample.now_ms++;
+    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+    sample.now_ms++;
+    switch (i)
+    {
+      case 0: sample.input_valid = false; break;
+      case 1: sample.feedback_valid = false; break;
+      case 2: sample.vdd_healthy = false; break;
+      case 3: sample.fault_free = false; break;
+      case 4: sample.bridge_coasted = false; break;
+      default: sample.maintenance_window = false; break;
+    }
+    (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+    sample.input_valid = true;
+    sample.feedback_valid = true;
+    sample.vdd_healthy = true;
+    sample.fault_free = true;
+    sample.bridge_coasted = true;
+    sample.maintenance_window = true;
+    sample.explicit_permission = true;
+    sample.now_ms++;
+    check("unsafe evidence resets stillness and denies save",
+          !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  }
+
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 20000U);
+  sample.applied_duty_permille = 1;
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("nonzero software output denies save",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 22000U);
+  sample.feedback_adc = 2002U;
+  sample.now_ms++;
+  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("feedback motion restarts stillness dwell",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  ServoModelSaveGuard_Reset(&state);
+  sample = evidence(24000U);
+  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+  sample.now_ms += SERVO_MODEL_SAVE_MAX_SAMPLE_GAP_MS + 1U;
+  (void)ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("stale sample gap restarts stillness dwell",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 26000U);
+  candidate.confidence_permille = SERVO_MODEL_SAVE_MIN_CONFIDENCE - 1U;
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("low confidence candidate denied",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  candidate = model();
+  candidate.brake_sample_count = SERVO_MODEL_SAVE_MIN_BRAKE_SAMPLES - 1U;
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 28000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("insufficient direction brake samples denied",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  candidate = model();
+  candidate.motion_sample_count = SERVO_MODEL_SAVE_MIN_MOTION_SAMPLES - 1U;
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 38000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("insufficient motion samples denied",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  candidate = model();
+  candidate.successful_move_count = SERVO_MODEL_SAVE_MIN_SUCCESSFUL_MOVES - 1U;
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 40000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("too few successful moves denied",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+  candidate = model();
+  candidate.reference_motor_supply_mv = 0U;
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 42000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("unknown motor supply identity denied",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  candidate = model();
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 30000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("unchanged saved model is not rewritten",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, &saved, true));
+  candidate.confidence_permille += SERVO_MODEL_SAVE_MIN_CONFIDENCE_GAIN - 1U;
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 32000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("sub-threshold confidence change is not persisted",
+        !ServoModelSaveGuard_Update(&state, &sample, &candidate, &saved, true));
+  candidate.confidence_permille++;
+  ServoModelSaveGuard_Reset(&state);
+  seed_and_stabilize(&state, &sample, 34000U);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("material confidence improvement can be persisted",
+        ServoModelSaveGuard_Update(&state, &sample, &candidate, &saved, true));
+  candidate = model();
+  candidate.mean_abs_stop_error_count -= SERVO_MODEL_SAVE_MIN_ERROR_IMPROVEMENT;
+  check("material stop-error improvement is recognized",
+        ServoModelSaveGuard_HasMaterialImprovement(&candidate, &saved));
+  candidate = model();
+  candidate.model_id++;
+  check("different model identity cannot overwrite active profile",
+        !ServoModelSaveGuard_HasMaterialImprovement(&candidate, &saved));
+
+  ServoModelSaveGuard_Reset(&state);
+  uint32_t wrap_start = UINT32_MAX - 500U;
+  seed_and_stabilize(&state, &sample, wrap_start);
+  sample.explicit_permission = true;
+  sample.now_ms++;
+  check("stationary dwell works across millisecond tick wrap",
+        ServoModelSaveGuard_Update(&state, &sample, &candidate, NULL, false));
+
+  printf("Model-save guard checks: %s (%u failures)\n",
+         failures ? "FAIL" : "PASS", failures);
+  return failures ? 1 : 0;
+}
