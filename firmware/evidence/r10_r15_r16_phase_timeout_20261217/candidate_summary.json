@@ -1,0 +1,17 @@
+{
+  "candidate": "V10.6_R495C_PRODUCTION_PHASE_TIMEOUT_GUARD_20261217",
+  "production_feedback_phase": true,
+  "flashed": false,
+  "board_status": "Simulator dismantled by user; last known image was R494A before dismantling; current hardware image is unknown.",
+  "bin_bytes": 18548,
+  "bin_sha256": "1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5",
+  "flash_app_budget_bytes": 20096,
+  "flash_app_budget_remaining_bytes": 1548,
+  "text_bytes": 18424,
+  "data_bytes": 124,
+  "bss_bytes": 2308,
+  "host_phase_timeout_regression_passed": 132,
+  "host_phase_timeout_regression_failed": 0,
+  "default_feature_disabled": true,
+  "scope": "Build and source/host regression only; not flashed, no physical motion, electrical bridge or external PWM validation."
+}

@@ -1112,10 +1112,19 @@ void Servo_Control_Update1ms(void)
         brake_accel_q8, brake_samples);
     if (production_motion_output.phase == LCDM_MOTION_PHASE_TIMEOUT)
     {
+      /* A phase timeout invalidates the velocity interval and learner seed.
+       * Do not let the first post-fault sample bridge across the fault. */
+      Servo_Adaptive_Update(now_ms, 0, 0, false);
+      s_velocity_seeded = 0U;
+      s_velocity_input_was_valid = 0U;
       HBridge_Coast();
       s_status.state = SERVO_STATE_STALL_PROTECT;
+      s_status.target_adc = feedback;
+      s_status.error_adc = 0;
       s_status.motor_duty = 0;
       s_stall_ms = 0U;
+      s_hold_active = 0U;
+      ServoStabilityTimer_Reset(&s_hold_settle_timer);
       return;
     }
   }

@@ -158,6 +158,11 @@ int main(void)
     run(t, 2000U, true);
   check("phase timeout fails closed with zero output",
         duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_STALL_PROTECT, 1);
+  check("phase timeout invalidates the adaptive learner sample", measured_valid, false);
+  check("phase timeout clears stale position error",
+        Servo_Control_GetStatus().error_adc, 0);
+  check("phase timeout publishes current feedback as safe target",
+        Servo_Control_GetStatus().target_adc, feedback);
 #endif
   return failures ? 1 : 0;
 }

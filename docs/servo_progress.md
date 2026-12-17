@@ -82,6 +82,7 @@
 | 2026-12-17 | R14/R21模型持久化身份来源复核 | `5ea7d25` | 已推送至`origin/v9.6r1-from-v9.5`；默认model/profile及生产供电身份仍为0，store安全拒绝加载；未猜填身份、未写Flash |
 | 2026-12-17 | R18 R495B production phase六段简化对象回放6/6 | `fc9a03c` | 已推送至`origin/v9.6r1-from-v9.5`；终误差−3/+1/0/+3/−3/+3 ADC；duty≤300‰；无实板/桥脚证据 |
 | 2026-12-17 | R10/R15/R16 production阶段器反向暂停回归120/120 | `ca1b938` | 已推送至`origin/v9.6r1-from-v9.5`；请求反向制动后先coast 8ms，等待结束才counter-drive；硬件死区仍未测 |
+| 2026-12-17 | R15阶段超时冻结学习修复、132/132回归及R495C opt-in构建 | 待提交 | BIN 18,548B，SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`；未下载，默认功能关闭 |
 
 ## 最新实板状态（2026-12-16）
 

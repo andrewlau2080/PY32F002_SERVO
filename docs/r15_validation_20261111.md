@@ -100,3 +100,9 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 
 - 在同一正式控制函数回归中加入`reverse_pause_ms=8`场景：阶段器请求反向制动时，输出先保持0；死区结束后才允许counter-drive。C99/C11及UBSan各30/30，共120/120，覆盖既有阶段器、VDD-low取消及换向软件等待；报告见`firmware/evidence/r10_r15_r16_phase_deadtime_20261217/`。
 - 这是控制状态/注入反馈回归，不测MCU引脚和H桥芯片的电气不重叠、死区实际宽度或故障下桥臂态。未构建、下载或动作；R15整项未通过。
+
+## 2026-12-17 阶段超时学习器冻结与候选构建
+
+- `src/servo_control.c`阶段器800ms超时分支现调用`Servo_Adaptive_Update(..., false)`清除跨故障样本基准，复位速度观察种子和HOLD计时，并把故障状态帧目标归到当前反馈、误差归零；H桥保持coast、状态为`STALL_PROTECT`。新增回归断言覆盖学习样本无效及遥测清理。
+- production phase综合注入回归132/132（C99、C11及各自UBSan各33/33）；默认宏关闭速度回归20/20；production LCDM opt-in Ubuntu构建R495C通过。BIN 18,548B，SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，应用Flash余1,548B，text/data/BSS=18,424/124/2,308B。证据在`firmware/evidence/r10_r15_r16_phase_timeout_20261217/`及构建目录`build/releases/V10.6_R495C_PRODUCTION_PHASE_TIMEOUT_GUARD_20261217/`。
+- 候选未下载，默认功能仍关闭。该回归覆盖软件超时降级，不等于堵转/异常速度全分类、真实欠压/ADC故障注入或实体双桥互锁；R15仍未通过。
