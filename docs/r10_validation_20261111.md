@@ -481,6 +481,12 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - **R498D更小10µs步进复核（2026-12-17）**：写前R498C整片SHA256=`d340de1ef6ff64236fd2f7dcfd317df97d17bc943a9eb86b6186b72c4f88c98d`；R498D BIN 14,484B SHA256=`e92b11cbfc75203394be931b38a372ff0525ffa7478b44cfa26c34a15331248c`，以2312ADC重锚、10µs步进、220‰、±8ADC及2秒保护。under-reset写后全片=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、间隙/尾384B保持、core Running。锚点2312±3通过；一次1500→1510µs后，锁原因2、锁点raw+13、filtered位移峰值+3、raw最大+26ADC；锁时软件duty仍+220‰，正桥537tick、反桥0、pad mismatch=0。停后raw/filtered稳定2329–2330，active0/duty0。证据`firmware/evidence/r10_r16_motion_phase_20261217/r498d_fixed_origin_single10_board.json`。
 - **R498D失败**：更小脉宽仍在滤波速度/方向赶上前触发raw保护，随后超出±8ADC窗口；这说明仅加大fallback距离不足以解决10µs低能量步进下的观测延迟。当前板R498D、停稳反馈约2330ADC、active=0、duty=0、core Running。R10/R16仍未通过；暂停继续调大幅度，先完善raw速度/制动触发与guard联动的离板时序测试，再决定下一板测。外部PWM仍最后。
 
+### 2026-12-17 R500B raw速度守卫单步实板结果
+
+- R499B整片备份后，构建并下载`V10.6_R500B_RAW_VELOCITY_GUARD_SINGLE20_SWDR5_20261217`。候选显式启用production feedback phase和R01 production-loop单步、固定绝对锚2328ADC、20µs内部命令、220‰限幅、±8ADC位置窗、2s测试截止；外部输入测试关闭、LCD UI与micro-trace关闭。关闭LCD UI是为满足TSSOP20空间限制；曾尝试带LCD/micro-trace构建，链接超Flash 564B、RAM 32B，未下载。最终BIN 14,676B SHA256=`33bdf1be0090be823194d9f00755eda8c6e50ddd0e898e9391d6206824f152f1`，ELF SHA256=`716f0f2da30417a7707448c15e73a6328c129a8df268d54ef9110113d8efd7b6`，manifest SHA256=`6a5bbccb075d23ee456e51f1238e0e8b63ae50fc19059f9a503926a4620fdc3a`。2MHz under-reset下载成功；写后整片读回SHA256=`467f00d7c2b3af7f24d8964db44e876d2481311048079656ede51dff5c8aa7cd`，应用读回校验通过、尾区保持、core Running。读回报告`build/board_readback/20261217_r500b_single20_after_flash/report.json`。
+- 布防前3帧确认feedback 2329–2330、filtered 2330、VDD 3333mV、active=0、duty=0；符合2328±3锚点。一次内部20µs动作后6帧快照显示raw相对锚点峰值9ADC，filtered峰值5ADC，正向桥软件ticks=750、反向ticks=0、最高duty=220‰；保护结果为position lock reason=2，active=0。随后执行stop/coast复读4帧，core Running、active=0，duty当前为0；运动过程最高占空仍记录为220‰。动作未通过±8ADC窗，测试已停，未再触发动作。SWD桥脚逻辑计数不是外部电气波形。
+- 关键判断：本R01单步诊断路径由自身raw位置守卫锁停，未调用R16生产阶段器里新增的多样本raw velocity vote。因此该轮不能验证raw velocity guard能否提早制动；观察到raw峰值+9ADC仍说明此诊断环存在采样/停机延迟。结构化实板记录为`firmware/evidence/r10_r16_motion_phase_20261217/r500b_r01_single20_board.json`。下一步先离板审查R01诊断分支与production phase的共用入口，并为实际生产阶段器选用独立有界phase测试入口；不要把此结果记作R10/R16通过。R10/R16仍未通过：没有对应新guard实板阶段行为、客户完整轨迹、零速捕获、实体PA6/PB0双路波形与负载范围验收。外部PWM输入仍留到最后。
+
 ### 2026-12-17 R498D路径归因复核
 
 - 对照`inc/lcdm_production_motion.h`的`arm_step_us=20`与R498D manifest中的10µs命令，确认R498D没有满足production motion planner的启动边沿；因此该轮**不是生产阶段器10µs性能测试**。production planner只在有效命令变化≥20µs后active。R498D测到的是显式arm诊断下的旧micro-step路径及其raw guard行为。
@@ -492,3 +498,11 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 ## 2026-12-17 后续当前板覆盖（R499B force-coast）
 
 - R498D仍是最新R10/R16运动结果：10µs未启动production planner，raw锁点+13、峰值+26ADC、无反桥tick；R498C 20µs已运行planner但峰值+16ADC。其后R499B用于R15 ADC守卫SWD注入，已覆盖R498D；R499B整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，应用匹配、force-coast、core Running、active=0/duty=0。没有在R499B上运行R10/R16运动，也没有外部PWM。R10/R16失败原因与结论不变；先完成raw速度/guard联动设计及独立双桥测量条件，再安排受限运动。
+
+## 2026-12-17 raw速度联动修复（R500A，未下载）
+
+- 复核R498C同一20µs动作：滤波位移峰值仅5ADC，但raw峰值+16ADC；raw guard锁存时仍需完成反向制动，生产阶段器此前只用滤波速度计算停车距离，存在反馈滤波滞后低估速度的路径。该差异解释了为何不能把filtered结果当作停车安全量。
+- 新增`inc/lcdm_raw_velocity_guard.h`，接入`src/servo_control.c`的opt-in production phase：仅消费年龄≤4ms的raw ADC批次；至少2/3个不同样本各有≥2ADC同方向变化，才允许raw速度替代滤波速度，而且只取绝对值更大的速度用于阶段器停车距离/零速判定。单点尖峰、无效输入、过期样本及长间隔都回退滤波速度并清除raw资格。普通闭环默认未启用该phase，force-coast验证镜像也保持桥输出禁用。
+- 回归在`tools/r03_host_sim/test_velocity.c`加入raw守卫与production phase联动场景；C99/C11及UBSan四配置总计**252/252**（每配置63/63），报告`firmware/evidence/r10_r16_motion_phase_20261217/raw_velocity_guard_r4/report.json`，SHA256=`0e2ea07c15d9d6c418a02d558c8c91f5545d87dccf7288aa6a986847965ba104`。除单点尖峰、2/3持续运动、方向反转、tick回绕及过期失败关闭外，integration场景确认只出现一个raw运动样本时不刹车，第二个同向raw样本确认后会在滤波反馈静止时进入production反向制动。
+- Ubuntu目标构建`V10.6_R500A_RAW_VELOCITY_GUARD_PHASE_FORCE_COAST_20261217/`通过：BIN 19,032B，SHA256=`65b956d51ebcd7b575dcc5097a62aa80c9853beb729bf25ac3314c47bb9ed4b0`；manifest 48/48工作树/归档输入与4项产物哈希一致，`force_coast=true`、phase=true、`flashed=false`。另生成同源production构建`V10.6_TSSOP20_PRODUCTION_R500A_20261217/`：BIN 19,140B，SHA256=`c52afc6727b8f89af2bddf1b960400fd2fc9df75dafe294e93a315139397cb65`；48项输入及4项产物核对一致，phase=true、`force_coast=false`、`flashed=false`。后者仅作构建身份归档，不用于板测。
+- **本轮结果边界**：R500A均未下载，当前板仍R499B force-coast，active=0、duty=0。算法仅经离板合成反馈验证；没有运动/负载下的raw噪声分布、实际制动距离、零速方向切换或真实桥波形证据。R10/R16仍未通过；下一步先用受限重复动作验证R500A raw辅助是否降低R498C式filtered/raw分歧与过冲，且须保持既有绝对位置/时间保护，客户完整曲线与物理波形仍待补。外部PWM留最后。

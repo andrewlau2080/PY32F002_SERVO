@@ -9,6 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 FILES = (
     "inc/lcdm_production_motion.h",
+    "inc/lcdm_raw_velocity_guard.h",
     "inc/lcdm_motion_phase.h",
     "inc/servo_adc_rail_guard.h",
     "src/servo_control.c",

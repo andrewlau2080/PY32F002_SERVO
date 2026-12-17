@@ -16,7 +16,9 @@
 #error Production feedback phase requires SERVO_PRODUCTION_LCDM=1
 #endif
 #include "lcdm_production_motion.h"
+#include "lcdm_raw_velocity_guard.h"
 static LcdmProductionMotionState s_lcdm_production_motion;
+static LcdmRawVelocityGuard s_lcdm_raw_velocity_guard;
 #endif
 
 static ServoAdcRailGuardState s_adc_rail_guard;
@@ -603,6 +605,7 @@ void Servo_Control_Init(void)
   s_reverse_brake_until_ms = 0U;
 #if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
   LcdmProductionMotion_Reset(&s_lcdm_production_motion);
+  LcdmRawVelocityGuard_Reset(&s_lcdm_raw_velocity_guard);
   s_lcdm_production_motion.last_command_us =
       Servo_Params_Get()->pulse_center_us;
   s_lcdm_production_motion.command_seeded = 1U;
@@ -797,6 +800,7 @@ void Servo_Control_Update1ms(void)
   {
 #if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
     LcdmProductionMotion_Reset(&s_lcdm_production_motion);
+    LcdmRawVelocityGuard_Reset(&s_lcdm_raw_velocity_guard);
     s_lcdm_production_motion.last_command_us = input_us;
     s_lcdm_production_motion.command_seeded = 1U;
 #endif
@@ -1128,6 +1132,15 @@ void Servo_Control_Update1ms(void)
 #if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
   {
     bool brake_reverse = (velocity_q4 < 0);
+    int16_t phase_velocity_q4 = (int16_t)velocity_q4;
+    bool raw_velocity_selected = false;
+    (void)LcdmRawVelocityGuard_Update(
+        &s_lcdm_raw_velocity_guard, now_ms,
+        ADC_Feedback_GetRawSampleMs(), ADC_Feedback_GetRaw(),
+        (int16_t)velocity_q4, input_valid && velocity_valid,
+        &phase_velocity_q4, &raw_velocity_selected);
+    (void)raw_velocity_selected;
+    brake_reverse = (phase_velocity_q4 < 0);
     uint16_t brake_accel_q8 = brake_reverse ?
         g_servo_adaptive_brake_accel_q8_reverse :
         g_servo_adaptive_brake_accel_q8_forward;
@@ -1137,7 +1150,7 @@ void Servo_Control_Update1ms(void)
     int32_t phase_error_q4 = (int32_t)error * 16;
     production_motion_output = LcdmProductionMotion_Update(
         &s_lcdm_production_motion, now_ms, input_us, input_valid,
-        velocity_valid, phase_error_q4, velocity_q4, control_max_duty,
+        velocity_valid, phase_error_q4, phase_velocity_q4, control_max_duty,
         brake_accel_q8, brake_samples);
     if (production_motion_output.phase == LCDM_MOTION_PHASE_TIMEOUT)
     {

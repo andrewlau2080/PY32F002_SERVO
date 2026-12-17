@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-17",
+  "image": "V10.6_R500B_RAW_VELOCITY_GUARD_SINGLE20_SWDR5_20261217",
+  "bin_bytes": 14676,
+  "bin_sha256": "33bdf1be0090be823194d9f00755eda8c6e50ddd0e898e9391d6206824f152f1",
+  "manifest_sha256": "6a5bbccb075d23ee456e51f1238e0e8b63ae50fc19059f9a503926a4620fdc3a",
+  "flash_sha256": "467f00d7c2b3af7f24d8964db44e876d2481311048079656ede51dff5c8aa7cd",
+  "preflash_flash_sha256": "26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f",
+  "flash_bytes": 20480,
+  "application_readback_matches_bin": true,
+  "preserved_tail": true,
+  "core_after_test": "State.RUNNING",
+  "prearm": {
+    "samples": 3,
+    "feedback_adc_min": 2329,
+    "feedback_adc_max": 2330,
+    "filtered_adc": 2330,
+    "vdd_mv": 3333,
+    "active": 0,
+    "duty": 0,
+    "arm_gate": "2328 +/- 3 ADC passed"
+  },
+  "test": {
+    "internal_step_us": 20,
+    "max_duty_permille": 220,
+    "position_limit_adc": 8,
+    "hard_timeout_ms": 2000,
+    "raw_peak_displacement_adc": 9,
+    "filtered_peak_displacement_adc": 5,
+    "forward_bridge_software_ticks": 750,
+    "reverse_bridge_software_ticks": 0,
+    "lock_reason": 2,
+    "result": "failed_position_window"
+  },
+  "poststop": {
+    "action": "SWD stop/coast then four read-only snapshots",
+    "active": 0,
+    "duty": 0,
+    "core": "State.RUNNING"
+  },
+  "interpretation": "The R01 diagnostic path tripped its own raw displacement guard and did not exercise the production raw velocity vote. Software bridge tick counters are not an external electrical waveform measurement.",
+  "external_pwm_used": false
+}

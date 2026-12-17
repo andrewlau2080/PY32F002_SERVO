@@ -170,3 +170,13 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 ## 2026-12-17 当前板覆盖（R499B force-coast）
 
 - R10/R16最后运动诊断仍是R498C/D，未被后续覆盖结论推翻：R498C停点超±8，R498D低于production planner 20µs启动门槛。现板R499B已用于R15和R02/R04只读检查，整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，force-coast、core Running、active=0/duty=0；本板没有R10/R16运动或外部PWM输入。R16仍未通过。
+
+## 2026-12-17 raw速度停车输入更新（R500A，离板）
+
+- R498C raw位移峰值+16ADC、滤波峰值仅+5ADC说明production planner存在速度观测滤波滞后。R500A在phase planner中加入raw ADC差分速度候选：新鲜度≤4ms、2/3不同样本每次变化≥2ADC且方向一致后，只有raw速度绝对值大于filtered估计时才用于制动预测；尖峰、时序间断、反向过渡及输入无效均保守回退。
+- production `servo_control.c` 连同新守卫及联动场景在C99/C11+UBSan四种构建共252/252；报告`firmware/evidence/r10_r16_motion_phase_20261217/raw_velocity_guard_r4/report.json` SHA256=`0e2ea07c15d9d6c418a02d558c8c91f5545d87dccf7288aa6a986847965ba104`。R500A force-coast目标构建通过、BIN SHA256=`65b956d51ebcd7b575dcc5097a62aa80c9853beb729bf25ac3314c47bb9ed4b0`。当前板未下载此候选，仍为R499B force-coast；没有客户Channel到物理桥映射、整段同步反馈或实际双桥波形。R16仅增加了控制器算法依据，整体仍未通过，外部PWM仍留最后。
+
+## 2026-12-17 R500B受限单步及production路径回归复跑
+
+- R500B实板受限单步结果和镜像哈希记录在本文件对应的R10章节。它触发的是R01专用raw位移保护，不覆盖R16 production阶段器raw速度投票；raw峰偏移+9ADC、filtered +5ADC，超过±8ADC窗，当前板已停机coast。因R01诊断输入有效性与production PWM路径不同，不将该次结果用于R16 pass/fail之外的旁证。
+- 重跑production阶段器注入反馈测试252/252（C99、C11、C99+UBSan、C11+UBSan各63/63），报告`firmware/evidence/r10_r16_motion_phase_20261217/raw_velocity_guard_r5/report.json` SHA256=`0e2ea07c15d9d6c418a02d558c8c91f5545d87dccf7288aa6a986847965ba104`。测试确认raw velocity guard接入`Servo_Control_Update1ms()`时序逻辑；不含实际PWM有效输入、实体电机、外部桥脚波形或客户完整曲线。R16仍未通过，外部PWM输入验证仍留到最后。

@@ -79,3 +79,9 @@
 ## 2026-12-16 离板复跑
 
 - 通用速度20/20、adaptive时间归一19/19、LCDM observer19/19、RX ring171/171通过，合计229/229。报告汇总`firmware/evidence/host_recheck_20261216/report.json`。未运行外部PWM捕获，实际UART压力和内部制动时基同步测量仍待做。
+
+## 2026-12-17 raw velocity guard改动后的兼容回归
+
+- R10/R16新增raw速度停车输入守卫后，受影响的通用速度runner复跑31/31通过；报告`firmware/evidence/r03_lcdm_observer_20261217/raw_velocity_guard_compat_r3/report.json`，SHA256=`befe1e7780217ca2485277c0d68582669c29c0dbc1cefeab1e626bf3a7233ffc`。修改后的共用host测试源码SHA256=`b9a0b9e20b4fa2d8d89edba812cc15763c2313243eff0c32d98fdae38c7cd031`；该新增守卫只接入opt-in LCDM production phase，不改变generic生产控制路径。
+- 2026-12-17后续复跑仍为31/31通过，报告`firmware/evidence/r03_lcdm_observer_20261217/raw_velocity_guard_compat_r4/report.json` SHA256同为`befe1e7780217ca2485277c0d68582669c29c0dbc1cefeab1e626bf3a7233ffc`，输入源码哈希一致。
+- 此项是软件兼容回归，不代表LCDM真实速度计量通过。R03仍缺当前版同动作同步的raw/filtered反馈、observer速度、signed duty和独立外部速度基准，UART真实突发及H桥物理波形也未测。

@@ -10,6 +10,7 @@
 - **2026-12-17 R10/R16阶段控制续验：** R497G内部20µs单步失败，raw guard在+9ADC锁存后惯性滑至+23ADC，未观察到反向bridge tick；板已coast。停速带从8降为2 Q4/ms、未训练回退制动距离从32增至48 ADC；新增0.5 ADC/ms与40-count早刹断言。production阶段回归192/192，R18确定性简化plant六段6/6（误差−3至+3ADC、峰值占空≤300‰）。R498B受限候选构建14,484B，SHA256=`8bd191a69f54290282579d2c0fb6d7feb7a38939434e3e1b17bc91e4626164fb`，未下载。报告在`firmware/evidence/r10_r16_motion_phase_20261217/phase_guarded_r498b/`与`firmware/evidence/r18_production_phase_six_20261217/phase_guarded_r498b/`。R10/R16仍未通过。
 - **2026-12-17最新板况（R498D）**：R498C的20µs步进raw+9ADC触发保护、反桥42 tick但惯性峰值+16ADC；R498D的10µs步进仍触发保护，锁点+13ADC、raw峰值+26ADC、无反桥tick。R498D写后整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持、core Running，停后active=0、duty=0。R10/R16未通过；R01临时放行口径不变；外部PWM未用并仍排最后。详情见R10/R01/R15记录。
 - **2026-12-17 R15板上故障注入（R499B，覆盖R498D）**：raw=4095高轨、raw=0低轨和样本年龄13ms均进入ADC_FAULT；恢复有效样本后退出。无输入信号静止观察16帧约1.7s，NO_SIGNAL/input_valid=false且motor/bridge duty持续为0。全过程force-coast有效，最终注入键清零、core Running。R499B整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，17,712B应用匹配、下载前后其余2,768B一致。只证明生产ADC守卫RAM注入及无输入静止软件状态，不证明传感器电气故障或H桥焊盘互锁；R15仍未整项通过。完整报告`firmware/evidence/r15_adc_rail_guard_20261217/board_r499b_fault_suite.json`。
+- **2026-12-17当前板况（R500B覆盖R499B）**：R499B已备份后切换为R500B受限单步候选。整片写后SHA256=`467f00d7c2b3af7f24d8964db44e876d2481311048079656ede51dff5c8aa7cd`，14,676B应用匹配、尾区保持、core Running。单次20µs/220‰内部步进后raw峰值偏移+9ADC、filtered峰+5ADC，position lock触发；stop/coast复读active=0、duty=0。该轮不通过±8ADC窗，且R01诊断没有走production raw-velocity vote。R10/R16仍未通过；外部PWM未动并仍排最后。完整记录见R01/R10验证文档。
 - **2026-12-17 R16/R17客户逻辑文件复核**：仓库已有三份8通道CSV；新增可复现片段统计脚本/JSON。三个导出均只有Channel 6发生切换，周期中位约62.5µs；1000→1500与1500→2000重复约94.6ms长段，2000→1000约175.7ms。通道物理映射、有效极性、驱动/制动/滑行阶段仍未知，不能用这些数字波形直接改参数。证据见`docs/r16_validation_20261111.md`、`docs/r17_validation_20261111.md`及`firmware/evidence/r17_customer_trace_analysis_20261217/report.json`。
 
 状态说明：✅ 为最终通过；🟨 为部分完成/临时放行，仍有整项门槛；⬜ 为尚无足够通过证据。只有完成需求自身的整机验收并记录证据，才把状态改为✅。
@@ -23,26 +24,26 @@
 
 | 项目 | 当前状态 | 已通过/完成的子项 | 尚未完成的验收 |
 |---|---|---|---|
-| R01 输入范围与灵敏度 | 🟨 内部两阶段临时放行 | R413C内部两阶段临时放行；R498C/D诊断板当前coast、active=0/duty=0。较早R481A只读确认PA3/TIM1 CC1已配置；PWM捕获主机四配置各147/147通过。 | 外部源边沿/脉宽/边界/失联恢复实测留到其他事项完成后最后执行。R481A快照edge_count=0、valid=0，不算输入通过。详情见R01记录及`firmware/evidence/r01_ext_input_capture_hw_20261216.jsonl`。 |
+| R01 输入范围与灵敏度 | 🟨 内部两阶段临时放行 | R413C内部两阶段临时放行；R500B受限20µs内部单步触发raw位置保护，峰值raw偏移9ADC、filtered偏移5ADC，随后active=0/duty=0。该路径未调用production raw-velocity vote，不覆盖既有R01内部结论。 | 外部源边沿/脉宽/边界/失联恢复实测留到其他事项完成后最后执行。既有R481A edge_count=0、valid=0，不算输入通过。详情见R01/R10记录。 |
 | R02 反馈采样与滤波 | 🟨 部分支持 | 手动转动时反馈ADC随位置变化；生产ADC回归TSSOP20 59/59；R499B静态只读72帧/9.87s，raw 2327–2330、VDD估值3320–3338mV、PA4 analog/no-pull，core Running | PA4相对地及VDDA同刻可溯源电压、有效角度校准、负载下供电影响。SWD串行时间戳含读取延迟，静止值不能替代电压/负载证据。 |
-| R03 速度时间基准 | 🟨 离板通过 | 通用速度20/20；adaptive制动时间归一19/19；LCDM observer19/19；RX ring171/171。当前外部捕获快照未见PWM边沿。 | 继续完成内部加减速/制动同步速度采样及UART实际突发压力；外部PWM周期/脉宽实板输入验证列为最后阶段。 |
+| R03 速度时间基准 | 🟨 离板通过 | 通用速度主回归20/20；raw velocity guard改动后兼容复跑31/31；adaptive时间归一19/19；LCDM observer19/19；RX ring171/171。当前外部捕获快照未见PWM边沿。 | LCDM实板加减速/制动同步速度采样、独立速度基准及UART实际突发压力；外部PWM周期/脉宽实板输入验证列为最后阶段。 |
 | R04 快环调度 | 🟨 部分通过 | R488A UI压力实测零新增丢tick；R499B只读32.061s主机时钟对照998.759Hz、SystemCoreClock 24MHz、core Running | 可溯源绝对校准、单周期抖动、真实输出延迟与双向H桥波形。 |
 | R05 在线对象辨识 | 🟨 离板通过 | 学习样本质量15/15；模型/无效样本拒学边界通过 | 实际两路桥输出、反馈、负载和学习量同步采样；真实对象参数辨识。 |
 | R06 负载/对象变化适配 | 🟨 合成对象通过 | 等效对象响应测试10/10 | 实际供电、负载、齿轮箱变化及适配效果。 |
 | R07 自适应控制参数 | 🟨 离板通过 | 控制边界/变化率回归24/24；fallback duty不越过max duty；R05/R06受影响回归复跑通过 | 真实增益、置信度、最终duty与反馈同步验证；customer profile集成策略和板上效果。 |
 | R08 连续轨迹 | 🟨 离板通过 | 轨迹边界17/17；旧slew测试入口已改为调用生产helper，7/7；输出guard C99/C11 + UBSan各9/9 | 当前板版本的真实行程、反向与波形连续性。 |
 | R09 制动距离预测 | 🟨 离板通过 | 停车距离算法含极值输入边界10/10、候选构建 | 实测速度/减速度、预测刹车点与实际停点对照。 |
-| R10 反向制动 | 🟨 部分完成 | R479A/R481A反向100µs尾误差+3/0ADC；R480A正向重复尾误差−8/−1ADC；production `servo_control.c` opt-in回归200/200；R498C已观察到反桥软件ticks。当前R499B force-coast、core Running、active=0/duty=0。 | R498C峰值+16ADC、R498D+26ADC，均未达±8。R498D的10µs未启动production planner；还缺raw速度联动、重复合格停点、客户完整轨迹、H桥波形及5–8V带载。 |
+| R10 反向制动 | 🟨 部分完成 | R479A/R481A反向100µs尾误差+3/0ADC；R480A正向重复尾误差−8/−1ADC；R498C已观察反桥软件ticks。新增fresh raw速度守卫后production路径回归252/252。R500B已在实板布防一次，raw位置守卫触发但production raw-velocity vote路径未覆盖；测试后active=0/duty=0，当前板R500B。 | R498C raw峰16ADC、R500B raw峰9ADC，均超±8。还缺production planner内新raw guard实板行为、重复合格停点、客户完整轨迹、H桥真实波形及5–8V带载。 |
 | R11 到位与HOLD | 🟨 部分完成 | 稳定计时器UBSan回归48/48（提交`ae58f38`）；两控制路径已有离板结果 | 实板长时静稳、外力偏移后释放恢复、HOLD桥输出及稳定时间。 |
 | R12 性能指标 | 🟨 规格已明确 | 角度/回中规格来源已核对并写入记录 | 同版实体角度误差、过冲、静态抖动和稳定时间测量。 |
 | R13 学习模型持久化 | 🟨 部分实现 | 当前双槽store mock Flash回归33/33；CRC/身份筛选和记录自检 | 生产模型快照与保存调用、运行资格、掉电/复位与漂移验证。 |
 | R14 保存资格与掉电保护 | 🟨 部分实现 | mock Flash回归33/33；PRIMASK恢复、旧槽回退；独立资格策略108/108。DAPLink已连接。 | 生产快照/builder与Save调用、可信供电/模型身份、资格接入和节流/coast维护窗口；随后做实体Flash掉电验证。 |
 | R15 故障降级 | 🟨 部分实现 | ADC/VDD源码路径及生产阶段回归184/184；R499B force-coast实板SWD RAM注入高轨/低轨、13ms过期及恢复均进入预期状态，桥duty始终0、core Running | 堵转/异常速度与统一降级；实体传感器/欠压验证；真实桥脚互锁/死区波形。R499B不是电气传感器故障测试，R15未整项通过。 |
-| R16 客户曲线适配 | 🟨 部分完成 | production `servo_control.c` opt-in阶段器200/200（C99/C11+UBSan各50/50）；guard联测18/18；客户边界8/8；三份全通道数字CSV提取出仅Channel 6变化及周期/长段统计；R498C已触发42个反向bridge软件tick。 | R498C惯性峰值+16ADC；R498D 10µs低于20µs planner启动门槛，不能算planner实测。客户阶段语义、完整曲线和真实双路电气对照未完成。 |
+| R16 客户曲线适配 | 🟨 部分完成 | production opt-in阶段器回归252/252（含raw速度守卫）；三份全通道数字CSV提取出仅Channel 6变化及周期/长段统计；R500B单步实板结果显示其R01诊断路径不覆盖production raw-velocity vote。 | 仍需独立受限production phase实板、客户完整曲线、物理桥映射和真实双路电气对照。R500B动作raw峰9ADC，未通过±8窗。 |
 | R17 波形对照 | 🟨 工具可用 | VCD/CSV解析器回归6/6；三份USBee CSV页面和分段统计报告已生成 | 客户通道映射/Analog1与我方同步双路PWM/反馈尚缺；页面仍非同步比较。 |
 | R18 六段往返 | 🟨 模型通过 | production opt-in阶段器确定性简化plant六段6/6，误差−3至+3ADC、峰值占空≤300‰；旧通用控制器稳定门槛6/6（20–26ms）。 | LCDM目标板同机构重复六段往返、双向反馈和物理波形记录。 |
-| R19 版本与构建身份 | 🟨 部分完成 | 当前工作树 production LCDM 构建BIN 17,764B；47/47工作树/归档输入及4项产物哈希匹配；未下载 | provenance仍为V9.6重建、并非原始C源码字节恢复；最终产品候选、放行清单和唯一板镜像身份闭环。 |
-| R20 下载与验收流程 | 🟨 流程有记录 | R499B当前force-coast镜像已核对；R498B/C/D诊断镜像under-reset下载及整片读回有记录。 | 新production候选未下载；非外部PWM整机验收和R01–R22放行清单未完成。 |
+| R19 版本与构建身份 | 🟨 部分完成 | 当前工作树 production LCDM+phase 构建BIN 19,140B；48/48工作树/归档输入及4项产物哈希匹配；未下载 | provenance仍为V9.6重建、并非原始C源码字节恢复；最终产品候选、放行清单和唯一板镜像身份闭环。 |
+| R20 下载与验收流程 | 🟨 流程有记录 | R499B当前force-coast整片读回再次核对；R498B/C/D诊断镜像under-reset下载及整片读回有记录。 | 新production候选未下载；非外部PWM整机验收和R01–R22放行清单未完成。 |
 | R21 工况模型适配 | 🟨 部分实现 | model/profile/fingerprint/supply继续fail-closed；当前双槽store回归33/33 | 配置真实profile/供电身份、首台档案和跨工况适配验证。 |
 | R22 校准与实体量程 | 🟨 文档完成 | R499B静态raw/VDD快照已记录，PA4 analog/no-pull；规格/名义映射表已整理 | 独立PA4/VDDA电压、实体角度、行程和PWM映射校准。 |
 
@@ -95,6 +96,8 @@
 ## 2026-12-17 最新实板状态与后续（覆盖以下旧板况）
 
 - 当前仿真器已接通。R499B force-coast覆盖R498D：整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，17,712B应用匹配、尾部2,768B与下载前一致、core Running；active=0、duty=0。R499B完成R15高/低ADC轨、过期样本RAM注入及恢复，以及R02静态ADC/VDD和R04只读时钟对照；未运行R10/R16运动、未写Flash、未触发外部PWM。证据见R15/R02/R04验证文档及对应`firmware/evidence/`目录。
+- 2026-12-17仿真器重连后的第二次只读整片读回仍为R499B同一SHA256；3帧RAM快照core Running、NO_SIGNAL、duty=0、反馈2328–2329。原始帧SHA256=`6edeee7eef5d5b52d42ce5821d593fc3171737203bda2f29f230072119c28cda`；读回报告SHA256=`014af72c3c636ad0a04e3421a5dd9f8cbdc283429c404fcbf793a0a38fe0dc3f`。没有复位或写Flash。
+- R10/R16新增raw速度守卫只经离板验证：C99/C11+UBSan四配置252/252，R500A force-coast目标构建BIN 19,032B SHA256=`65b956d51ebcd7b575dcc5097a62aa80c9853beb729bf25ac3314c47bb9ed4b0`未下载；同源码production phase候选BIN 19,140B SHA256=`c52afc6727b8f89af2bddf1b960400fd2fc9df75dafe294e93a315139397cb65`也未下载。下板前仍需先审查重复受限运动方案；当前板保持R499B force-coast。
 - R498D边界回归后只读复查（切换至R499B前）整片哈希仍为`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`、core Running；证据`build/board_readback/20261217_r498d_recheck/`。
 - R10/R16阶段规划已进入正式`Servo_Control_Update1ms()` opt-in路径。当前停速带2 Q4/ms、无训练回退刹车距离48ADC；主机阶段回归200/200，确定性R18六段模型6/6。新增边界断言确认1500→1510µs不启动planner，累计到1520µs才启动。R498C的20µs命令满足门槛，出现42个反桥软件tick但raw超±8ADC；R498D的10µs命令低于门槛，未运行该planner，旧micro-step路径锁点+13ADC、峰值+26ADC、无反桥tick。证据`firmware/evidence/r10_r16_motion_phase_20261217/arm_boundary_r498d/`。应先补raw速度/输出仲裁离板审查再决定受限板测；不能将R498D当作production planner的10µs结果，也不能把软件GPIO计数当作波形证据。
 - R01内部阶段一灵敏度及阶段二100µs路径等效按用户要求暂时放行：R413C两次同向消隙后+1µs响应通过；R410A单次与R412A分段+100µs差4ADC。外部输入PWM和完整产品验收仍未做。

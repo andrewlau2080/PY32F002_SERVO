@@ -5,6 +5,7 @@
 #include "servo_params.h"
 #include "lcdm_motion_phase.h"
 #include "lcdm_production_motion.h"
+#include "lcdm_raw_velocity_guard.h"
 
 static ServoParams params;
 static uint32_t now_ms;
@@ -201,6 +202,20 @@ int main(void)
   run(5002U, feedback, true);
   check("low-speed counter-drive meets the 180-permille bridge gate",
         duty == -180, 1);
+#if defined(SERVO_ENABLE_LCDM_PRODUCTION_PHASE) && SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+  command_us = 1500U;
+  params.reverse_pause_ms = 0U;
+  now_ms = 8000U; feedback = 2030U; raw_feedback = 2030U;
+  Servo_Control_Init();
+  run_with_raw_at(8000U, 2030U, 2030U, 8000U, true);
+  command_us = 1520U;
+  run_with_raw_at(8001U, 2030U, 2030U, 8001U, true);
+  run_with_raw_at(8002U, 2030U, 2033U, 8002U, true);
+  check("one raw sample alone does not initiate phase braking", duty > 0, 1);
+  run_with_raw_at(8003U, 2030U, 2036U, 8003U, true);
+  check("confirmed raw speed initiates phase braking before filtered motion",
+        duty < 0, 1);
+#endif
   input_valid = false;
   run(2008U, 3516U, false);
   check("input loss cancels phase output and coasts", duty == 0, 1);
@@ -255,5 +270,72 @@ int main(void)
   check("stale ADC sample immediately latches fault and coasts",
         duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_ADC_FAULT, 1);
 #endif
+  {
+    LcdmRawVelocityGuard guard;
+    int16_t selected_velocity = 0;
+    bool raw_selected = false;
+    LcdmRawVelocityGuard_Reset(&guard);
+    check("raw velocity guard seeds from a fresh batch",
+          LcdmRawVelocityGuard_Update(&guard, 10U, 10U, 2000U, 0, true,
+                                      &selected_velocity, &raw_selected), 1);
+    LcdmRawVelocityGuard_Update(&guard, 11U, 11U, 2005U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("one raw spike cannot replace filtered velocity",
+          raw_selected, false);
+    LcdmRawVelocityGuard_Update(&guard, 12U, 12U, 2005U, 0, true,
+                                &selected_velocity, &raw_selected);
+    LcdmRawVelocityGuard_Update(&guard, 13U, 13U, 2005U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("isolated raw spike ages out of the 2-of-3 vote",
+          raw_selected, false);
+
+    LcdmRawVelocityGuard_Reset(&guard);
+    LcdmRawVelocityGuard_Update(&guard, 20U, 20U, 2000U, 0, true,
+                                &selected_velocity, &raw_selected);
+    LcdmRawVelocityGuard_Update(&guard, 21U, 21U, 2003U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("first raw movement sample waits for a second vote",
+          raw_selected, false);
+    LcdmRawVelocityGuard_Update(&guard, 22U, 22U, 2006U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("persistent raw motion overrides a lagging filter",
+          raw_selected && selected_velocity == 48, 1);
+    LcdmRawVelocityGuard_Update(&guard, 23U, 23U, 2008U, 64, true,
+                                &selected_velocity, &raw_selected);
+    check("raw velocity never lowers a faster filtered estimate",
+          !raw_selected && selected_velocity == 64, 1);
+    LcdmRawVelocityGuard_Update(&guard, 24U, 24U, 2005U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("first raw direction reversal waits for vote alignment",
+          raw_selected, false);
+    LcdmRawVelocityGuard_Update(&guard, 25U, 25U, 2002U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("raw velocity vote follows direction through zero crossing",
+          raw_selected && selected_velocity == -48, 1);
+
+    LcdmRawVelocityGuard_Reset(&guard);
+    LcdmRawVelocityGuard_Update(&guard, 30U, 30U, 2000U, 0, true,
+                                &selected_velocity, &raw_selected);
+    LcdmRawVelocityGuard_Update(&guard, 31U, 31U, 1997U, 0, true,
+                                &selected_velocity, &raw_selected);
+    LcdmRawVelocityGuard_Update(&guard, 32U, 32U, 1994U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("confirmed reverse raw motion preserves its signed direction",
+          raw_selected && selected_velocity == -48, 1);
+    check("stale raw sample fails closed to the filtered estimate",
+          !LcdmRawVelocityGuard_Update(&guard, 40U, 35U, 1980U, 16, true,
+                                      &selected_velocity, &raw_selected) &&
+          !raw_selected && selected_velocity == 16 && guard.seeded == 0U, 1);
+
+    LcdmRawVelocityGuard_Reset(&guard);
+    LcdmRawVelocityGuard_Update(&guard, 0xFFFFFFFEUL, 0xFFFFFFFEUL,
+                                2000U, 0, true, &selected_velocity, &raw_selected);
+    LcdmRawVelocityGuard_Update(&guard, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
+                                2003U, 0, true, &selected_velocity, &raw_selected);
+    LcdmRawVelocityGuard_Update(&guard, 0U, 0U, 2006U, 0, true,
+                                &selected_velocity, &raw_selected);
+    check("fresh raw velocity vote handles millisecond tick wrap",
+          raw_selected && selected_velocity == 48, 1);
+  }
   return failures ? 1 : 0;
 }

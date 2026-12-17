@@ -70,3 +70,8 @@
 - 使用固定Ubuntu工具链从当前工作树构建`build/releases/V10.6_TSSOP20_PRODUCTION_REBUILD_20261217/`。manifest标记`production_lcdm=true`、`production_feedback_phase=false`、`production_loop_r01_test=false`、`r01_external_input_test=false`、`force_coast=false`、`flashed=false`；BIN 17,764B SHA256=`29caff3aaf31dbf0c9c2fc7a53195026ce4ea8f8ecea3bf27dd4d0e01ecbcc7a`，manifest SHA256=`e8ea5fe85d55572c9ea9b23697aad3dead89d152aee634bbe4bdaacfa29deeb8`。
 - 47/47源码/配置输入与当前工作树匹配，归档`source.tar.gz`中47/47输入匹配；ELF/BIN/HEX/MAP共4项产物大小及SHA256均与manifest一致。Ubuntu构建成功。该构建没有做外部PWM输入验证，亦未下载，仿真板保持R499B force-coast。
 - **限制与状态**：manifest声明`provenance="Reconstructed V9.6 behavior; not a byte-exact recovery of the original C source"`。因此这是可复现的当前production配置构建候选，不是经产品放行的唯一镜像；R19只完成当前输入与产物身份复核，R20仍未通过。候选本身非force-coast，不能用作本轮板测镜像。后续先关闭非外部PWM需求及产品放行条件，再决定唯一版本；外部PWM留最后。
+
+### 同日后续更新：R500A raw速度守卫进入production phase
+
+- 因新增raw速度观测守卫，前述17,764B候选不再代表最新源码。重新构建当前production LCDM+feedback phase镜像`V10.6_TSSOP20_PRODUCTION_R500A_20261217/`：BIN 19,140B、SHA256=`c52afc6727b8f89af2bddf1b960400fd2fc9df75dafe294e93a315139397cb65`，manifest SHA256=`045fb1eb1f53950b2b12df0ffff01dc9ae885ed30f30100682a5a79b7580a2b8`。48/48源码/配置输入与当前工作树和`source.tar.gz`匹配，4项产物大小与哈希一致，`flashed=false`，`force_coast=false`。
+- 该镜像只是当前工作树可重现构建身份，非产品放行；R10/R16 raw速度守卫尚未实板验证，R01–R22仍有未通过项，provenance仍为V9.6行为重建。当前板R499B force-coast没有改变，不下载该候选；外部PWM继续排最后。

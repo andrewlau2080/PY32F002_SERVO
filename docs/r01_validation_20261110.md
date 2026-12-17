@@ -2562,6 +2562,11 @@ P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及�
 
 - 当前`src/app_entry.c`源码映射/HOLD分支抽取回归29/29通过；HOLD计时与超调锁定源码检查器首次报4/5，检查器正则遗漏`!motion_phase_override`条件导致误报。已修`tools/verify_r01_hold_latch.py`改为解析完整`if`条件和分支体，复跑5/5通过；生产源SHA256=`dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400`，检查器SHA256=`98777900e503f81835a94331394aafd04da8ba3a72ae5afb735958081e705bf3`。证据`firmware/evidence/host_recheck_20261216/report.json`（SHA256=`b3f96475785f7eb3925a4d220c52272cdb0e1e921959a43cb10071cfd4ac6fc7`）。这是源码/映射检查，不验证实体输入或机械运动；外部PWM测试仍留到最后。
 
+## 2026-12-17 R500B覆盖当前板况
+
+- R499B已由production-loop显式布防单步镜像R500B覆盖。下载前整片备份SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`；R500B under-reset下载后整片SHA256=`467f00d7c2b3af7f24d8964db44e876d2481311048079656ede51dff5c8aa7cd`，应用区与候选逐字节匹配、尾区保持、core Running。BIN 14,676B SHA256=`33bdf1be0090be823194d9f00755eda8c6e50ddd0e898e9391d6206824f152f1`；manifest SHA256=`6a5bbccb075d23ee456e51f1238e0e8b63ae50fc19059f9a503926a4620fdc3a`。读回`build/board_readback/20261217_r500b_single20_after_flash/`。
+- 固定反馈锚2328ADC±3门槛通过后执行一次内部20µs命令，限幅220‰、位置窗±8ADC、2秒截止。raw相对锚峰值+9、filtered峰值+5ADC，正向bridge软件ticks 750、反向0；raw位置保护锁存，随后active=0、duty=0、core Running。该动作超出±8窗，R01结果未通过；测试没有重复。R500B的R01旧诊断路径未调用R16 production motion phase里的多样本raw-velocity vote，因此不评价新速度守卫效果。当前镜像R500B已coast；外部PWM仍留最后。
+
 
 ## 2026-12-17 当前板况（R497G生产阶段器受限单步后）
 
