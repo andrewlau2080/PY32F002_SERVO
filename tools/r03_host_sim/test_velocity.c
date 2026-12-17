@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include "servo_control.h"
 #include "servo_params.h"
+#include "lcdm_motion_phase.h"
+#include "lcdm_production_motion.h"
 
 static ServoParams params;
 static uint32_t now_ms;
@@ -102,6 +104,33 @@ int main(void)
   run(102U, 0U, true);
   check("negative full-scale velocity saturates", measured_velocity, -32768);
 #if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+  {
+    const LcdmMotionPhaseConfig low_speed_config = {
+      800U, 80U, 320U, 2U, 160U, 192U, 512U,
+      300U, 300U, 120U, 220U, 180U, 320U, 60U
+    };
+    LcdmMotionPhaseInput low_speed_input = {
+      10U, 80, 8, 0U, LCDM_MOTION_PHASE_COAST, 0, true, false
+    };
+    LcdmMotionPhaseOutput low_speed_output =
+        LcdmMotionPhase_Update(&low_speed_input, &low_speed_config);
+    check("0.5 ADC/ms remains moving above the 0.125 ADC/ms stop band",
+          low_speed_output.phase == LCDM_MOTION_PHASE_REVERSE_BRAKE &&
+          low_speed_output.signed_duty_permille < 0, 1);
+  }
+  {
+    LcdmProductionMotionState motion_state;
+    LcdmProductionMotionOutput motion_output;
+    LcdmProductionMotion_Reset(&motion_state);
+    (void)LcdmProductionMotion_Update(&motion_state, 0U, 1500U, true, true,
+                                      0, 0, 220U, 0U, 0U);
+    motion_output = LcdmProductionMotion_Update(
+        &motion_state, 1U, 1520U, true, true, 40 * 16, 16,
+        220U, 0U, 0U);
+    check("untrained braking starts within the 48-count fallback window",
+          motion_output.phase == LCDM_MOTION_PHASE_REVERSE_BRAKE &&
+          motion_output.signed_duty_permille == -180, 1);
+  }
   command_us = 1500U;
   now_ms = 2000U; feedback = 2000U; input_valid = true;
   params.reverse_pause_ms = 0U;

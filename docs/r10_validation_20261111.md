@@ -455,3 +455,28 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 12月17日生产函数回归增加8ms反向暂停场景，C99/C11及UBSan共120/120：请求counter-drive后先输出0，等待结束才反向驱动。证据`firmware/evidence/r10_r15_r16_phase_deadtime_20261217/`；实际PA6/PB0电气死区仍未测。
 - 12月17日随后修复阶段超时后的learner/速度基准冻结，生产回归132/132并构建R495C（18,548B，SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，未下载）。R10仍未通过：真实反向制动、零速和双桥脚/负载证据缺失；外部PWM留最后。
 - 随后的R496生产候选加入TSSOP20 ADC贴轨/过期coast，phase联合注入回归184/184，候选BIN 18,748B SHA256=`9ca8b0aa719d6d4106bb5d730975a42f6a4030764c9d5d42d5fa076bfbf6ef9b`，未下载。此故障守卫不改变R10实际反向制动尚缺实体波形的结论。
+
+### 2026-12-17 R497F生产阶段器受限测试候选
+
+- 用户确认仿真器从本轮开始即已接通。R496C force-coast下载/读回和静态状态见`docs/r15_validation_20261111.md`；板当前为R496C，整片SHA256=`dec52804c26d7212e6e7113107eb8e8f176cb5633d074413ee510a5500fb549b`，core Running、duty=0。
+- 为不使用外部PWM而测正式`Servo_Control_Update1ms()`阶段器，扩展`tools/build_v10_ubuntu.py`允许显式production-loop R01诊断与`--production-feedback-phase`组合；有界单步可关闭micro trace；增加`--disable-tjc-lcdm`以仅通过SWD观察。`src/app_entry.c`仅在LCD启用时初始化/调用显示函数。默认产品配置不受影响。
+- 前两次构建因正式阶段器+诊断占用超出Flash 1,236B/RAM 48B，以及关触摸RX后仍超Flash 188B而链接失败；均未生成可下载固件，板况不变。关闭诊断trace和LCD UI后R497F Ubuntu构建成功：`build/releases/V10.6_R497F_PHASE_GUARDED_20US_HEADLESS_20261217/`，BIN 14,484B，SHA256=`69b79c462fa192b62b9c68062fb71508da4dda29040b827604455380f45f3aca`，text/data/BSS=14,460/24/2,712B。manifest核实production phase开、explicit arm、内部20µs单步、绝对反馈锚点2289、位置窗8ADC、峰值220‰、硬截止2,000ms、触摸RX/LCD关闭、force-coast关闭。
+- 首个R497F镜像已下载但没有布防动作；下载前只读显示当前raw约2290，而它的1500us未固定原点映射目标为2048，故未开始试验。改为R497G固定反馈原点=2289后重新备份并下载：整片20,480B SHA256=`9083ddb37e7262aebd1ad87c133ed6e3d0a7dc546757d7c56598bef244a3885f`，14,484B应用与BIN匹配、尾384B保持、core Running。
+- R497G显式布防一次内部1500→1520µs。布防前filtered=2290，符合2289±3 ADC门槛。约319ms时raw=2296、signed duty=152‰；约430ms时保护触发、active=0、duty=0。事后只读显示core Running、arm=2、filtered净位移+5ADC、raw锁存位移+9ADC、峰值raw净位移+23ADC；锁原因2为raw位置守卫，锁存时软件桥duty=78‰，forward/reverse桥计数733/0，pad mismatch均为0。可复核证据`firmware/evidence/r10_r16_motion_phase_20261217/r497g_fixed_origin_single20_board.json`。该次未测实体桥脚波形。
+- **R497G判定失败且停止追加动作**：raw守卫触发后仍有明显coast惯性，最终raw偏移超出±8ADC窗口；没有反桥ticks，故生产阶段器主动预刹也未证明。R10/R16仍未通过。需先依据本轮低速/反馈速度数据修正预刹门槛并离板回归，再构建更短更低占空的单向验证；当前板R497G、已coast，external PWM未使用且继续留到最后。
+
+### 2026-12-17 低速/早期预刹与受限候选
+
+- 根据R497G实测低速约16 Q4/ms（约1 ADC/ms），将`inc/lcdm_production_motion.h`停速带从8降到2 Q4/ms；另把无训练减速度模型时的回退制动距离从32增至48 ADC counts，避免制动起点落在8-count保护窗之后。`tools/r03_host_sim/test_velocity.c`新增0.5 ADC/ms仍进入制动、以及40-count剩余误差/1 ADC/ms时production适配器输出至少180‰反刹两项断言。
+- 正式`servo_control.c`阶段路径主机回归192/192：C99、C11、C99+UBSan、C11+UBSan各48/48。R18确定性简化plant模型6/6，最终误差−3至+3 ADC、峰值占空287–300‰。证据分别为`firmware/evidence/r10_r16_motion_phase_20261217/phase_guarded_r498b/report.json`与`firmware/evidence/r18_production_phase_six_20261217/phase_guarded_r498b/report.json`；不含真实电机、摩擦/齿隙、桥脚波形或PWM捕获。
+- Ubuntu受限候选R498B构建通过：BIN 14,484B，SHA256=`8bd191a69f54290282579d2c0fb6d7feb7a38939434e3e1b17bc91e4626164fb`；manifest确认production phase开启、固定锚2289、内部20µs单步、220‰限幅、±8ADC guard、2,000ms超时、LCD关闭、`r01_external_input_test=false`、`flashed=false`。首次构建命令因同时传入互斥的`--production-lcdm`与`--production-loop-r01-test`被builder拒绝，没有编译或板上影响；纠正参数后通过。早一轮只降停速带的R498A BIN SHA256=`d6a886b692985dcb6ef911959b84217bda0e3f4ed66af6f0cb7f05d52c922c86`已被R498B取代，均未下载。
+- 源码SHA256：`inc/lcdm_production_motion.h`=`315d66c524a269d919fbe80c43bd2b5e4825d3c89223d7bad257480a57060c8e`；`tools/r03_host_sim/test_velocity.c`=`08d93e4d1d644faca11596de4a7b55ea2d6edbe0d289fac11140a7de0696b34b`。当前板仍为R497G、已coast；本次没有下载/动作。R497G失败仍有效，R10/R16仍未通过；先复核R498B映像和动作保护，再考虑受限重测。外部PWM仍最后。
+
+### 2026-12-17 R498B/R498C板上受限步进
+
+- R498B under-reset写入前完整读回备份与R497G一致，整片SHA256=`9083ddb37e7262aebd1ad87c133ed6e3d0a7dc546757d7c56598bef244a3885f`；写后整片SHA256=`3e10f8da5f3880ccd14e8804dbc520ed63f0dd7ff87ab4404c61787b350d7749`，14,484B应用匹配，间隙和尾384B保持，core Running。静态8帧反馈2305–2306ADC，与R498B绝对锚2289不符，故未布防、未运动。
+- R498C依静态反馈重建绝对锚2305；构建BIN 14,484B，SHA256=`bbb6aedf7a107ff336d45873fe25d18f27f5309694c23fa8dfca77108d3860e4`。2MHz under-reset下载后全片SHA256=`d340de1ef6ff64236fd2f7dcfd317df97d17bc943a9eb86b6186b72c4f88c98d`，应用匹配、间隙与尾384B保持、core Running。布防前raw/filter=2304–2306/2304–2305，active=0、duty=0；2305±3门槛通过。
+- 一次内部1500→1520µs后，319ms raw=2314、active=1；约430ms active=0、duty=0。锁原因2为raw保护：锁点raw+9ADC，锁存bridge duty=−220‰；之后最大raw位移+16、filtered最大+5ADC。正/反bridge软件ticks=515/42，pad mismatch=0；停后raw 2311–2314、filtered 2312、core Running。主动反刹已被软件计数观察到，但停车惯性仍超±8ADC位置窗3倍；MCU pad计数不等于外部PA6/PB0波形。完整证据`firmware/evidence/r10_r16_motion_phase_20261217/r498c_fixed_origin_single20_board.json`。
+- **R498C失败，R10/R16仍未通过。** 新的48-count回退制动距离使反桥阶段出现，但没有把惯性残差压进保护窗；本轮后停止追加运动。当前板R498C、active=0、duty=0、core Running。下一步先用已有事件和生产状态机确定“raw guard停机后滑行”所需刹车相位/保护窗关系，再决定下一候选；不能把反桥ticks记作客户曲线验收。外部PWM仍最后。
+- **R498D更小10µs步进复核（2026-12-17）**：写前R498C整片SHA256=`d340de1ef6ff64236fd2f7dcfd317df97d17bc943a9eb86b6186b72c4f88c98d`；R498D BIN 14,484B SHA256=`e92b11cbfc75203394be931b38a372ff0525ffa7478b44cfa26c34a15331248c`，以2312ADC重锚、10µs步进、220‰、±8ADC及2秒保护。under-reset写后全片=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、间隙/尾384B保持、core Running。锚点2312±3通过；一次1500→1510µs后，锁原因2、锁点raw+13、filtered位移峰值+3、raw最大+26ADC；锁时软件duty仍+220‰，正桥537tick、反桥0、pad mismatch=0。停后raw/filtered稳定2329–2330，active0/duty0。证据`firmware/evidence/r10_r16_motion_phase_20261217/r498d_fixed_origin_single10_board.json`。
+- **R498D失败**：更小脉宽仍在滤波速度/方向赶上前触发raw保护，随后超出±8ADC窗口；这说明仅加大fallback距离不足以解决10µs低能量步进下的观测延迟。当前板R498D、停稳反馈约2330ADC、active=0、duty=0、core Running。R10/R16仍未通过；暂停继续调大幅度，先完善raw速度/制动触发与guard联动的离板时序测试，再决定下一板测。外部PWM仍最后。

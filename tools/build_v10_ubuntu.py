@@ -178,6 +178,8 @@ def main():
                         help='force H-bridge outputs to coast for non-moving diagnostics')
     parser.add_argument('--disable-tjc-rx', action='store_true',
                         help='omit LCDM touch UART RX to reduce RAM/Flash for read-only diagnostics')
+    parser.add_argument('--disable-tjc-lcdm', action='store_true',
+                        help='omit the LCD UI from an explicitly armed production-loop diagnostic image')
     parser.add_argument('--tjc-soft-tx', action='store_true',
                         help='drive LCDM TX on PA7 by GPIO bit-banging, matching the V9.x path')
     parser.add_argument('--direction-probe', action='store_true',
@@ -542,8 +544,15 @@ def main():
         args.r01_position_limit_adc <= 24 and
         args.r01_absolute_anchor_adc > 0 and
         args.r01_test_max_duty <= 220 and args.r01_test_timeout_ms <= 4000)
-    if args.r01_disable_micro_trace and not explicit_postcoast_adc_snapshot:
-        parser.error('--r01-disable-micro-trace requires an explicitly armed <=3 us guarded staircase with paired post-coast ADC/VDD diagnostics')
+    explicit_bounded_direct_no_trace = (
+        args.r01_explicit_arm and args.production_loop_r01_test and
+        not args.r01_test_staircase and not args.r01_direct_micro_sensitivity and
+        10 <= args.r01_test_step_us <= 100 and
+        args.r01_absolute_anchor_adc > 0 and args.r01_position_limit_adc <= 24 and
+        args.r01_test_max_duty <= 220 and args.r01_test_timeout_ms <= 4000)
+    if args.r01_disable_micro_trace and not (
+            explicit_postcoast_adc_snapshot or explicit_bounded_direct_no_trace):
+        parser.error('--r01-disable-micro-trace requires a guarded single direct step or paired post-coast ADC/VDD staircase')
     explicit_diagnostic_duty_limit = (500 if preload_force_ramp_allowed else
                                       350 if (explicit_guarded_target_staircase or
                                                explicit_absolute_course_staircase) else
@@ -589,8 +598,8 @@ def main():
         parser.error('--production-loop-r01-test requires a bounded staircase/direct step and the configured diagnostic duty limit')
     if args.production_lcdm and args.profile != 'lcdm':
         parser.error('--production-lcdm requires --profile lcdm')
-    if args.production_feedback_phase and not args.production_lcdm:
-        parser.error('--production-feedback-phase requires --production-lcdm')
+    if args.production_feedback_phase and not (args.production_lcdm or args.production_loop_r01_test):
+        parser.error('--production-feedback-phase requires --production-lcdm or the guarded production-loop R01 test')
     if args.production_lcdm and (args.internal_step_test or args.r04_ui_redraw_stress):
         parser.error('--production-lcdm cannot be combined with diagnostic test modes')
     if args.lcdm_motion_phase_test and (args.profile != 'lcdm' or args.production_lcdm or
@@ -613,6 +622,8 @@ def main():
         parser.error('--motion-phase-position-limit-adc must be in 8..500 counts')
     if args.production_loop_r01_test and (args.profile != 'lcdm' or args.internal_step_test or args.production_lcdm or args.r04_ui_redraw_stress):
         parser.error('--production-loop-r01-test selects its own production LCDM and internal step flags')
+    if args.disable_tjc_lcdm and not (args.production_loop_r01_test and args.r01_explicit_arm):
+        parser.error('--disable-tjc-lcdm is limited to an explicitly armed production-loop R01 diagnostic')
     if args.r01_external_input_test and not (
             args.production_loop_r01_test and args.r01_explicit_arm and
             not args.r01_test_staircase and args.r01_direct_micro_sensitivity and
@@ -780,6 +791,9 @@ def main():
     if args.disable_tjc_rx:
         flags = [flag for flag in flags if not flag.startswith('SERVO_TJC_RX_ENABLE=')]
         flags = flags + ['SERVO_TJC_RX_ENABLE=0']
+    if args.disable_tjc_lcdm:
+        flags = [flag for flag in flags if not flag.startswith('SERVO_ENABLE_TJC_LCDM=')]
+        flags += ['SERVO_ENABLE_TJC_LCDM=0', 'SERVO_TJC_RX_ENABLE=0']
     if args.production_loop_r01_test:
         flags = [flag for flag in flags if not flag.startswith('SERVO_R01_TEST_DEADBAND_COUNT=')]
         flags = flags + [f'SERVO_R01_TEST_DEADBAND_COUNT={args.r01_test_deadband_count}U']
@@ -996,6 +1010,7 @@ def main():
                   remote_build_cleaned=remote_build_cleaned,
                   built=True, flashed=False, hardware_stability_verified=False,
                   provenance='Reconstructed V9.6 behavior; not a byte-exact recovery of the original C source')
+    report['diagnostic_lcd_ui_disabled'] = args.disable_tjc_lcdm
     report['adc_sample_count'] = args.adc_sample_count
     report['r01_fixed_feedback_origin'] = args.r01_fixed_feedback_origin
     report['r01_staircase_direction'] = args.r01_staircase_direction

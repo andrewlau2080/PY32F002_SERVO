@@ -2561,3 +2561,13 @@ P51零输出状态采集60帧，每帧记录raw ADC、滤波ADC、VDD估值及�
 ### 2026-12-16 源码映射/HOLD离板复核
 
 - 当前`src/app_entry.c`源码映射/HOLD分支抽取回归29/29通过；HOLD计时与超调锁定源码检查器首次报4/5，检查器正则遗漏`!motion_phase_override`条件导致误报。已修`tools/verify_r01_hold_latch.py`改为解析完整`if`条件和分支体，复跑5/5通过；生产源SHA256=`dde5968c373a476d23b454f747a654e6b6b8ce152b21c47773ef1ed8b6254400`，检查器SHA256=`98777900e503f81835a94331394aafd04da8ba3a72ae5afb735958081e705bf3`。证据`firmware/evidence/host_recheck_20261216/report.json`（SHA256=`b3f96475785f7eb3925a4d220c52272cdb0e1e921959a43cb10071cfd4ac6fc7`）。这是源码/映射检查，不验证实体输入或机械运动；外部PWM测试仍留到最后。
+
+
+## 2026-12-17 当前板况（R497G生产阶段器受限单步后）
+
+- 当前板为R497G，整片20,480B SHA256=`9083ddb37e7262aebd1ad87c133ed6e3d0a7dc546757d7c56598bef244a3885f`；14,484B应用与BIN匹配、尾384B保持，core Running。R497G为headless、phase opt-in、显式布防内部测试镜像。
+- 单次1500→1520µs动作前feedback=2290，符合固定锚点2289±3ADC。约319ms raw=2296、duty=152‰；raw守卫在+9ADC锁存，随后active=0、arm=2、duty=0。事后filtered净+5ADC、raw最大偏移+23ADC；bridge软件计数forward/reverse=733/0，pad mismatch=0/0。说明位置guard触发前未进入反向桥输出，停机后coast仍超出±8ADC。该轮失败并已停止追加动作；证据`firmware/evidence/r10_r16_motion_phase_20261217/r497g_fixed_origin_single20_board.json`。不代表实体PA6/PB0波形测量。
+- R01以往内部1–3µs微步结果不被本轮覆盖；R10/R16阶段器实板子项未通过。当前已coast；外部PWM输入仍未测试，按用户要求留到最后。
+- **R497G之后的离板调整**：生产阶段器停速带8→2 Q4/ms、未训练回退制动距离32→48 ADC；新增低速停速带和提前反刹断言。production阶段回归192/192、R18简化六段模型6/6。R498B候选BIN SHA256=`8bd191a69f54290282579d2c0fb6d7feb7a38939434e3e1b17bc91e4626164fb`，尚未下载；证据与细节见R10记录和`firmware/evidence/r10_r16_motion_phase_20261217/phase_guarded_r498b/`、`firmware/evidence/r18_production_phase_six_20261217/phase_guarded_r498b/`。这不是板测；当前仍为R497G且已coast，R01结论不变，外部PWM留到最后。
+- **R498C覆盖当前板况（2026-12-17）**：R498B虽已下载，但固定锚2289与静态反馈2305–2306不符，未布防。R498C按2305锚点under-reset下载并做一次受限内部20µs单步；整片SHA256=`d340de1ef6ff64236fd2f7dcfd317df97d17bc943a9eb86b6186b72c4f88c98d`，应用匹配、间隙/尾384B保持、core Running。raw保护+9ADC后raw峰值+16ADC，反向bridge软件ticks42；active0、duty0。R01内部微步结论不变，R10/R16失败仍在，外部PWM未用且留到最后。完整证据见R10文档和`firmware/evidence/r10_r16_motion_phase_20261217/r498c_fixed_origin_single20_board.json`。
+- **R498D当前板况（覆盖R498C，2026-12-17）**：内部1500→1510µs单步触发raw保护，锁点raw相对锚+13ADC、raw峰值+26ADC，未出现反桥tick；停后raw/filtered约2329–2330ADC，active0/duty0、core Running。整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持。R10/R16仍未通过；R01结论不变；外部PWM留到最后。证据见R10文档及`firmware/evidence/r10_r16_motion_phase_20261217/r498d_fixed_origin_single10_board.json`。

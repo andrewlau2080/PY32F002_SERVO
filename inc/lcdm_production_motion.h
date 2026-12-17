@@ -61,7 +61,14 @@ static inline LcdmProductionMotionOutput LcdmProductionMotion_Update(
   const uint16_t arm_error_q4 = 8U * 16U;
   const uint16_t hard_timeout_ms = 800U;
   const uint16_t max_velocity_q4 = 160U;
-  const uint16_t stop_velocity_q4 = 8U;
+  /* The first TSSOP20 production-phase step showed that 0.5 ADC/ms was
+   * treated as stationary even though the raw feedback kept coasting beyond
+   * the guarded window. Use a lower stop band so measured low-speed motion
+   * enters counter-drive/coast before residual position correction resumes. */
+  const uint16_t stop_velocity_q4 = 2U;
+  /* Start the untrained brake before an 8-count diagnostic window can be
+   * consumed by filtered feedback latency and mechanical coast. */
+  const uint16_t fallback_brake_distance_q4 = 48U * 16U;
   LcdmMotionPhaseInput input;
   LcdmMotionPhaseConfig config;
   uint32_t speed_q4;
@@ -158,7 +165,7 @@ static inline LcdmProductionMotionOutput LcdmProductionMotion_Update(
   config.stop_velocity_band_q4 = stop_velocity_q4;
   config.max_velocity_q4 = max_velocity_q4;
   config.brake_margin_q4 = 12U * 16U;
-  config.fallback_brake_distance_q4 = 32U * 16U;
+  config.fallback_brake_distance_q4 = fallback_brake_distance_q4;
   config.max_duty_permille = (max_duty_permille > 300U) ? 300U : max_duty_permille;
   config.drive_duty_permille = config.max_duty_permille;
   config.untrained_drive_duty_permille = config.max_duty_permille;

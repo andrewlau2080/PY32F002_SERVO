@@ -5872,7 +5872,9 @@ int entry(void)
   PWM_Input_Init();
 #endif
   Servo_Control_Init();
+#if SERVO_ENABLE_TJC_LCDM
   TJC_LCDM_Init();
+#endif
   Board_MotorTimerInit();
 
   uint32_t last_control_ms = HAL_GetTick();
@@ -6831,9 +6833,11 @@ int entry(void)
       int16_t error = (int16_t)((int32_t)target - (int32_t)feedback);
       uint16_t in1, in2, in3, in4;
       HBridge_GetInputDutyPermille(&in1, &in2, &in3, &in4);
+#if SERVO_ENABLE_TJC_LCDM
       TJC_LCDM_ShowR01Status(test_pulse_us, feedback, target, error,
                              in3, in4, in1, in2,
                              g_r01_production_test_active);
+#endif
     }
 #else
     {
@@ -6849,9 +6853,11 @@ int entry(void)
       if ((g_r01_production_test_active == 0U) &&
           (s_r01_touch_jog_trace_active == 0U))
       {
+#if SERVO_ENABLE_TJC_LCDM
         TJC_LCDM_ShowR01Status(Servo_Control_MapAdcToPulse(feedback),
                                feedback, target, error,
                                in3, in4, in1, in2, 0U);
+#endif
       }
 #else
       ServoStatus status = Servo_Control_GetStatus();
@@ -6862,9 +6868,11 @@ int entry(void)
 #if SERVO_ADC_SUBSAMPLE_DIAGNOSTIC
         if (g_r01_adc_pause_lcd_refresh == 0U)
 #endif
+#if SERVO_ENABLE_TJC_LCDM
         TJC_LCDM_ShowR01Status(test_pulse_us, status.feedback_adc,
                                status.target_adc, status.error_adc,
                                in3, in4, in1, in2, 0U);
+#endif
       }
 #endif
     }

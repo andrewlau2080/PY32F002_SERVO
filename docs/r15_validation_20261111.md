@@ -120,3 +120,16 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 - 用户确认仿真器/板从本轮开始即已接通。下载前整片备份`build/board_readback/20261217_pre_r496a/before.bin`：20,480B，SHA256=`0c0a50c8a203741439a68b1fc19f94f2aa4081c2f2985f36021f90664f1e51d1`，识别为`P50 V10.6SIMB2C` force-coast。R496C构建配置`SERVO_HBRIDGE_FORCE_COAST=1`、`production_feedback_phase=false`，BIN 17,672B，SHA256=`3092a6f76530a8a5d0e58b50f11089f8a809455b0c947da57e824b92a09a71ff`；2MHz under-reset下载，未触发运动。
 - 写后整片读回`build/board_readback/20261217_r496c_after/before.bin`：20,480B，SHA256=`dec52804c26d7212e6e7113107eb8e8f176cb5633d074413ee510a5500fb549b`；候选应用逐字节匹配，末尾384B与下载前备份一致，SP=`0x20000c00`、PC=`0x080041ed`、core Running。只读SWD 20次静态观测：raw/filtered ADC均为2289，VDD估值3327mV，`s_duty=0`、状态0、core Running，输入无效且无边沿；仅确认force-coast镜像运行和正常静态遥测。
 - 可复核报告`firmware/evidence/r15_adc_rail_guard_20261217/board_r496c_static_readback.json`。本次没有注入ADC≤4/≥4091、样本过期或欠压，也没有测实体PA4电压及双路H桥焊盘；故障触发/恢复行为和实体桥臂互锁仍待验证，R15未通过。外部PWM按用户要求留到其他项目结束后。
+
+## 2026-12-17 当前板况更新（R497G受限生产阶段测试后）
+
+- R496C已被R497F（无动作）及R497G固定反馈原点诊断镜像覆盖。当前板R497G整片20,480B SHA256=`9083ddb37e7262aebd1ad87c133ed6e3d0a7dc546757d7c56598bef244a3885f`，应用14,484B匹配、尾384B保持，core Running。受限单次测试已结束：active=0、arm=2、signed duty=0，raw约2306、filtered约2305。测试按raw位移锁存后仍有coast超量；详细过程见R10/R16报告。
+- ADC仍为正常量程，未做贴轨/过期/欠压注入；R496C force-coast静态测试不能沿用为当前镜像状态，也不能作为实体故障降级通过。R15未通过；双路实际桥脚波形/互锁仍未测，外部PWM仍留最后。
+
+## 2026-12-17 后续板况（R498C覆盖R497G）
+
+- R498C under-reset写后整片SHA256=`d340de1ef6ff64236fd2f7dcfd317df97d17bc943a9eb86b6186b72c4f88c98d`，14,484B应用匹配、间隙和尾384B保持、core Running；一次受限动作后active=0、duty=0。动作期未发生ADC贴轨或过期事件，未测试R15故障注入；不得据R498C正常量程运行宣称R15通过。真实H桥故障互锁仍待验证，外部PWM留最后。
+
+## 2026-12-17 后续板况（R498D覆盖R498C）
+
+- R498D under-reset写后整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持、core Running；R01受限步进已结束，active=0、duty=0。没有发生贴轨/过期注入，故R15仍未通过，外部PWM继续最后。

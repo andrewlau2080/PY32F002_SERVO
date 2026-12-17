@@ -1,0 +1,91 @@
+{
+  "exit_code": 0,
+  "segments_passed": 6,
+  "segments_total": 6,
+  "segments": [
+    {
+      "segment": 0,
+      "command_us": [
+        1000,
+        1500
+      ],
+      "rows": 302,
+      "final_state": 1,
+      "final_error_adc": -3,
+      "peak_abs_duty_permille": 287,
+      "passed": true
+    },
+    {
+      "segment": 1,
+      "command_us": [
+        1500,
+        2000
+      ],
+      "rows": 302,
+      "final_state": 1,
+      "final_error_adc": -3,
+      "peak_abs_duty_permille": 300,
+      "passed": true
+    },
+    {
+      "segment": 2,
+      "command_us": [
+        2000,
+        1500
+      ],
+      "rows": 302,
+      "final_state": 1,
+      "final_error_adc": 3,
+      "peak_abs_duty_permille": 300,
+      "passed": true
+    },
+    {
+      "segment": 3,
+      "command_us": [
+        1500,
+        1000
+      ],
+      "rows": 302,
+      "final_state": 1,
+      "final_error_adc": 3,
+      "peak_abs_duty_permille": 300,
+      "passed": true
+    },
+    {
+      "segment": 4,
+      "command_us": [
+        1000,
+        2000
+      ],
+      "rows": 302,
+      "final_state": 1,
+      "final_error_adc": -3,
+      "peak_abs_duty_permille": 300,
+      "passed": true
+    },
+    {
+      "segment": 5,
+      "command_us": [
+        2000,
+        1000
+      ],
+      "rows": 302,
+      "final_state": 1,
+      "final_error_adc": 3,
+      "peak_abs_duty_permille": 300,
+      "passed": true
+    }
+  ],
+  "scope": "Production servo_control.c with the opt-in feedback phase path and the existing deterministic first-order host plant; no hardware, motor, bridge waveform, PWM capture, or real friction/backlash validation.",
+  "files_sha256": {
+    "tools/servo_control_host_sim.c": "91a6f82380b1a3343e4e63dd1d840be43f98290c8c723e408d6f6d959537393e",
+    "src/servo_control.c": "59be78c47729e7415774253ee58f5233196e6ca382b979d4dd8767c3ff0fbf89",
+    "src/servo_adaptive.c": "f7378baa782d92791935e5754688645f0bd1bf5f80ca8809b82e55403796a861",
+    "inc/lcdm_production_motion.h": "315d66c524a269d919fbe80c43bd2b5e4825d3c89223d7bad257480a57060c8e",
+    "inc/lcdm_motion_phase.h": "6a1c4f300b538020ae7976b7cb20bb345aa9b70c7c7799808cd314c0f0fb3070",
+    "inc/lcdm_brake_predictor.h": "ca097b0342400cca3eea8b6a7cbe83d9e54ec8548ffc83b6bcb96186bfadabf5",
+    "inc/servo_adc_rail_guard.h": "d20481dc4c7983133dc8830e21349932d93865c0a20e457d9aea309db1bcb740",
+    "tools/r18_host_sim/run_production_phase_six.py": "5486ee5a7d3e1243448fc0eb4edd436289b96a0c27596956ef4852f285ded5ce"
+  },
+  "csv_sha256": "7a717ca9bf0876d3a044ed4b0928d9996e479524815e65c18ba1615cbd163fef"
+}
