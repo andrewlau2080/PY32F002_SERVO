@@ -85,7 +85,7 @@
 | 2026-12-17 | R15阶段超时冻结学习修复、132/132回归及R495C opt-in构建 | `b414a34` | 已推送至`origin/v9.6r1-from-v9.5`；BIN 18,548B，SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`；未下载，默认功能关闭 |
 | 2026-12-17 | R15默认production LCDM R495D宏关闭构建 | `ba95d93` | 已推送至`origin/v9.6r1-from-v9.5`；BIN 17,484B，SHA256=`d5f2bbcb31d76ccd688ad957fa47a46b8ad557727489359c65011fa94746d779`；production_feedback_phase=false，未下载 |
 | 2026-12-17 | R14独立model-save qualification策略原型及108/108离板回归 | `356a5ba` / `1b7ec0d` | 已推送；仅策略原型，仍未接production状态/快照/Save；未写Flash，R14不通过 |
-| 2026-12-17 | R15 TSSOP20 ADC贴轨/过期安全降级、184/184回归及R496A/B构建 | 待提交 | 三批贴轨或样本年龄>4ms coast并冻结学习；8批正常恢复；均未下载，实体注入待仿真器 |
+| 2026-12-17 | R15 TSSOP20 ADC贴轨/过期安全降级、184/184回归及R496A/B构建 | `397846d` | 已推送；三批贴轨或样本年龄>4ms coast并冻结学习；8批正常恢复；均未下载，实体注入待仿真器 |
 
 ## 最新实板状态（2026-12-16）
 
