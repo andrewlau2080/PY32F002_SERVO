@@ -33,6 +33,6 @@ R01–R17 未通过项留待后续统一复核，本轮未重跑。
 
 - 新增`tools/r18_host_sim/run_production_phase_six.py`：用opt-in宏直接编译生产`servo_control.c`/`servo_adaptive.c`和既有六段一阶对象主机模型，不下载固件。六段均进入HOLD，末端误差为−3、+1、0、+3、−3、+3 ADC；各段峰值绝对duty为286/286/286/300/300/300‰，没有超过300‰阶段上限。
 - 可复跑脚本和完整CSV/报告/编译日志见`firmware/evidence/r18_production_phase_six_20261217_final/`。报告记录脚本、生产源码和phase header哈希。该简化对象没有真实齿隙、负载波动、电机电源、速度标定或H桥电气波形。
-- **R18仍未通过**：这是production LCDM阶段器在合成对象上的离板推进，不替代仿真板同版固件重复六段、实体位置/过冲/静稳测量及双路桥脚波形；仿真器已拆，当前无法完成这些实测。
+- **R18仍未通过**：这是production LCDM阶段器在合成对象上的离板推进，不替代仿真板同版固件重复六段、实体位置/过冲/静稳测量及双路桥脚波形。用户于2026-12-17确认DAPLink/仿真板从本轮开始即已接通；当前板已更新为R498D诊断镜像，且R10/R16单步已失败，不以当前小步诊断镜像执行六段动作。应先解决受限运动/制动路径，再构建经审查的六段候选。
 - 12月17日阶段超时学习冻结修复后，用当前生产源码复跑同一六段，结果不变：6/6 HOLD，末误差−3/+1/0/+3/−3/+3 ADC，峰值duty≤300‰。R495C构建BIN SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，未下载。新一轮CSV/报告见`firmware/evidence/r18_production_phase_six_r495c_20261217/`。
 - R496 ADC贴轨守卫合并后，当前production源码六段回放仍6/6 HOLD，末误差−3/+1/0/+3/−3/+3 ADC、峰值duty≤300‰。R496A opt-in BIN 18,748B、SHA256=`9ca8b0aa719d6d4106bb5d730975a42f6a4030764c9d5d42d5fa076bfbf6ef9b`，未下载；结果`firmware/evidence/r18_production_phase_six_r496a_final_20261217/`。仿真仍使用board-debug关闭的简化一阶对象，不验证实体ADC守卫和电气输出。
