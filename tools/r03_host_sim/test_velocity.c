@@ -119,6 +119,21 @@ int main(void)
   check("production phase requests bounded counter-drive near target",
         duty < 0 && duty >= -220, 1);
   command_us = 1500U;
+  params.reverse_pause_ms = 8U;
+  now_ms = 2100U; feedback = 2000U; Servo_Control_Init();
+  run(2100U, 2000U, true);
+  command_us = 2000U;
+  run(2101U, 2000U, true);
+  run(2102U, 3506U, true);
+  run(2103U, 3516U, true);
+  check("production phase reverse request coasts during configured deadtime",
+        duty, 0);
+  for (uint32_t t = 2104U; t <= 2112U; ++t)
+    run(t, 3516U, true);
+  check("production phase applies counter-drive only after reverse deadtime",
+        duty < 0 && duty >= -300, 1);
+  params.reverse_pause_ms = 0U;
+  command_us = 1500U;
   now_ms = 5000U;
   feedback = (uint16_t)(Servo_Control_MapPulseToAdc(2000U) - 25U);
   Servo_Control_Init();

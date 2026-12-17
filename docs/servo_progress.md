@@ -81,6 +81,7 @@
 | 2026-12-16 | R15 production阶段器TSSOP20欠压取消回归112/112 | `9944cb8` | 已推送至`origin/v9.6r1-from-v9.5`；VDD-low立即coast、恢复后不续跑；仅离板注入，实体欠压/桥脚验证仍缺 |
 | 2026-12-17 | R14/R21模型持久化身份来源复核 | `5ea7d25` | 已推送至`origin/v9.6r1-from-v9.5`；默认model/profile及生产供电身份仍为0，store安全拒绝加载；未猜填身份、未写Flash |
 | 2026-12-17 | R18 R495B production phase六段简化对象回放6/6 | `fc9a03c` | 已推送至`origin/v9.6r1-from-v9.5`；终误差−3/+1/0/+3/−3/+3 ADC；duty≤300‰；无实板/桥脚证据 |
+| 2026-12-17 | R10/R15/R16 production阶段器反向暂停回归120/120 | 待提交 | 请求反向制动后先coast 8ms，等待结束才counter-drive；硬件死区仍未测 |
 
 ## 最新实板状态（2026-12-16）
 

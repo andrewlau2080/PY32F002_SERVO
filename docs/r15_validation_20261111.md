@@ -95,3 +95,8 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 - 扩展正式`servo_control.c`阶段器host harness，使用`BOARD_TSSOP20_DEBUG_PINS=1`编译真实VDD-low早退分支，并加入`ADC_Feedback_IsVddBelow()`注入桩。已活动的production motion phase遇到VDD-low时报告`SERVO_STATE_VDD_LOW`并立即coast；VDD恢复后不会接续先前阶段，必须出现新的有效命令边沿才重新布防。
 - C99、C11、C99+UBSan、C11+UBSan各28/28，共112/112；原默认宏关闭速度回归仍20/20。报告与结果见`firmware/evidence/r15_production_phase_vdd_guard_20261216/`。该结果是源码注入回归，不是实体电压下降或桥脚波形。
 - 本轮没有改生产固件源码、没有新构建或下载；R495B仍是默认关闭的未下载候选，仿真器已拆。R15仍未通过：堵转/异常速度统一故障路径和所有桥臂互锁实体波形未验；须设备恢复后进行欠压及双路桥脚实测。
+
+## 2026-12-17 production换向死区host补测
+
+- 在同一正式控制函数回归中加入`reverse_pause_ms=8`场景：阶段器请求反向制动时，输出先保持0；死区结束后才允许counter-drive。C99/C11及UBSan各30/30，共120/120，覆盖既有阶段器、VDD-low取消及换向软件等待；报告见`firmware/evidence/r10_r15_r16_phase_deadtime_20261217/`。
+- 这是控制状态/注入反馈回归，不测MCU引脚和H桥芯片的电气不重叠、死区实际宽度或故障下桥臂态。未构建、下载或动作；R15整项未通过。

@@ -452,3 +452,4 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - Ubuntu production LCDM opt-in构建`V10.6_R495B_PRODUCTION_PHASE_20261216/`通过，BIN 18,516B，SHA256=`a6b25999c51b2bd6f6c7837eb0534db6ed06d15bbd61d367ce776c123c454c84`；20,096B应用区余1,580B，text/data/BSS=18,392/124/2,308B，链接器栈预算检查通过。manifest归档于`firmware/evidence/r10_r16_production_phase_20261216/manifest.json`。候选未下载；默认feature关闭。
 - **R10仍未通过**：仿真器已由用户拆除，无法做受限实板阶段/机械验证；还缺PA6/PB0及马达端双向波形、死区/零速时序和5–8V带载记录。用户要求的外部PWM输入验证继续最后处理。最后已知板镜像为R494A force-coast，拆除后不代表当前可运行板况。
 - 同日R15欠压守卫扩展回归将production阶段器编译为TSSOP20保护分支：C99/C11及UBSan共112/112，包含VDD-low立即coast及恢复后不续跑；R10原阶段检查仍含在其中。证据`firmware/evidence/r15_production_phase_vdd_guard_20261216/`，无实体欠压、桥脚或马达证据。
+- 12月17日生产函数回归增加8ms反向暂停场景，C99/C11及UBSan共120/120：请求counter-drive后先输出0，等待结束才反向驱动。证据`firmware/evidence/r10_r15_r16_phase_deadtime_20261217/`；实际PA6/PB0电气死区仍未测。
