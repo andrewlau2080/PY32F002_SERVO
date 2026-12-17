@@ -28,3 +28,9 @@ R01–R17 未通过项留待后续统一复核，本轮未重跑。
 - 使用当前`tools/servo_control_host_sim.c`、`src/servo_control.c`和`src/servo_adaptive.c`重编并运行六段。所有段进入HOLD，R11稳定门槛脚本再次6/6通过：稳定候选至HOLD分别26/26/26/20/26/20ms。
 - CSV=`firmware/evidence/r18_review_20261215/servo_control_host_sim.csv`，SHA256=`fa86aacd84a3636535ab12012e0891f8fb89038988e37791ad3dfc047a9fca8e`；HOLD复核SHA256=`e916edf1d6c8a41037693dfab601bc1bad41677150810acca61f2bed55170913`。测试源SHA256=`91a6f82380b1a3343e4e63dd1d840be43f98290c8c723e408d6f6d959537393e`；控制器SHA256=`e371d1541a3fb00640576dddb767bc1b7bc9f1e6108cb6e366f22e8f8b825bd5`。
 - 这是通用闭环与简化一阶对象的离板结果；不代表LCDM、当前机构或真实双路桥输出。未构建/下载或驱动；R18仍需目标板重复六段的实体反馈与波形验收。
+
+## 2026-12-17 R495B生产阶段器六段简化对象回放
+
+- 新增`tools/r18_host_sim/run_production_phase_six.py`：用opt-in宏直接编译生产`servo_control.c`/`servo_adaptive.c`和既有六段一阶对象主机模型，不下载固件。六段均进入HOLD，末端误差为−3、+1、0、+3、−3、+3 ADC；各段峰值绝对duty为286/286/286/300/300/300‰，没有超过300‰阶段上限。
+- 可复跑脚本和完整CSV/报告/编译日志见`firmware/evidence/r18_production_phase_six_20261217_final/`。报告记录脚本、生产源码和phase header哈希。该简化对象没有真实齿隙、负载波动、电机电源、速度标定或H桥电气波形。
+- **R18仍未通过**：这是production LCDM阶段器在合成对象上的离板推进，不替代仿真板同版固件重复六段、实体位置/过冲/静稳测量及双路桥脚波形；仿真器已拆，当前无法完成这些实测。

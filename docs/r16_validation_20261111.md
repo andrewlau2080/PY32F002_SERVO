@@ -156,3 +156,4 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 - 正式`servo_control.c`主机注入反馈测试在C99、C11、C99+UBSan、C11+UBSan各25/25，总计100/100；覆盖速度观察、命令边沿、正向drive、速度相关反向brake、180‰低速门槛、输入丢失coast及800ms超时归零。Ubuntu production LCDM构建通过，BIN18,516B SHA256=`a6b25999c51b2bd6f6c7837eb0534db6ed06d15bbd61d367ce776c123c454c84`，Flash应用余1,580B。证据见`firmware/evidence/r10_r16_production_phase_20261216/`。
 - 该功能为显式opt-in、默认关闭；候选没有下载。用户已拆除仿真器，当前无法进行任何实板动作。R16仍未通过：缺连续多段客户轨迹闭环、多轮位置/速度比较、外部真实双桥/马达波形和5–8V负载证据；客户外部PWM输入仍留最后。
 - 后续R15欠压守卫host回归将TSSOP20 VDD-low早退路径一并纳入production阶段器：C99/C11及UBSan共112/112，含低压coast和恢复不续跑；证据`firmware/evidence/r15_production_phase_vdd_guard_20261216/`。没有替代完整客户轨迹或真实输出验收。
+- R18复用同一production路径做六段简化对象回放，6/6进入HOLD，末端误差−3/+1/0/+3/−3/+3 ADC，峰值duty≤300‰；CSV/报告见`firmware/evidence/r18_production_phase_six_20261217_final/`。这不是客户波形同步回放，也不验证真实电机、桥脚或负载。
