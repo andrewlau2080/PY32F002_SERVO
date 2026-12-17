@@ -1,0 +1,38 @@
+{
+  "board_image": "R499B force-coast ADC injection diagnostic; no active injection during capture",
+  "source_csv": "firmware/evidence/r02_r499b_static_20261217/live_coherent.csv",
+  "source_bytes": 8458,
+  "source_sha256": "64fc9e3e8fe1497fc99bc5502d04191bdf170e690937df391f929d583a1814ae",
+  "rows": 72,
+  "host_elapsed_s": 9.87,
+  "core_start_end": "Running / Running",
+  "cpu_halted": false,
+  "ADC_DR_read": false,
+  "raw_adc_min_median_max": [
+    2327,
+    2328.0,
+    2330
+  ],
+  "vdd_estimate_mv_min_median_max": [
+    3320,
+    3336.0,
+    3338
+  ],
+  "serialized_sample_age_ms_min_median_max": [
+    6,
+    8.0,
+    9
+  ],
+  "sample_age_note": "The SWD snapshot is serialized rather than atomic; age includes inter-read latency and is not used as a bound for the live ADC guard.",
+  "PA4_mode_bits_1_0": [
+    [
+      3
+    ]
+  ],
+  "PA4_pull_bits": [
+    [
+      0
+    ]
+  ],
+  "conclusion": "Static raw/VDD and pin configuration only. No independent PA4/VDDA voltage, motor-supply voltage, load transient, or angle calibration was measured."
+}

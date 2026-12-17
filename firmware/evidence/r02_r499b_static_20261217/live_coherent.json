@@ -1,0 +1,37 @@
+{
+  "elf": "/tmp/r499b_r15_adc_fault.elf",
+  "elf_sha256": "4fe24dcb762c6454538aa0a777e0036409927254af3b66384928e94f9617d583",
+  "probe_uid": "070000011a5a5cc500000000000c00b6a5a5a5a597969908",
+  "target": "py32f002ax5",
+  "connect_mode": "attach",
+  "core_start": "State.RUNNING",
+  "core_end": "State.RUNNING",
+  "start_time": "2026-12-17T20:04:32.368273+08:00",
+  "samples": 72,
+  "adc_dr_read": false,
+  "adc_dr_idle_snapshot": null,
+  "cpu_halted": false,
+  "register_addresses": {
+    "adc_isr": "0x40012400",
+    "adc_ier": "0x40012404",
+    "adc_cr": "0x40012408",
+    "adc_cfgr1": "0x4001240c",
+    "adc_cfgr2": "0x40012410",
+    "adc_smpr": "0x40012414",
+    "adc_tr": "0x40012420",
+    "adc_chselr": "0x40012428",
+    "adc_ccr": "0x40012708",
+    "gpioa_moder": "0x50000000",
+    "gpioa_pupdr": "0x5000000c",
+    "gpioa_idr": "0x50000010"
+  },
+  "ram_symbol_addresses": {
+    "tick": "0x2000007c",
+    "adc_raw_last": "0x20000170",
+    "vdd_mv": "0x20000154",
+    "adc_sample_ms": "0x20000160",
+    "adc_sample_us_q4": "0x20000164"
+  },
+  "csv_sha256": "64fc9e3e8fe1497fc99bc5502d04191bdf170e690937df391f929d583a1814ae",
+  "note": "Live peripheral snapshots; register values may be sampled during an ADC operation. ADC_DR is read only when disabled, channel 4 is selected, and EOC is clear; the script records whether EOC stayed clear."
+}

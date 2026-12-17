@@ -277,3 +277,9 @@ R02 仍未通过：需要先确认方向并改善起始阶段同步采集，再�
 - R492A匹配ELF只读SWD采10帧，历时6.456s；核心全程Running、phase COAST、active=0、duty=0。位置raw ADC 2289–2292，VDD估值3324–3331mV；PWM输入当前无效（pulse=65535），本次无控制动作。
 - 首先请求冻结式ADC批采样，但所选R492A ELF没有该诊断符号，工具在写快照请求前拒绝；未复位、未写Flash，随后改用普通只读帧完成采集。证据`firmware/evidence/r02_r22_readonly_r492a_20261216/live_samples.jsonl`，SHA256=`650e27189ba295f86cc8d4110a0205f4e14ae5b825f4cfcb7e5d0ab422bb31ac`。
 - 该静止窗口只补当前RAW/VDD遥测，不是PA4/VDDA同刻可溯源电压或负载瞬态，未建立补偿系数。R02仍缺独立电压测量及带载供电关联证据；算法保持不变。
+
+## 2026-12-17 R499B静态ADC/VDD与PA4配置只读复核
+
+- 使用与板上R499B逐字节匹配的ELF，通过DAPLink attach读取10秒窗口；核心始终Running，未停核、未读ADC_DR、未触发运动或Flash写入。首次快照把ADC样本tick放在长串行读取序列中，得到不可信的负样本年龄；工具`tools/capture_r02_adc_registers_swd.py`随后把raw/VDD/sample tick放到末尾连续读取，并复采。首次读序数据只保留作失败记录，不作为结论。
+- 最终72帧/9.870秒：raw ADC 2327–2330（中位2328），VDD估值3320–3338mV（中位3336）；PA4 MODER=analog、PUPDR=no-pull。tick与样本时间戳分开SWD读取，6–9ms的年龄包含总线读取延时，不能据此推断实时守卫的准确样本年龄。CSV=`firmware/evidence/r02_r499b_static_20261217/live_coherent.csv` SHA256=`64fc9e3e8fe1497fc99bc5502d04191bdf170e690937df391f929d583a1814ae`；摘要=`firmware/evidence/r02_r499b_static_20261217/summary.json` SHA256=`b150115fdee66d1374760006f8dfec6d3671e499a8703e08940b742f0e0d39b8`。采集器修正后SHA256=`23a39fb7d7a28abaa644b3d36716d7771a6873a0682c0abeacb20ff9fa164a18`。
+- 这只更新force-coast板的数字静态基线，不能给出PA4/VDDA实际伏特值、马达电源、负载瞬态或角度校准；没有理由改比例补偿。R02仍未通过上述实测门槛，当前R499B保持active=0/duty=0。

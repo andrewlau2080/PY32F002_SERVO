@@ -113,7 +113,15 @@ def main():
             while time.monotonic() - started < a.seconds:
                 begin = time.monotonic()
                 row = {"wall_s": round(begin - started, 6)}
-                for label, symbol in SYMBOL_NAMES.items():
+                # Read the live ADC words and their timestamp/tick together at
+                # the end. Register snapshots can take tens of ms over SWD;
+                # reading these first would report an artificial sample age.
+                late_keys = ("adc_raw_last", "vdd_mv", "adc_sample_ms", "tick")
+                symbol_items = [(key, value) for key, value in SYMBOL_NAMES.items()
+                                if key not in late_keys]
+                symbol_items.extend((key, SYMBOL_NAMES[key]) for key in late_keys
+                                    if key in SYMBOL_NAMES)
+                for label, symbol in symbol_items:
                     if symbol not in addr:
                         row[label] = None
                         continue

@@ -25,3 +25,8 @@
 
 - R492A core全程Running、active=0、duty=0时采10帧，raw ADC 2289–2292、VDD估值3324–3331mV；PWM输入无效且没有动作。证据`firmware/evidence/r02_r22_readonly_r492a_20261216/live_samples.jsonl`。
 - 该帧没有PA4独立电压、实体角度或有效输入命令，不能更新PWM→角度校准；R22仍未通过。
+
+## 2026-12-17 R499B静态raw/VDD补充
+
+- R499B force-coast镜像在无输入、无动作时只读采72帧/9.870s：raw ADC 2327–2330（中位2328）、VDD估值3320–3338mV（中位3336）；GPIOA寄存器显示PA4为analog/no-pull。核心Running，未停核，ADC_DR未读。详情见`docs/r02_validation_20261110.md`及`firmware/evidence/r02_r499b_static_20261217/`。
+- SWD时间戳是串行读取，含总线访问间隔；本次不把它用于角度或实时样本年龄判定。没有独立测量PA4、VDDA、电机供电，也没有转臂角度或有效命令，因此R22仍未通过。
