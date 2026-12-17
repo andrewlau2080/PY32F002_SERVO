@@ -114,3 +114,9 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 - 生产反馈注入回归184/184：C99、C11及各自UBSan各46/46；覆盖高/低贴轨三样本触发、样本过期即时触发、学习器冻结、coast、遥测和8样本恢复。默认宏关闭速度回归20/20。证据`firmware/evidence/r15_adc_rail_guard_20261217/`。
 - 两种Ubuntu生产构建通过且均未下载：R496A opt-in阶段器BIN 18,748B，SHA256=`9ca8b0aa719d6d4106bb5d730975a42f6a4030764c9d5d42d5fa076bfbf6ef9b`；R496B默认phase关闭BIN 17,764B，SHA256=`29caff3aaf31dbf0c9c2fc7a53195026ce4ea8f8ecea3bf27dd4d0e01ecbcc7a`。证据含manifest/build log。
 - R15仍未通过：这是软件注入；无实体传感器开路/短路/贴轨、ADC采样延迟、阈值边界、真实桥脚互锁或电机运动验证。仿真器已拆。
+
+## 2026-12-17 R496C force-coast板上静态核验
+
+- 用户确认仿真器/板从本轮开始即已接通。下载前整片备份`build/board_readback/20261217_pre_r496a/before.bin`：20,480B，SHA256=`0c0a50c8a203741439a68b1fc19f94f2aa4081c2f2985f36021f90664f1e51d1`，识别为`P50 V10.6SIMB2C` force-coast。R496C构建配置`SERVO_HBRIDGE_FORCE_COAST=1`、`production_feedback_phase=false`，BIN 17,672B，SHA256=`3092a6f76530a8a5d0e58b50f11089f8a809455b0c947da57e824b92a09a71ff`；2MHz under-reset下载，未触发运动。
+- 写后整片读回`build/board_readback/20261217_r496c_after/before.bin`：20,480B，SHA256=`dec52804c26d7212e6e7113107eb8e8f176cb5633d074413ee510a5500fb549b`；候选应用逐字节匹配，末尾384B与下载前备份一致，SP=`0x20000c00`、PC=`0x080041ed`、core Running。只读SWD 20次静态观测：raw/filtered ADC均为2289，VDD估值3327mV，`s_duty=0`、状态0、core Running，输入无效且无边沿；仅确认force-coast镜像运行和正常静态遥测。
+- 可复核报告`firmware/evidence/r15_adc_rail_guard_20261217/board_r496c_static_readback.json`。本次没有注入ADC≤4/≥4091、样本过期或欠压，也没有测实体PA4电压及双路H桥焊盘；故障触发/恢复行为和实体桥臂互锁仍待验证，R15未通过。外部PWM按用户要求留到其他项目结束后。

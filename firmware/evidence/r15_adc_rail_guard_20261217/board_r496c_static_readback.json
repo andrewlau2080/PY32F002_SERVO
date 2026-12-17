@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-17",
+  "board": "TSSOP20 PY32F002AX5",
+  "probe_uid": "070000011a5a5cc500000000000c00b6a5a5a5a597969908",
+  "candidate": {
+    "name": "R496C force-coast ADC rail guard",
+    "bin": "build/releases/V10.6_R496C_FORCE_COAST_ADC_GUARD_20261217/py32f002_servo.bin",
+    "bytes": 17672,
+    "sha256": "3092a6f76530a8a5d0e58b50f11089f8a809455b0c947da57e824b92a09a71ff",
+    "force_coast": true,
+    "production_feedback_phase": false
+  },
+  "programming": {
+    "method": "2MHz under-reset",
+    "result": "Successfully resumed device; core running",
+    "motor_action_triggered": false
+  },
+  "preflash_readback": {
+    "path": "build/board_readback/20261217_pre_r496a/before.bin",
+    "bytes": 20480,
+    "sha256": "0c0a50c8a203741439a68b1fc19f94f2aa4081c2f2985f36021f90664f1e51d1",
+    "version": "P50 V10.6SIMB2C"
+  },
+  "postflash_readback": {
+    "path": "build/board_readback/20261217_r496c_after/before.bin",
+    "bytes": 20480,
+    "sha256": "dec52804c26d7212e6e7113107eb8e8f176cb5633d074413ee510a5500fb549b",
+    "application_matches_candidate": true,
+    "tail_384_bytes_match_preflash": true,
+    "sp": "0x20000c00",
+    "pc": "0x080041ed",
+    "core": "Running"
+  },
+  "idle_observation": {
+    "method": "read-only SWD symbol capture, 20 samples, 250ms interval",
+    "core": "Running",
+    "raw_adc": 2289,
+    "filtered_adc": 2289,
+    "vdd_mv_estimate": 3327,
+    "bridge_duty": 0,
+    "control_state": 0,
+    "external_input_valid": false,
+    "external_input_edges": 0,
+    "fault_injection_performed": false,
+    "physical_bridge_waveform_measured": false
+  },
+  "acceptance": {
+    "force_coast_image_and_idle_telemetry": "passed",
+    "adc_rail_fault_injection": "not tested",
+    "adc_stale_sample_injection": "not tested",
+    "low_vdd_hardware_injection": "not tested",
+    "bridge_interlock_waveform": "not tested",
+    "r15_overall": "not passed"
+  }
+}
