@@ -1,0 +1,22 @@
+{
+  "frames": 32,
+  "duration_midpoint_s": 32.06094,
+  "tick_delta": 32022,
+  "linear_tick_hz": 998.759458,
+  "error_ppm": -1240.5,
+  "system_core_clock_hz": [
+    24000000
+  ],
+  "read_latency_ms_min_median_max": [
+    27.916,
+    31.182,
+    33.021
+  ],
+  "core_states": [
+    [
+      "State.RUNNING",
+      "State.RUNNING"
+    ]
+  ],
+  "frames_sha256": "4493163d9cfa931d5d1b10c7f8c9716702c3cee497159231e4fdc90cdc00ebb7"
+}

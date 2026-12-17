@@ -152,3 +152,8 @@
 - **R04仍未通过**：板测支持窗口内无新增scheduler丢tick、快环执行小于1ms，但计时仍源于MCU SysTick，没有独立频率/逐周期边沿校准；无驱动器端双向H桥波形。当前整片=`0c0a50c8a203741439a68b1fc19f94f2aa4081c2f2985f36021f90664f1e51d1`。外部PWM输入验证继续放最后。
 - **独立主机时钟交叉核对（R494A，force-coast）**：只读工具新增`--r04-clock`，每帧只读`uwTick`和`SystemCoreClock`，并在SWD读取前后记录Ubuntu `time.monotonic()`，用两者中点减少读延迟偏差。31帧/31.013s内`uwTick`增加31,003；线性拟合999.6077Hz，约−392ppm；单次SWD读取28.343–33.044ms。核心状态为Running/Sleeping（均非异常），SystemCoreClock读回24MHz。原始记录`firmware/evidence/r04_systick_pending_20261216/r494a_clock_bracketed.jsonl`，摘要`r494a_clock_summary.json`。读取器哈希`tools/read_r01_symbols_swd.py`=`bac3d9c1ba5327d1e2d019847231cec46ddf422edbaade817c4b49e860401d61`；`--r04-clock`与arm/write选项组合拒绝检查通过。该交叉核对支持长期平均频率接近1kHz，但Ubuntu时钟并非可溯源校准器，约1秒采样间隔也不能证明单个SysTick周期抖动。
 - 更新后R04状态：长期平均tick频率已有主机独立交叉核对，R494A短窗未新增scheduler丢tick、最大快环执行616µs；仍缺可溯源绝对频率校准、单周期边沿抖动实测及驱动器端双向H桥波形。因此R04继续标为部分通过，外部PWM输入验证继续留最后。
+
+## 2026-12-17 R499B只读SysTick/主机时钟对照
+
+- 用R499B force-coast匹配ELF仅读`uwTick`和`SystemCoreClock`，32帧覆盖32.061s；核心始终Running，24MHz系统时钟读回稳定。Ubuntu monotonic读前/读后中点线性拟合`uwTick`为998.759Hz（约−1241ppm），每次SWD读取27.916–33.021ms。原始逐帧记录`firmware/evidence/r04_systick_pending_20261217/r499b_clock_frames.jsonl` SHA256=`4493163d9cfa931d5d1b10c7f8c9716702c3cee497159231e4fdc90cdc00ebb7`；摘要`r499b_clock_summary.json` SHA256=`bdf3a16279f643a1656b987a86d68e26a4c191b9344c19d728eca9a5131e94e7`。
+- 同一MCU/SysTick机制下，较R494A历史观测999.608Hz有小幅差异；该交叉核对只估计长期平均，Ubuntu monotonic并非可溯源校准，不能据此确认绝对误差、单周期抖动或驱动器端延迟。force-coast无电气PWM输出；R04仍未通过以上门槛，外部PWM输入继续最后。
