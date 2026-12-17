@@ -75,3 +75,8 @@
 
 - 因新增raw速度观测守卫，前述17,764B候选不再代表最新源码。重新构建当前production LCDM+feedback phase镜像`V10.6_TSSOP20_PRODUCTION_R500A_20261217/`：BIN 19,140B、SHA256=`c52afc6727b8f89af2bddf1b960400fd2fc9df75dafe294e93a315139397cb65`，manifest SHA256=`045fb1eb1f53950b2b12df0ffff01dc9ae885ed30f30100682a5a79b7580a2b8`。48/48源码/配置输入与当前工作树和`source.tar.gz`匹配，4项产物大小与哈希一致，`flashed=false`，`force_coast=false`。
 - 该镜像只是当前工作树可重现构建身份，非产品放行；R10/R16 raw速度守卫尚未实板验证，R01–R22仍有未通过项，provenance仍为V9.6行为重建。当前板R499B force-coast没有改变，不下载该候选；外部PWM继续排最后。
+
+### 2026-12-17 R500A双候选哈希复核
+
+- 再次逐项核对production候选与force-coast候选：各48/48 manifest输入均匹配当前工作树、4/4 ELF/BIN/HEX/MAP产物匹配manifest，`source.tar.gz`成员也分别48/48匹配。production BIN仍为19,140B、SHA256=`c52afc6727b8f89af2bddf1b960400fd2fc9df75dafe294e93a315139397cb65`，归档SHA256=`bddf3768b99263de9cbfd41472a05325d8dda7a8b321603f7cede18740582a8e`；force-coast BIN仍为19,032B、SHA256=`65b956d51ebcd7b575dcc5097a62aa80c9853beb729bf25ac3314c47bb9ed4b0`，归档SHA256=`1eaf126035e6b852b80046800b3d55f574e79e910eab66c66f0d9b41126fb846`。两者均`flashed=false`，只完成构建身份审计，不构成产品发布或R20放行。
+- 当前实板已由R499B覆盖为R500B受限单步测试镜像；R500B整片身份见R01/R10记录。此处复核没有读写目标板或验证外部PWM。

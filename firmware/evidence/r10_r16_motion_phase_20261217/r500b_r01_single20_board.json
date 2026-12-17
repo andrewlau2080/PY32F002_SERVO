@@ -33,9 +33,14 @@
     "result": "failed_position_window"
   },
   "poststop": {
-    "action": "SWD stop/coast then four read-only snapshots",
+    "action": "SWD stop/coast, four immediate snapshots, then six additional read-only snapshots over 5.184 s",
     "active": 0,
     "duty": 0,
+    "feedback_adc_min": 2341,
+    "feedback_adc_max": 2343,
+    "filtered_adc": 2342,
+    "vdd_mv_min": 3331,
+    "vdd_mv_max": 3333,
     "core": "State.RUNNING"
   },
   "interpretation": "The R01 diagnostic path tripped its own raw displacement guard and did not exercise the production raw velocity vote. Software bridge tick counters are not an external electrical waveform measurement.",
