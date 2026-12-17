@@ -70,6 +70,7 @@ def snapshot(target, addr: dict[str, int]) -> dict:
         # ServoStatus.motor_duty is at offset 10 (not 12).
         "state": u8(target, addr["s_status"]),
         "motor_duty": i16(target, addr["s_status"] + 10),
+        "input_valid": bool(u8(target, addr["s_status"] + 12)),
         "bridge_duty": i16(target, addr["s_duty"]),
         "bridge_state": u8(target, addr["s_state"]),
     }
@@ -173,6 +174,14 @@ def main() -> None:
         target.write32(addr["g_r15_adc_injection_key"], 0)
         time.sleep(0.05)
         final = snapshot(target, addr)
+        no_signal_samples = []
+        for _ in range(16):
+            no_signal_samples.append(snapshot(target, addr))
+            time.sleep(0.02)
+        no_signal_coast = all(
+            (sample["state"] == 0) and (not sample["input_valid"]) and
+            (sample["motor_duty"] == 0) and (sample["bridge_duty"] == 0)
+            for sample in no_signal_samples)
         report = {
             "probe_uid": args.uid,
             "core_start": state,
@@ -187,10 +196,15 @@ def main() -> None:
             "stale_sample_fault": stale,
             "healthy_recovery": recovered,
             "final": final,
+            "no_signal_coast_sample_count": len(no_signal_samples),
+            "no_signal_coast": no_signal_coast,
+            "no_signal_start": no_signal_samples[0],
+            "no_signal_end": no_signal_samples[-1],
             "high_rail_pass": rail["state"] == ADC_FAULT_STATE and rail["bridge_duty"] == 0,
             "low_rail_pass": low_rail["state"] == ADC_FAULT_STATE and low_rail["bridge_duty"] == 0,
             "stale_pass": stale["state"] == ADC_FAULT_STATE and stale["bridge_duty"] == 0,
             "recovery_pass": recovered["state"] != ADC_FAULT_STATE and recovered["bridge_duty"] == 0,
+            "no_signal_coast_pass": no_signal_coast,
             "motor_drive": False,
             "flash_written": False,
             "note": "SWD overrides sampled ADC in RAM; this exercises production guard and force-coast bridge path, not sensor wiring or analog electrical faults.",
