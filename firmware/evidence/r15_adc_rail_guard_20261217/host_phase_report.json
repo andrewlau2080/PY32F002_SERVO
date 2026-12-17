@@ -1,0 +1,36 @@
+{
+  "exit_code": 0,
+  "passed": 184,
+  "failed": 0,
+  "variants": {
+    "c99": {
+      "exit_code": 0,
+      "passed": 46,
+      "failed": 0
+    },
+    "c11": {
+      "exit_code": 0,
+      "passed": 46,
+      "failed": 0
+    },
+    "c99_ubsan": {
+      "exit_code": 0,
+      "passed": 46,
+      "failed": 0
+    },
+    "c11_ubsan": {
+      "exit_code": 0,
+      "passed": 46,
+      "failed": 0
+    }
+  },
+  "scope": "Production servo_control.c compiled with the opt-in phase path and injected feedback; no physical motor, bridge, or PWM capture.",
+  "files_sha256": {
+    "inc/lcdm_production_motion.h": "3ea1c1ab0ad297c1a2434474421e2439e3158d1c2e9e6b9b0904c66a9a88eb50",
+    "inc/lcdm_motion_phase.h": "6a1c4f300b538020ae7976b7cb20bb345aa9b70c7c7799808cd314c0f0fb3070",
+    "inc/servo_adc_rail_guard.h": "d20481dc4c7983133dc8830e21349932d93865c0a20e457d9aea309db1bcb740",
+    "src/servo_control.c": "59be78c47729e7415774253ee58f5233196e6ca382b979d4dd8767c3ff0fbf89",
+    "tools/r03_host_sim/test_velocity.c": "c8c62723930e7e5761a57a5985f60fda313083d0ed583c333b7d12d45ded1779",
+    "tools/r16_host_sim/run_production_phase_control.py": "6ee08198f253a635c557f2a720cc3250596bcca2bd697a7d731fae185202532e"
+  }
+}

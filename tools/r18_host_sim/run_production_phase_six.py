@@ -16,6 +16,7 @@ FILES = (
     "inc/lcdm_production_motion.h",
     "inc/lcdm_motion_phase.h",
     "inc/lcdm_brake_predictor.h",
+    "inc/servo_adc_rail_guard.h",
     "tools/r18_host_sim/run_production_phase_six.py",
 )
 MOVES = ((1000, 1500), (1500, 2000), (2000, 1500),

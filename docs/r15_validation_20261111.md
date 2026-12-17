@@ -107,3 +107,10 @@ R01–R14 未通过项留待后续统一复核，本轮未重跑。
 - production phase综合注入回归132/132（C99、C11及各自UBSan各33/33）；默认宏关闭速度回归20/20；production LCDM opt-in Ubuntu构建R495C通过。BIN 18,548B，SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，应用Flash余1,548B，text/data/BSS=18,424/124/2,308B。证据在`firmware/evidence/r10_r15_r16_phase_timeout_20261217/`及构建目录`build/releases/V10.6_R495C_PRODUCTION_PHASE_TIMEOUT_GUARD_20261217/`。
 - 候选未下载，默认功能仍关闭。该回归覆盖软件超时降级，不等于堵转/异常速度全分类、真实欠压/ADC故障注入或实体双桥互锁；R15仍未通过。
 - 单独的默认配置production LCDM交叉构建R495D也通过，确认`production_feedback_phase=false`：BIN 17,484B，SHA256=`d5f2bbcb31d76ccd688ad957fa47a46b8ad557727489359c65011fa94746d779`，未下载。构建日志与manifest见`firmware/evidence/r15_default_phase_off_build_20261217/`。
+
+## 2026-12-17 生产ADC贴轨/过期守卫
+
+- 新增`inc/servo_adc_rail_guard.h`并接入TSSOP20 `Servo_Control_Update1ms()`：raw ADC连续3个不同采样批次≤4或≥4091，或样本年龄>4ms，锁存`SERVO_STATE_ADC_FAULT`，coast、令adaptive learner样本无效、清除phase/HOLD状态并把遥测target归当前feedback/error=0。清故障需8个连续有效且非贴轨的新样本，恢复当帧仍coast。普通已记录机械反馈276–3835，未触及上述软件贴轨窗；真实板范围仍须复测。
+- 生产反馈注入回归184/184：C99、C11及各自UBSan各46/46；覆盖高/低贴轨三样本触发、样本过期即时触发、学习器冻结、coast、遥测和8样本恢复。默认宏关闭速度回归20/20。证据`firmware/evidence/r15_adc_rail_guard_20261217/`。
+- 两种Ubuntu生产构建通过且均未下载：R496A opt-in阶段器BIN 18,748B，SHA256=`9ca8b0aa719d6d4106bb5d730975a42f6a4030764c9d5d42d5fa076bfbf6ef9b`；R496B默认phase关闭BIN 17,764B，SHA256=`29caff3aaf31dbf0c9c2fc7a53195026ce4ea8f8ecea3bf27dd4d0e01ecbcc7a`。证据含manifest/build log。
+- R15仍未通过：这是软件注入；无实体传感器开路/短路/贴轨、ADC采样延迟、阈值边界、真实桥脚互锁或电机运动验证。仿真器已拆。

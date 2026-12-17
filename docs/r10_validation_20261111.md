@@ -454,3 +454,4 @@ R01–R09 未通过项留待后续统一复核，本轮未重跑。
 - 同日R15欠压守卫扩展回归将production阶段器编译为TSSOP20保护分支：C99/C11及UBSan共112/112，包含VDD-low立即coast及恢复后不续跑；R10原阶段检查仍含在其中。证据`firmware/evidence/r15_production_phase_vdd_guard_20261216/`，无实体欠压、桥脚或马达证据。
 - 12月17日生产函数回归增加8ms反向暂停场景，C99/C11及UBSan共120/120：请求counter-drive后先输出0，等待结束才反向驱动。证据`firmware/evidence/r10_r15_r16_phase_deadtime_20261217/`；实际PA6/PB0电气死区仍未测。
 - 12月17日随后修复阶段超时后的learner/速度基准冻结，生产回归132/132并构建R495C（18,548B，SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，未下载）。R10仍未通过：真实反向制动、零速和双桥脚/负载证据缺失；外部PWM留最后。
+- 随后的R496生产候选加入TSSOP20 ADC贴轨/过期coast，phase联合注入回归184/184，候选BIN 18,748B SHA256=`9ca8b0aa719d6d4106bb5d730975a42f6a4030764c9d5d42d5fa076bfbf6ef9b`，未下载。此故障守卫不改变R10实际反向制动尚缺实体波形的结论。

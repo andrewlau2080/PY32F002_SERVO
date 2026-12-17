@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FILES = (
     "inc/lcdm_production_motion.h",
     "inc/lcdm_motion_phase.h",
+    "inc/servo_adc_rail_guard.h",
     "src/servo_control.c",
     "tools/r03_host_sim/test_velocity.c",
     "tools/r16_host_sim/run_production_phase_control.py",

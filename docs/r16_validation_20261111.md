@@ -159,3 +159,4 @@ R01–R15及R17–R22状态按对应记录；R16新发现已更正，本轮只�
 - R18复用同一production路径做六段简化对象回放，6/6进入HOLD，末端误差−3/+1/0/+3/−3/+3 ADC，峰值duty≤300‰；CSV/报告见`firmware/evidence/r18_production_phase_six_20261217_final/`。这不是客户波形同步回放，也不验证真实电机、桥脚或负载。
 - R15/R10换向暂停场景扩展production phase注入回归至120/120；8ms软件等待期间维持0 duty，等待结束后才出现counter-drive。证据`firmware/evidence/r10_r15_r16_phase_deadtime_20261217/`；不代表实体桥管死区或客户完整曲线。
 - 阶段800ms超时现同时冻结adaptive learner并重建速度基准；综合production phase回归132/132，R495C构建18,548B、SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，未下载。R18六段简化对象用新源码复跑仍6/6进HOLD、末误差−3/+1/0/+3/−3/+3 ADC。实机完整客户轨迹与桥脚对照仍缺。
+- R496继续加入TSSOP20 ADC贴轨/过期保护；phase生产注入回归184/184，两种构建（opt-in和默认关闭）通过且未下载。R18用当前源码再跑仍6/6进HOLD、末误差−3/+1/0/+3/−3/+3 ADC；当前候选SHA和完整证据见R15记录与`firmware/evidence/r18_production_phase_six_r496a_final_20261217/`。客户样品与真实多段轨迹未同步实测。

@@ -7,6 +7,8 @@
 static ServoParams params;
 static uint32_t now_ms;
 static uint16_t feedback = 2000U;
+static uint16_t raw_feedback = 2000U;
+static uint32_t raw_sample_ms;
 static uint16_t command_us = 1500U;
 static bool input_valid = true;
 static bool vdd_below;
@@ -25,7 +27,8 @@ bool PWM_Input_IsFresh(void) { return input_valid; }
 uint16_t PWM_Input_GetCommandUs(void) { return command_us; }
 uint16_t ADC_Feedback_UpdateFiltered(void) { return feedback; }
 uint16_t ADC_Feedback_GetFiltered(void) { return feedback; }
-uint32_t ADC_Feedback_GetRawSampleMs(void) { return now_ms; }
+uint16_t ADC_Feedback_GetRaw(void) { return raw_feedback; }
+uint32_t ADC_Feedback_GetRawSampleMs(void) { return raw_sample_ms; }
 bool ADC_Feedback_IsVddBelow(uint16_t nominal_mv, uint16_t warn_drop_mv,
                              uint32_t max_age_ms)
 { (void)nominal_mv; (void)warn_drop_mv; (void)max_age_ms; return vdd_below; }
@@ -44,7 +47,15 @@ static void check(const char *name, int actual, int expected)
   if (!pass) failures++;
 }
 static void run(uint32_t time_ms, uint16_t position, bool valid)
-{ now_ms = time_ms; feedback = position; input_valid = valid; Servo_Control_Update1ms(); }
+{ now_ms = time_ms; feedback = position; raw_feedback = 2000U; raw_sample_ms = time_ms; input_valid = valid; Servo_Control_Update1ms(); }
+#if BOARD_TSSOP20_DEBUG_PINS
+static void run_with_raw_at(uint32_t time_ms, uint16_t position, uint16_t raw,
+                            uint32_t sample_ms, bool valid)
+{ now_ms = time_ms; feedback = position; raw_feedback = raw; raw_sample_ms = sample_ms; input_valid = valid; Servo_Control_Update1ms(); }
+static void run_with_raw(uint32_t time_ms, uint16_t position, uint16_t raw,
+                         bool valid)
+{ run_with_raw_at(time_ms, position, raw, time_ms, valid); }
+#endif
 
 int main(void)
 {
@@ -163,6 +174,40 @@ int main(void)
         Servo_Control_GetStatus().error_adc, 0);
   check("phase timeout publishes current feedback as safe target",
         Servo_Control_GetStatus().target_adc, feedback);
+
+  command_us = 1500U;
+  now_ms = 6000U; feedback = 2000U; raw_feedback = 2000U;
+  Servo_Control_Init();
+  run(6000U, 2000U, true);
+  command_us = 2000U;
+  run(6001U, 2000U, true);
+  run_with_raw(6002U, 2000U, 4095U, true);
+  run_with_raw(6003U, 2000U, 4095U, true);
+  run_with_raw(6004U, 2000U, 4095U, true);
+  check("three distinct ADC rail batches latch ADC fault and coast",
+        duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_ADC_FAULT, 1);
+  check("ADC rail trip invalidates learner and publishes fault target",
+        !measured_valid && Servo_Control_GetStatus().error_adc == 0 &&
+        Servo_Control_GetStatus().target_adc == 2000U, 1);
+  for (uint32_t t = 6005U; t < 6013U; ++t)
+  {
+    run_with_raw(t, 2000U, 2000U, true);
+    check("ADC fault remains latched before eight healthy batches",
+          duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_ADC_FAULT, 1);
+  }
+  check("eighth healthy batch releases ADC fault in coast state",
+        duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_ADC_FAULT, 1);
+  run_with_raw(6013U, 2000U, 0U, true);
+  run_with_raw(6014U, 2000U, 0U, true);
+  run_with_raw(6015U, 2000U, 0U, true);
+  check("three near-zero ADC batches also latch fault and coast",
+        duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_ADC_FAULT, 1);
+  now_ms = 7000U; feedback = 2000U; raw_feedback = 2000U;
+  Servo_Control_Init();
+  run(7000U, 2000U, true);
+  run_with_raw_at(7001U, 2000U, 2000U, 6996U, true);
+  check("stale ADC sample immediately latches fault and coasts",
+        duty == 0 && Servo_Control_GetStatus().state == SERVO_STATE_ADC_FAULT, 1);
 #endif
   return failures ? 1 : 0;
 }

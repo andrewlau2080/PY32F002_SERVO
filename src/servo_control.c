@@ -4,6 +4,7 @@
 #include "hbridge.h"
 #include "pwm_input.h"
 #include "servo_params.h"
+#include "servo_adc_rail_guard.h"
 #include "r01_raw_prebrake_vote.h"
 #include "r01_breakaway_pulse.h"
 
@@ -17,6 +18,8 @@
 #include "lcdm_production_motion.h"
 static LcdmProductionMotionState s_lcdm_production_motion;
 #endif
+
+static ServoAdcRailGuardState s_adc_rail_guard;
 
 #ifndef SERVO_R01_PRODUCTION_LOOP_TEST
 #define SERVO_R01_PRODUCTION_LOOP_TEST 0
@@ -566,6 +569,7 @@ uint16_t Servo_Control_MapAdcToPulse(uint16_t adc_count)
 
 void Servo_Control_Init(void)
 {
+  ServoAdcRailGuard_Reset(&s_adc_rail_guard);
   /* 控制状态从无信号开始；目标先用中位，避免上电瞬间误冲。 */
   s_status.state = SERVO_STATE_NO_SIGNAL;
   s_status.input_us = Servo_Params_Get()->pulse_center_us;
@@ -800,6 +804,31 @@ void Servo_Control_Update1ms(void)
     Servo_Adaptive_Update(now_ms, 0, 0, false);
     HBridge_Coast();
     s_status.state = SERVO_STATE_VDD_LOW;
+    s_status.target_adc = feedback;
+    s_status.error_adc = 0;
+    s_status.motor_duty = 0;
+    s_hold_active = 0U;
+    ServoStabilityTimer_Reset(&s_hold_settle_timer);
+    return;
+  }
+#endif
+
+#if BOARD_TSSOP20_DEBUG_PINS
+  ServoAdcRailGuardResult adc_guard_result = ServoAdcRailGuard_Update(
+      &s_adc_rail_guard, now_ms, ADC_Feedback_GetRaw(),
+      ADC_Feedback_GetRawSampleMs());
+  if (adc_guard_result != SERVO_ADC_RAIL_OK)
+  {
+#if SERVO_ENABLE_LCDM_PRODUCTION_PHASE
+    LcdmProductionMotion_Reset(&s_lcdm_production_motion);
+    s_lcdm_production_motion.last_command_us = input_us;
+    s_lcdm_production_motion.command_seeded = 1U;
+#endif
+    Servo_Adaptive_Update(now_ms, 0, 0, false);
+    s_velocity_seeded = 0U;
+    s_velocity_input_was_valid = 0U;
+    HBridge_Coast();
+    s_status.state = SERVO_STATE_ADC_FAULT;
     s_status.target_adc = feedback;
     s_status.error_adc = 0;
     s_status.motor_duty = 0;

@@ -1,0 +1,59 @@
+{
+  "feature": "production TSSOP20 ADC near-rail and stale-sample guard",
+  "thresholds": {
+    "near_rail_low_adc_le": 4,
+    "near_rail_high_adc_ge": 4091,
+    "trip_distinct_samples": 3,
+    "max_sample_age_ms": 4,
+    "recovery_consecutive_in_range_samples": 8
+  },
+  "fault_action": "coast, freeze adaptive sample seed, reset phase and HOLD timing, status SERVO_STATE_ADC_FAULT; one coasted recovery cycle after eight valid samples",
+  "host_regression": {
+    "passed": 184,
+    "failed": 0,
+    "variants": {
+      "c99": {
+        "exit_code": 0,
+        "passed": 46,
+        "failed": 0
+      },
+      "c11": {
+        "exit_code": 0,
+        "passed": 46,
+        "failed": 0
+      },
+      "c99_ubsan": {
+        "exit_code": 0,
+        "passed": 46,
+        "failed": 0
+      },
+      "c11_ubsan": {
+        "exit_code": 0,
+        "passed": 46,
+        "failed": 0
+      }
+    }
+  },
+  "macro_off_velocity_regression": {
+    "passed": 20,
+    "failed": 0
+  },
+  "candidates": [
+    {
+      "name": "V10.6_R496A_PRODUCTION_ADC_RAIL_GUARD_20261217",
+      "bin_bytes": 18748,
+      "bin_sha256": "9ca8b0aa719d6d4106bb5d730975a42f6a4030764c9d5d42d5fa076bfbf6ef9b",
+      "production_feedback_phase": true,
+      "flashed": false
+    },
+    {
+      "name": "V10.6_R496B_DEFAULT_ADC_RAIL_GUARD_20261217",
+      "bin_bytes": 17764,
+      "bin_sha256": "29caff3aaf31dbf0c9c2fc7a53195026ce4ea8f8ecea3bf27dd4d0e01ecbcc7a",
+      "production_feedback_phase": false,
+      "flashed": false
+    }
+  ],
+  "board_status": "Simulator dismantled; no current board image claimed.",
+  "scope": "Injected host checks and two Ubuntu cross-builds only; no ADC hardware fault injection or bridge waveform."
+}
