@@ -1,0 +1,34 @@
+{
+  "exit_code": 0,
+  "passed": 108,
+  "failed": 0,
+  "variants": {
+    "c99": {
+      "exit_code": 0,
+      "passed": 27,
+      "failed": 0
+    },
+    "c11": {
+      "exit_code": 0,
+      "passed": 27,
+      "failed": 0
+    },
+    "c99_ubsan": {
+      "exit_code": 0,
+      "passed": 27,
+      "failed": 0
+    },
+    "c11_ubsan": {
+      "exit_code": 0,
+      "passed": 27,
+      "failed": 0
+    }
+  },
+  "scope": "Standalone policy-header host regression. It is not yet wired to a production model builder or Servo_ModelStore_Save(), and does not validate real Flash timing or power loss.",
+  "files_sha256": {
+    "inc/servo_model_save_guard.h": "aea779336b29e6ea8917899c7188c4428380dcc53131408dbc0971b941821f2f",
+    "inc/servo_model_store.h": "beb3f709bd237225ec6c729f6277fed47be7ffbe0d089b85c2c467a0de336561",
+    "tools/r14_host_sim/test_model_save_guard.c": "3e31ad5cbdaf080d0e1063f2473433dd59e835c31bc03cf7476773d95b6e2e49",
+    "tools/r14_host_sim/run_model_save_guard.py": "9832939d31e532b43855fc698f28518b4a9fe54386bba38ab0f4875dba7f5683"
+  }
+}

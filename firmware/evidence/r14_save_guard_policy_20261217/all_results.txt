@@ -1,0 +1,115 @@
+PASS: first healthy sample only seeds stationary timer
+PASS: permission is required after stationary dwell
+PASS: one explicit permission edge grants one qualified save
+PASS: permission cannot grant a second save in the same boot
+PASS: long stationary dwell then permission permits initial model
+PASS: permission held from before dwell is not treated as fresh approval
+PASS: fresh permission edge after dwell grants save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: nonzero software output denies save
+PASS: feedback motion restarts stillness dwell
+PASS: stale sample gap restarts stillness dwell
+PASS: low confidence candidate denied
+PASS: insufficient direction brake samples denied
+PASS: insufficient motion samples denied
+PASS: too few successful moves denied
+PASS: unknown motor supply identity denied
+PASS: unchanged saved model is not rewritten
+PASS: sub-threshold confidence change is not persisted
+PASS: material confidence improvement can be persisted
+PASS: material stop-error improvement is recognized
+PASS: different model identity cannot overwrite active profile
+PASS: stationary dwell works across millisecond tick wrap
+Model-save guard checks: PASS (0 failures)
+
+PASS: first healthy sample only seeds stationary timer
+PASS: permission is required after stationary dwell
+PASS: one explicit permission edge grants one qualified save
+PASS: permission cannot grant a second save in the same boot
+PASS: long stationary dwell then permission permits initial model
+PASS: permission held from before dwell is not treated as fresh approval
+PASS: fresh permission edge after dwell grants save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: nonzero software output denies save
+PASS: feedback motion restarts stillness dwell
+PASS: stale sample gap restarts stillness dwell
+PASS: low confidence candidate denied
+PASS: insufficient direction brake samples denied
+PASS: insufficient motion samples denied
+PASS: too few successful moves denied
+PASS: unknown motor supply identity denied
+PASS: unchanged saved model is not rewritten
+PASS: sub-threshold confidence change is not persisted
+PASS: material confidence improvement can be persisted
+PASS: material stop-error improvement is recognized
+PASS: different model identity cannot overwrite active profile
+PASS: stationary dwell works across millisecond tick wrap
+Model-save guard checks: PASS (0 failures)
+
+PASS: first healthy sample only seeds stationary timer
+PASS: permission is required after stationary dwell
+PASS: one explicit permission edge grants one qualified save
+PASS: permission cannot grant a second save in the same boot
+PASS: long stationary dwell then permission permits initial model
+PASS: permission held from before dwell is not treated as fresh approval
+PASS: fresh permission edge after dwell grants save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: nonzero software output denies save
+PASS: feedback motion restarts stillness dwell
+PASS: stale sample gap restarts stillness dwell
+PASS: low confidence candidate denied
+PASS: insufficient direction brake samples denied
+PASS: insufficient motion samples denied
+PASS: too few successful moves denied
+PASS: unknown motor supply identity denied
+PASS: unchanged saved model is not rewritten
+PASS: sub-threshold confidence change is not persisted
+PASS: material confidence improvement can be persisted
+PASS: material stop-error improvement is recognized
+PASS: different model identity cannot overwrite active profile
+PASS: stationary dwell works across millisecond tick wrap
+Model-save guard checks: PASS (0 failures)
+
+PASS: first healthy sample only seeds stationary timer
+PASS: permission is required after stationary dwell
+PASS: one explicit permission edge grants one qualified save
+PASS: permission cannot grant a second save in the same boot
+PASS: long stationary dwell then permission permits initial model
+PASS: permission held from before dwell is not treated as fresh approval
+PASS: fresh permission edge after dwell grants save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: unsafe evidence resets stillness and denies save
+PASS: nonzero software output denies save
+PASS: feedback motion restarts stillness dwell
+PASS: stale sample gap restarts stillness dwell
+PASS: low confidence candidate denied
+PASS: insufficient direction brake samples denied
+PASS: insufficient motion samples denied
+PASS: too few successful moves denied
+PASS: unknown motor supply identity denied
+PASS: unchanged saved model is not rewritten
+PASS: sub-threshold confidence change is not persisted
+PASS: material confidence improvement can be persisted
+PASS: material stop-error improvement is recognized
+PASS: different model identity cannot overwrite active profile
+PASS: stationary dwell works across millisecond tick wrap
+Model-save guard checks: PASS (0 failures)
