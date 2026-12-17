@@ -10,6 +10,7 @@
 - **2026-12-17 R10/R16阶段控制续验：** R497G内部20µs单步失败，raw guard在+9ADC锁存后惯性滑至+23ADC，未观察到反向bridge tick；板已coast。停速带从8降为2 Q4/ms、未训练回退制动距离从32增至48 ADC；新增0.5 ADC/ms与40-count早刹断言。production阶段回归192/192，R18确定性简化plant六段6/6（误差−3至+3ADC、峰值占空≤300‰）。R498B受限候选构建14,484B，SHA256=`8bd191a69f54290282579d2c0fb6d7feb7a38939434e3e1b17bc91e4626164fb`，未下载。报告在`firmware/evidence/r10_r16_motion_phase_20261217/phase_guarded_r498b/`与`firmware/evidence/r18_production_phase_six_20261217/phase_guarded_r498b/`。R10/R16仍未通过。
 - **2026-12-17最新板况（R498D）**：R498C的20µs步进raw+9ADC触发保护、反桥42 tick但惯性峰值+16ADC；R498D的10µs步进仍触发保护，锁点+13ADC、raw峰值+26ADC、无反桥tick。R498D写后整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持、core Running，停后active=0、duty=0。R10/R16未通过；R01临时放行口径不变；外部PWM未用并仍排最后。详情见R10/R01/R15记录。
 - **2026-12-17 R15板上故障注入（R499B，覆盖R498D）**：raw=4095高轨、raw=0低轨和样本年龄13ms均进入ADC_FAULT；恢复有效样本后退出。全过程软件motor duty=0、force-coast桥duty=0，最终注入键清零、core Running。R499B整片SHA256=`26422599ec81d4bd1eedfe7d2fc3ac04d76864f4981daf7b23afd702f860c71f`，17,712B应用匹配、下载前后其余2,768B一致。只证明生产ADC守卫在SWD RAM注入下的状态行为，不证明传感器电气故障或H桥焊盘互锁；R15仍未整项通过。记录见`docs/r15_validation_20261111.md`及`firmware/evidence/r15_adc_rail_guard_20261217/board_r499b_adc_injection_full.json`。
+- **2026-12-17 R16/R17客户逻辑文件复核**：仓库已有三份8通道CSV；新增可复现片段统计脚本/JSON。三个导出均只有Channel 6发生切换，周期中位约62.5µs；1000→1500与1500→2000重复约94.6ms长段，2000→1000约175.7ms。通道物理映射、有效极性、驱动/制动/滑行阶段仍未知，不能用这些数字波形直接改参数。证据见`docs/r16_validation_20261111.md`、`docs/r17_validation_20261111.md`及`firmware/evidence/r17_customer_trace_analysis_20261217/report.json`。
 
 状态说明：✅ 为最终通过；🟨 为部分完成/临时放行，仍有整项门槛；⬜ 为尚无足够通过证据。只有完成需求自身的整机验收并记录证据，才把状态改为✅。
 
@@ -37,8 +38,8 @@
 | R13 学习模型持久化 | 🟨 部分实现 | 当前双槽store mock Flash回归33/33；CRC/身份筛选和记录自检 | 生产模型快照与保存调用、运行资格、掉电/复位与漂移验证。 |
 | R14 保存资格与掉电保护 | 🟨 部分实现 | mock Flash回归33/33；PRIMASK恢复、旧槽回退；独立资格策略108/108。DAPLink已连接。 | 生产快照/builder与Save调用、可信供电/模型身份、资格接入和节流/coast维护窗口；随后做实体Flash掉电验证。 |
 | R15 故障降级 | 🟨 部分实现 | ADC/VDD源码路径及生产阶段回归184/184；R499B force-coast实板SWD RAM注入高轨/低轨、13ms过期及恢复均进入预期状态，桥duty始终0、core Running | 堵转/异常速度与统一降级；实体传感器/欠压验证；真实桥脚互锁/死区波形。R499B不是电气传感器故障测试，R15未整项通过。 |
-| R16 客户曲线适配 | 🟨 部分完成 | production `servo_control.c` opt-in阶段器200/200（C99/C11+UBSan各50/50）；guard联测18/18；客户边界8/8；R498C已触发42个反向bridge软件tick。 | R498C惯性峰值+16ADC；R498D 10µs低于20µs planner启动门槛，不能算planner实测。客户完整曲线和真实双路电气对照未完成。 |
-| R17 波形对照 | 🟨 工具可用 | VCD/CSV解析器回归6/6；真实CUSTOMER.logicdata解析3块、历史VSG 91行生成对照页 | 同步客户参考、我方真实双路PWM/反馈数据及持续采集链路。 |
+| R16 客户曲线适配 | 🟨 部分完成 | production `servo_control.c` opt-in阶段器200/200（C99/C11+UBSan各50/50）；guard联测18/18；客户边界8/8；三份全通道数字CSV提取出仅Channel 6变化及周期/长段统计；R498C已触发42个反向bridge软件tick。 | R498C惯性峰值+16ADC；R498D 10µs低于20µs planner启动门槛，不能算planner实测。客户阶段语义、完整曲线和真实双路电气对照未完成。 |
+| R17 波形对照 | 🟨 工具可用 | VCD/CSV解析器回归6/6；三份USBee CSV页面和分段统计报告已生成 | 客户通道映射/Analog1与我方同步双路PWM/反馈尚缺；页面仍非同步比较。 |
 | R18 六段往返 | 🟨 模型通过 | production opt-in阶段器确定性简化plant六段6/6，误差−3至+3ADC、峰值占空≤300‰；旧通用控制器稳定门槛6/6（20–26ms）。 | LCDM目标板同机构重复六段往返、双向反馈和物理波形记录。 |
 | R19 版本与构建身份 | 🟨 部分完成 | R482A生产配置manifest产物及43/43工作树/归档源文件哈希匹配；候选未下载 | 最终产品候选、发布清单和唯一板镜像身份闭环。 |
 | R20 下载与验收流程 | 🟨 流程有记录 | R498B/C/D按2MHz under-reset下载并整片读回，应用/间隙/尾384B核对通过。 | 仅诊断镜像流程；最终产品候选下载及R01–R22放行清单未完成。 |

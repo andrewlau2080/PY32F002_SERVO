@@ -44,3 +44,8 @@ R01–R16 未通过项留待后续统一复核，本轮未重跑。
 
 - 已将三份现有USBee数字CSV（`1000-1500`、`1500-2000`、`2000-1000`）逐一接入当前HTML/SVG页面工具；下方使用历史我方`build/servo_curve_live/servo_curve_live.csv`（524,650帧），并按六种PWM转变起点截取窗口显示VSG duty包络。生成页面位于`firmware/evidence/r17_customer_compare_20261216/`，页面每秒更新SVG URL。
 - 客户上方数字轨迹与我方下方VSG反馈/duty来自不同采集，页面已标注不可视为同步实测；客户模拟Analog1未进入这三份数字CSV，故当前页面仍缺模拟反馈曲线和真实双路H桥引脚波形。另一份`1000-2000`有USBee原始档案但没有对应已导出数字CSV，本轮不从未核验的采样时基推导曲线。R17仍未通过；现已完成三份可用数字参考的离板接入，剩余缺口是第四份数字导出、Analog1可靠导出以及我方同一时间基准双桥/反馈捕获。
+
+## 2026-12-17 客户全通道CSV边沿/片段统计
+
+- 用现有三份`logicdata_exports_20261122/*_all8.csv`生成可复现报告`firmware/evidence/r17_customer_trace_analysis_20261217/report.json`。新增分析器`tools/analyze_customer_logic_csv.py`保留通道映射未知，只按≤150µs相邻转换间隔及≥4ms跨度做描述性片段分割；语法编译通过。三份导出中Channel 2/3/7恒定，只有Channel 6变化；文件行数42,039/50,483/78,007，Channel 6转换19,458/20,070/35,002。可见Channel 6约62.5µs周期以及约94.6ms长段（前两文件）/175.7ms长段（2000→1000），详见R16验证文档及JSON。
+- 此统计提升了数字参考可复核性，但不能仅凭文件名或逻辑高低电平认定马达方向、drive/brake/coast或PWM有效极性；仍缺通道接线对应、Analog1、第四份1000→2000CSV及我方同步实测。R17页面仍是异步静态参考，R17未通过。

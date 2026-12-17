@@ -1,0 +1,862 @@
+{
+  "analysis": "Saleae Logic 1 digital CSV transition and burst summary",
+  "files": [
+    {
+      "file": "firmware/evidence/logicdata_exports_20261122/1000-1500_all8.csv",
+      "bytes": 1765749,
+      "sha256": "a1ff2b40e038bc06345715daac383aacd372672e12e6ee0f34e25701d5da329f",
+      "rows": 42039,
+      "capture_span_s": 9.4236385,
+      "channel_mapping_assumed": false,
+      "burst_rule": {
+        "maximum_transition_gap_us": 150.0,
+        "minimum_burst_duration_ms": 4.0,
+        "interpretation": "descriptive segmentation only; does not identify drive/brake/coast polarity"
+      },
+      "channels": {
+        "2": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        },
+        "3": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        },
+        "6": {
+          "transition_count": 19458,
+          "initial_level": 0,
+          "final_level": 0,
+          "qualifying_burst_count": 36,
+          "bursts": [
+            {
+              "start_s": 3.4915955,
+              "end_s": 3.495981,
+              "duration_ms": 4.386,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 4.0,
+              "median_low_us": 59.0,
+              "median_high_fraction_pct": 6.4
+            },
+            {
+              "start_s": 3.5005535,
+              "end_s": 3.5095045,
+              "duration_ms": 8.951,
+              "transition_count": 287,
+              "median_period_us": 62.5,
+              "median_high_us": 5.5,
+              "median_low_us": 57.0,
+              "median_high_fraction_pct": 8.8
+            },
+            {
+              "start_s": 3.5140765,
+              "end_s": 3.5456935,
+              "duration_ms": 31.617,
+              "transition_count": 1011,
+              "median_period_us": 62.5,
+              "median_high_us": 4.0,
+              "median_low_us": 58.5,
+              "median_high_fraction_pct": 6.4
+            },
+            {
+              "start_s": 3.5547105,
+              "end_s": 3.559096,
+              "duration_ms": 4.385,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 2.0,
+              "median_low_us": 60.5,
+              "median_high_fraction_pct": 3.2
+            },
+            {
+              "start_s": 4.2849645,
+              "end_s": 4.3795765,
+              "duration_ms": 94.612,
+              "transition_count": 3023,
+              "median_period_us": 62.5,
+              "median_high_us": 56.0,
+              "median_low_us": 6.5,
+              "median_high_fraction_pct": 89.6
+            },
+            {
+              "start_s": 5.4705245,
+              "end_s": 5.4749725,
+              "duration_ms": 4.448,
+              "transition_count": 143,
+              "median_period_us": 62.5,
+              "median_high_us": 4.0,
+              "median_low_us": 58.5,
+              "median_high_fraction_pct": 6.4
+            },
+            {
+              "start_s": 5.4796035,
+              "end_s": 5.488496,
+              "duration_ms": 8.892,
+              "transition_count": 285,
+              "median_period_us": 62.5,
+              "median_high_us": 2.5,
+              "median_low_us": 60.25,
+              "median_high_fraction_pct": 4.0
+            },
+            {
+              "start_s": 5.493068,
+              "end_s": 5.520048,
+              "duration_ms": 26.98,
+              "transition_count": 863,
+              "median_period_us": 62.5,
+              "median_high_us": 6.75,
+              "median_low_us": 55.5,
+              "median_high_fraction_pct": 10.8
+            },
+            {
+              "start_s": 5.524617,
+              "end_s": 5.5290625,
+              "duration_ms": 4.445,
+              "transition_count": 123,
+              "median_period_us": 62.5,
+              "median_high_us": 0.5,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 0.8
+            },
+            {
+              "start_s": 5.565187,
+              "end_s": 5.5696345,
+              "duration_ms": 4.447,
+              "transition_count": 143,
+              "median_period_us": 62.5,
+              "median_high_us": 3.5,
+              "median_low_us": 59.0,
+              "median_high_fraction_pct": 5.6
+            },
+            {
+              "start_s": 6.2683465,
+              "end_s": 6.3629345,
+              "duration_ms": 94.588,
+              "transition_count": 3023,
+              "median_period_us": 62.5,
+              "median_high_us": 56.0,
+              "median_low_us": 6.5,
+              "median_high_fraction_pct": 89.6
+            },
+            {
+              "start_s": 7.395224,
+              "end_s": 7.3996665,
+              "duration_ms": 4.442,
+              "transition_count": 143,
+              "median_period_us": 62.5,
+              "median_high_us": 4.5,
+              "median_low_us": 58.0,
+              "median_high_fraction_pct": 7.2
+            },
+            {
+              "start_s": 7.404297,
+              "end_s": 7.413189,
+              "duration_ms": 8.892,
+              "transition_count": 285,
+              "median_period_us": 62.5,
+              "median_high_us": 2.5,
+              "median_low_us": 59.75,
+              "median_high_fraction_pct": 4.0
+            },
+            {
+              "start_s": 7.417761,
+              "end_s": 7.4447405,
+              "duration_ms": 26.98,
+              "transition_count": 863,
+              "median_period_us": 62.5,
+              "median_high_us": 5.0,
+              "median_low_us": 57.5,
+              "median_high_fraction_pct": 8.0
+            },
+            {
+              "start_s": 7.4493075,
+              "end_s": 7.453753,
+              "duration_ms": 4.446,
+              "transition_count": 143,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 8.188632,
+              "end_s": 8.2832355,
+              "duration_ms": 94.603,
+              "transition_count": 3023,
+              "median_period_us": 62.5,
+              "median_high_us": 56.0,
+              "median_low_us": 6.5,
+              "median_high_fraction_pct": 89.6
+            },
+            {
+              "start_s": 9.081179,
+              "end_s": 9.0855625,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 9.094702,
+              "end_s": 9.099086,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 2.0,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 3.2
+            },
+            {
+              "start_s": 9.103658,
+              "end_s": 9.1126075,
+              "duration_ms": 8.949,
+              "transition_count": 287,
+              "median_period_us": 62.5,
+              "median_high_us": 3.5,
+              "median_low_us": 59.0,
+              "median_high_fraction_pct": 5.6
+            },
+            {
+              "start_s": 9.1171785,
+              "end_s": 9.144156,
+              "duration_ms": 26.977,
+              "transition_count": 863,
+              "median_period_us": 62.5,
+              "median_high_us": 7.0,
+              "median_low_us": 55.5,
+              "median_high_fraction_pct": 11.2
+            },
+            {
+              "start_s": 9.1487245,
+              "end_s": 9.153171,
+              "duration_ms": 4.447,
+              "transition_count": 143,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 9.171267,
+              "end_s": 9.180341,
+              "duration_ms": 9.074,
+              "transition_count": 291,
+              "median_period_us": 62.5,
+              "median_high_us": 3.5,
+              "median_low_us": 59.5,
+              "median_high_fraction_pct": 5.6
+            },
+            {
+              "start_s": 9.2342455,
+              "end_s": 9.2478315,
+              "duration_ms": 13.586,
+              "transition_count": 435,
+              "median_period_us": 62.5,
+              "median_high_us": 0.5,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 0.8
+            },
+            {
+              "start_s": 9.2524635,
+              "end_s": 9.27037,
+              "duration_ms": 17.907,
+              "transition_count": 573,
+              "median_period_us": 62.5,
+              "median_high_us": 0.5,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 0.8
+            },
+            {
+              "start_s": 9.2750025,
+              "end_s": 9.2929105,
+              "duration_ms": 17.908,
+              "transition_count": 573,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 9.2975425,
+              "end_s": 9.301927,
+              "duration_ms": 4.385,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.306559,
+              "end_s": 9.3109435,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.315575,
+              "end_s": 9.324467,
+              "duration_ms": 8.892,
+              "transition_count": 285,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 9.3381145,
+              "end_s": 9.3424975,
+              "duration_ms": 4.383,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.347129,
+              "end_s": 9.3515125,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.360652,
+              "end_s": 9.3650365,
+              "duration_ms": 4.385,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.378684,
+              "end_s": 9.3830675,
+              "duration_ms": 4.383,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.3876995,
+              "end_s": 9.392084,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.3967155,
+              "end_s": 9.4011,
+              "duration_ms": 4.385,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.4057315,
+              "end_s": 9.4101155,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 9.419254,
+              "end_s": 9.4236385,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 2.0,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 3.2
+            }
+          ]
+        },
+        "7": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        }
+      }
+    },
+    {
+      "file": "firmware/evidence/logicdata_exports_20261122/1500-2000_all8.csv",
+      "bytes": 2125295,
+      "sha256": "5e3202eb2463a41699f6670cf8b36fbd911531b69eb188ca69ba1bb238a4cd13",
+      "rows": 50483,
+      "capture_span_s": 10.260174,
+      "channel_mapping_assumed": false,
+      "burst_rule": {
+        "maximum_transition_gap_us": 150.0,
+        "minimum_burst_duration_ms": 4.0,
+        "interpretation": "descriptive segmentation only; does not identify drive/brake/coast polarity"
+      },
+      "channels": {
+        "2": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        },
+        "3": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        },
+        "6": {
+          "transition_count": 20070,
+          "initial_level": 0,
+          "final_level": 0,
+          "qualifying_burst_count": 23,
+          "bursts": [
+            {
+              "start_s": 3.761287,
+              "end_s": 3.770178,
+              "duration_ms": 8.891,
+              "transition_count": 285,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 3.7746895,
+              "end_s": 3.797227,
+              "duration_ms": 22.537,
+              "transition_count": 721,
+              "median_period_us": 62.5,
+              "median_high_us": 9.5,
+              "median_low_us": 53.0,
+              "median_high_fraction_pct": 15.2
+            },
+            {
+              "start_s": 3.801799,
+              "end_s": 3.81075,
+              "duration_ms": 8.951,
+              "transition_count": 287,
+              "median_period_us": 62.5,
+              "median_high_us": 8.0,
+              "median_low_us": 54.5,
+              "median_high_fraction_pct": 12.8
+            },
+            {
+              "start_s": 4.9105155,
+              "end_s": 5.005098,
+              "duration_ms": 94.582,
+              "transition_count": 3023,
+              "median_period_us": 62.5,
+              "median_high_us": 56.0,
+              "median_low_us": 6.5,
+              "median_high_fraction_pct": 89.6
+            },
+            {
+              "start_s": 5.108832,
+              "end_s": 5.117783,
+              "duration_ms": 8.951,
+              "transition_count": 287,
+              "median_period_us": 62.5,
+              "median_high_us": 10.0,
+              "median_low_us": 52.5,
+              "median_high_fraction_pct": 16.0
+            },
+            {
+              "start_s": 5.176444,
+              "end_s": 5.1853935,
+              "duration_ms": 8.949,
+              "transition_count": 287,
+              "median_period_us": 62.5,
+              "median_high_us": 7.0,
+              "median_low_us": 56.0,
+              "median_high_fraction_pct": 11.2
+            },
+            {
+              "start_s": 5.248557,
+              "end_s": 5.257629,
+              "duration_ms": 9.072,
+              "transition_count": 291,
+              "median_period_us": 62.5,
+              "median_high_us": 7.0,
+              "median_low_us": 55.5,
+              "median_high_fraction_pct": 11.2
+            },
+            {
+              "start_s": 5.261948,
+              "end_s": 5.266643,
+              "duration_ms": 4.695,
+              "transition_count": 149,
+              "median_period_us": 62.5,
+              "median_high_us": 0.5,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 0.8
+            },
+            {
+              "start_s": 5.7443825,
+              "end_s": 5.775805,
+              "duration_ms": 31.422,
+              "transition_count": 1005,
+              "median_period_us": 62.5,
+              "median_high_us": 6.5,
+              "median_low_us": 56.5,
+              "median_high_fraction_pct": 10.4
+            },
+            {
+              "start_s": 5.7803125,
+              "end_s": 5.789384,
+              "duration_ms": 9.072,
+              "transition_count": 291,
+              "median_period_us": 62.5,
+              "median_high_us": 5.5,
+              "median_low_us": 57.0,
+              "median_high_fraction_pct": 8.8
+            },
+            {
+              "start_s": 5.811979,
+              "end_s": 5.8163625,
+              "duration_ms": 4.383,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 4.0,
+              "median_low_us": 59.0,
+              "median_high_fraction_pct": 6.4
+            },
+            {
+              "start_s": 6.6095775,
+              "end_s": 6.7041495,
+              "duration_ms": 94.572,
+              "transition_count": 3023,
+              "median_period_us": 62.5,
+              "median_high_us": 56.0,
+              "median_low_us": 6.5,
+              "median_high_fraction_pct": 89.6
+            },
+            {
+              "start_s": 7.5468055,
+              "end_s": 7.5513755,
+              "duration_ms": 4.57,
+              "transition_count": 147,
+              "median_period_us": 62.5,
+              "median_high_us": 0.5,
+              "median_low_us": 62.0,
+              "median_high_fraction_pct": 0.8
+            },
+            {
+              "start_s": 7.555886,
+              "end_s": 7.5919405,
+              "duration_ms": 36.055,
+              "transition_count": 1155,
+              "median_period_us": 62.5,
+              "median_high_us": 9.0,
+              "median_low_us": 53.5,
+              "median_high_fraction_pct": 14.4
+            },
+            {
+              "start_s": 7.6146,
+              "end_s": 7.618985,
+              "duration_ms": 4.385,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 4.0,
+              "median_low_us": 58.5,
+              "median_high_fraction_pct": 6.4
+            },
+            {
+              "start_s": 8.470924,
+              "end_s": 8.56551,
+              "duration_ms": 94.586,
+              "transition_count": 3023,
+              "median_period_us": 62.5,
+              "median_high_us": 56.0,
+              "median_low_us": 6.5,
+              "median_high_fraction_pct": 89.6
+            },
+            {
+              "start_s": 8.610703,
+              "end_s": 8.6150865,
+              "duration_ms": 4.384,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 8.6557115,
+              "end_s": 8.66466,
+              "duration_ms": 8.949,
+              "transition_count": 287,
+              "median_period_us": 62.5,
+              "median_high_us": 10.5,
+              "median_low_us": 52.0,
+              "median_high_fraction_pct": 16.8
+            },
+            {
+              "start_s": 8.718802,
+              "end_s": 8.727751,
+              "duration_ms": 8.949,
+              "transition_count": 287,
+              "median_period_us": 62.5,
+              "median_high_us": 4.5,
+              "median_low_us": 58.0,
+              "median_high_fraction_pct": 7.2
+            },
+            {
+              "start_s": 9.40394,
+              "end_s": 9.4398745,
+              "duration_ms": 35.934,
+              "transition_count": 1151,
+              "median_period_us": 62.5,
+              "median_high_us": 5.0,
+              "median_low_us": 57.5,
+              "median_high_fraction_pct": 8.0
+            },
+            {
+              "start_s": 9.444383,
+              "end_s": 9.453396,
+              "duration_ms": 9.013,
+              "transition_count": 289,
+              "median_period_us": 62.5,
+              "median_high_us": 8.5,
+              "median_low_us": 54.0,
+              "median_high_fraction_pct": 13.6
+            },
+            {
+              "start_s": 9.476055,
+              "end_s": 9.484945,
+              "duration_ms": 8.89,
+              "transition_count": 285,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 60.75,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 10.10699,
+              "end_s": 10.201574,
+              "duration_ms": 94.584,
+              "transition_count": 3023,
+              "median_period_us": 62.5,
+              "median_high_us": 56.0,
+              "median_low_us": 6.5,
+              "median_high_fraction_pct": 89.6
+            }
+          ]
+        },
+        "7": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        }
+      }
+    },
+    {
+      "file": "firmware/evidence/logicdata_exports_20261122/2000-1000_all8.csv",
+      "bytes": 3306599,
+      "sha256": "4c8ae99716cfe894e72c4c527412b52a92d4dc553122511d38daa9851be0d64b",
+      "rows": 78007,
+      "capture_span_s": 18.725292,
+      "channel_mapping_assumed": false,
+      "burst_rule": {
+        "maximum_transition_gap_us": 150.0,
+        "minimum_burst_duration_ms": 4.0,
+        "interpretation": "descriptive segmentation only; does not identify drive/brake/coast polarity"
+      },
+      "channels": {
+        "2": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        },
+        "3": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        },
+        "6": {
+          "transition_count": 35002,
+          "initial_level": 0,
+          "final_level": 0,
+          "qualifying_burst_count": 13,
+          "bursts": [
+            {
+              "start_s": 3.2672465,
+              "end_s": 3.442962,
+              "duration_ms": 175.715,
+              "transition_count": 5615,
+              "median_period_us": 62.5,
+              "median_high_us": 48.5,
+              "median_low_us": 14.0,
+              "median_high_fraction_pct": 77.6
+            },
+            {
+              "start_s": 5.1195925,
+              "end_s": 5.1691695,
+              "duration_ms": 49.577,
+              "transition_count": 1587,
+              "median_period_us": 62.5,
+              "median_high_us": 8.5,
+              "median_low_us": 54.0,
+              "median_high_fraction_pct": 13.6
+            },
+            {
+              "start_s": 5.191826,
+              "end_s": 5.1962085,
+              "duration_ms": 4.383,
+              "transition_count": 141,
+              "median_period_us": 62.5,
+              "median_high_us": 1.5,
+              "median_low_us": 61.0,
+              "median_high_fraction_pct": 2.4
+            },
+            {
+              "start_s": 5.8904805,
+              "end_s": 6.066238,
+              "duration_ms": 175.757,
+              "transition_count": 5615,
+              "median_period_us": 62.5,
+              "median_high_us": 48.5,
+              "median_low_us": 14.0,
+              "median_high_fraction_pct": 77.6
+            },
+            {
+              "start_s": 7.3015695,
+              "end_s": 7.351037,
+              "duration_ms": 49.468,
+              "transition_count": 1583,
+              "median_period_us": 62.5,
+              "median_high_us": 7.25,
+              "median_low_us": 55.5,
+              "median_high_fraction_pct": 11.6
+            },
+            {
+              "start_s": 7.369067,
+              "end_s": 7.373576,
+              "duration_ms": 4.509,
+              "transition_count": 145,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 8.6269785,
+              "end_s": 8.802739,
+              "duration_ms": 175.76,
+              "transition_count": 5615,
+              "median_period_us": 62.5,
+              "median_high_us": 48.5,
+              "median_low_us": 14.0,
+              "median_high_fraction_pct": 77.6
+            },
+            {
+              "start_s": 9.961261,
+              "end_s": 10.006398,
+              "duration_ms": 45.137,
+              "transition_count": 1443,
+              "median_period_us": 62.5,
+              "median_high_us": 9.5,
+              "median_low_us": 53.0,
+              "median_high_fraction_pct": 15.2
+            },
+            {
+              "start_s": 10.028875,
+              "end_s": 10.0333215,
+              "duration_ms": 4.447,
+              "transition_count": 143,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 10.9710645,
+              "end_s": 11.146831,
+              "duration_ms": 175.766,
+              "transition_count": 5615,
+              "median_period_us": 62.5,
+              "median_high_us": 48.5,
+              "median_low_us": 14.0,
+              "median_high_fraction_pct": 77.6
+            },
+            {
+              "start_s": 12.1838155,
+              "end_s": 12.2333475,
+              "duration_ms": 49.532,
+              "transition_count": 1583,
+              "median_period_us": 62.5,
+              "median_high_us": 10.0,
+              "median_low_us": 53.0,
+              "median_high_fraction_pct": 16.0
+            },
+            {
+              "start_s": 12.2514425,
+              "end_s": 12.255889,
+              "duration_ms": 4.447,
+              "transition_count": 143,
+              "median_period_us": 62.5,
+              "median_high_us": 1.0,
+              "median_low_us": 61.5,
+              "median_high_fraction_pct": 1.6
+            },
+            {
+              "start_s": 18.3691935,
+              "end_s": 18.544953,
+              "duration_ms": 175.76,
+              "transition_count": 5615,
+              "median_period_us": 62.5,
+              "median_high_us": 48.5,
+              "median_low_us": 14.0,
+              "median_high_fraction_pct": 77.6
+            }
+          ]
+        },
+        "7": {
+          "transition_count": 0,
+          "initial_level": 1,
+          "final_level": 1,
+          "qualifying_burst_count": 0,
+          "bursts": []
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "channel-to-bridge mapping and active polarity are unknown",
+    "digital exports contain no analog current, motor voltage, or angle feedback",
+    "burst segmentation is descriptive and does not assign customer control phases"
+  ]
+}
