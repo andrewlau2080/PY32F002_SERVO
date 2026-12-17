@@ -92,7 +92,7 @@
 
 ## 2026-12-17 最新实板状态与后续（覆盖以下旧板况）
 
-- 用户已确认本轮仿真器/板始终接通。当前R498D under-reset写后整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持、core Running；停后active=0、duty=0，反馈约2329–2330ADC。
+- 用户已确认本轮仿真器/板始终接通。当前R498D under-reset写后整片SHA256=`423a76d7de1eff216fbbf47141bf7e09f17ca7029d60fc096f01189aa914b9f3`，应用匹配、尾384B保持、core Running；停后active=0、duty=0，反馈约2329–2330ADC。2026-12-17边界回归后只读复查整片哈希相同、core Running，未写Flash或动作；证据`build/board_readback/20261217_r498d_recheck/`。
 - R10/R16阶段规划已进入正式`Servo_Control_Update1ms()` opt-in路径。当前停速带2 Q4/ms、无训练回退刹车距离48ADC；主机阶段回归200/200，确定性R18六段模型6/6。新增边界断言确认1500→1510µs不启动planner，累计到1520µs才启动。R498C的20µs命令满足门槛，出现42个反桥软件tick但raw超±8ADC；R498D的10µs命令低于门槛，未运行该planner，旧micro-step路径锁点+13ADC、峰值+26ADC、无反桥tick。证据`firmware/evidence/r10_r16_motion_phase_20261217/arm_boundary_r498d/`。应先补raw速度/输出仲裁离板审查再决定受限板测；不能将R498D当作production planner的10µs结果，也不能把软件GPIO计数当作波形证据。
 - R01内部阶段一灵敏度及阶段二100µs路径等效按用户要求暂时放行：R413C两次同向消隙后+1µs响应通过；R410A单次与R412A分段+100µs差4ADC。外部输入PWM和完整产品验收仍未做。
 - 先完成其余可独立软件/板测项目；PA3外部PWM输入、脉宽和失联恢复验证最后处理。R02/R04/R05/R06/R07/R08/R09/R11–R22剩余整机或工况证据按上表与各Rxx文档继续推进。
