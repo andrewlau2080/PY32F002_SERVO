@@ -31,3 +31,9 @@
 
 - 当前`Servo_Params_Init()`默认model/profile ID仍为0，生产`app_model_store_init_context()`把expected motor supply传0；`Servo_ModelStore_InitFor()`因此继续拒绝所有存储模型。该行为保持fail-closed，不用MCU VDD伪造电机供电身份。
 - 当前双槽store mock Flash回归33/33，见`firmware/evidence/r13_review_20261215/model_store/report.json`。R21仍缺非零model/profile档案、可信电机供电身份、首台建档/安全保存和多马达/齿轮箱/负载工况数据；没有改配置或启用学习模型。
+
+## 2026-12-17 生产持久化上下文复核
+
+- 再次核对当前`src/servo_params.c`：默认`model_id=0`、`profile_id=0`；`src/app_entry.c::app_model_store_init_context()`将电机供电身份传0，明确注释说明MCU VDD不是已验证的马达电源测量。store身份匹配对零值失败关闭，因此现在所有旧模型均不加载。
+- 当前没有板型/马达/齿轮箱/负载的非零profile来源，也没有可信供电测点接线确认。此状态是有意拒绝跨工况模型，不应通过填入猜测ID或将VDD冒充马达电压来解除。
+- R21仍未通过。仿真器恢复后需先依据实际板号和测点定义可追溯model/profile/supply身份，再以安全建档流程跨工况验证；R14保存资格和掉电保护也必须同时满足。

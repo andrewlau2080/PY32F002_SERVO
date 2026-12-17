@@ -70,3 +70,9 @@ R01–R13 未通过项留待后续统一复核，本轮未重跑。
 ## 2026-12-16 mock Flash复跑
 
 - 共用双槽store mock Flash 33/33通过，覆盖资格拒绝、擦写失败保留旧槽与PRIMASK恢复；报告`firmware/evidence/host_recheck_20261216/report.json`。该结果不覆盖资格状态机、节流、coast维护窗口或实体Flash忙时/掉电。
+
+## 2026-12-17 持久化生产上下文阻塞复核
+
+- 当前源码仍将`Servo_Params_Init()`的`model_id`与`profile_id`初始化为0；`app_model_store_init_context()`把`expected_motor_supply_mv`固定传0。`src/servo_model_store.c::model_matches_context()`对上述任一零值拒绝加载，因此当前系统不会误用身份未知的旧模型。
+- 生产在线学习结果也没有组装为完整`ServoLearnedModel`的builder或Save调用；保存API的调用者布尔值仍不能替代安全资格状态机。即使补上RAM静止计时，在未知设备身份/真实马达供电下也不能可靠建档或安全保存。
+- 因而本轮不虚构型号、profile或供电身份，也不添加自动Flash写入。R14/R21共用阻塞项是：为实际板型和负载定义可追溯身份、从可靠来源获得电机供电身份，再实现候选模型汇总、可信资格、变化门槛/节流和coast维护窗口。仿真器拆除后，真实掉电与Flash忙时验证也无法进行。R14仍未通过。
