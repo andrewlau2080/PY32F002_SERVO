@@ -41,7 +41,7 @@
 | R15 故障降级 | 🟨 部分实现 | ADC/VDD源码路径及生产阶段回归184/184；R499B force-coast实板SWD RAM注入高轨/低轨、13ms过期及恢复均进入预期状态，桥duty始终0、core Running | 堵转/异常速度与统一降级；实体传感器/欠压验证；真实桥脚互锁/死区波形。R499B不是电气传感器故障测试，R15未整项通过。 |
 | R16 客户曲线适配 | 🟨 部分完成 | production opt-in阶段器回归252/252（含raw速度守卫）；三份全通道数字CSV提取出仅Channel 6变化及周期/长段统计；R500B单步实板结果显示其R01诊断路径不覆盖production raw-velocity vote。 | 仍需独立受限production phase实板、客户完整曲线、物理桥映射和真实双路电气对照。R500B动作raw峰9ADC，未通过±8窗。 |
 | R17 波形对照 | 🟨 工具可用 | VCD/CSV解析器回归6/6；三份USBee CSV页面和分段统计报告已生成 | 客户通道映射/Analog1与我方同步双路PWM/反馈尚缺；页面仍非同步比较。 |
-| R18 六段往返 | 🟨 模型通过 | production opt-in阶段器确定性简化plant六段6/6，误差−3至+3ADC、峰值占空≤300‰；旧通用控制器稳定门槛6/6（20–26ms）。 | LCDM目标板同机构重复六段往返、双向反馈和物理波形记录。 |
+| R18 六段往返 | 🟨 模型通过 | raw velocity guard接入后production opt-in阶段器确定性简化plant六段6/6，误差−3至+3ADC、峰值占空≤300‰；旧通用控制器稳定门槛6/6（20–26ms）。 | LCDM目标板同机构重复六段往返、双向反馈和物理波形记录。 |
 | R19 版本与构建身份 | 🟨 部分完成 | 当前工作树 production LCDM+phase 构建BIN 19,140B；48/48工作树/归档输入及4项产物哈希匹配；未下载 | provenance仍为V9.6重建、并非原始C源码字节恢复；最终产品候选、放行清单和唯一板镜像身份闭环。 |
 | R20 下载与验收流程 | 🟨 流程有记录 | R499B当前force-coast整片读回再次核对；R498B/C/D诊断镜像under-reset下载及整片读回有记录。 | 新production候选未下载；非外部PWM整机验收和R01–R22放行清单未完成。 |
 | R21 工况模型适配 | 🟨 部分实现 | model/profile/fingerprint/supply继续fail-closed；当前双槽store回归33/33 | 配置真实profile/供电身份、首台档案和跨工况适配验证。 |

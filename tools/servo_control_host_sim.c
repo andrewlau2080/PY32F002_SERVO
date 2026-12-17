@@ -31,6 +31,8 @@ bool PWM_Input_IsFresh(void) { return true; }
 uint16_t PWM_Input_GetCommandUs(void) { return command_us; }
 uint16_t ADC_Feedback_UpdateFiltered(void) { return feedback_adc; }
 uint16_t ADC_Feedback_GetFiltered(void) { return feedback_adc; }
+uint16_t ADC_Feedback_GetRaw(void) { return feedback_adc; }
+uint32_t ADC_Feedback_GetRawSampleMs(void) { return now_ms; }
 void HBridge_SetFrequency(uint16_t frequency_hz) { (void)frequency_hz; }
 void HBridge_SetSignedDuty(int16_t duty) { bridge_duty = duty; }
 void HBridge_Coast(void) { bridge_duty = 0; }

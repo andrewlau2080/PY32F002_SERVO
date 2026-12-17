@@ -36,3 +36,8 @@ R01–R17 未通过项留待后续统一复核，本轮未重跑。
 - **R18仍未通过**：这是production LCDM阶段器在合成对象上的离板推进，不替代仿真板同版固件重复六段、实体位置/过冲/静稳测量及双路桥脚波形。用户于2026-12-17确认DAPLink/仿真板从本轮开始即已接通；当前板已更新为R498D诊断镜像，且R10/R16单步已失败，不以当前小步诊断镜像执行六段动作。应先解决受限运动/制动路径，再构建经审查的六段候选。
 - 12月17日阶段超时学习冻结修复后，用当前生产源码复跑同一六段，结果不变：6/6 HOLD，末误差−3/+1/0/+3/−3/+3 ADC，峰值duty≤300‰。R495C构建BIN SHA256=`1be000b4c9ab39dd13ea14efd31bbce8139dfc6f465da783df78cb41babc1ac5`，未下载。新一轮CSV/报告见`firmware/evidence/r18_production_phase_six_r495c_20261217/`。
 - R496 ADC贴轨守卫合并后，当前production源码六段回放仍6/6 HOLD，末误差−3/+1/0/+3/−3/+3 ADC、峰值duty≤300‰。R496A opt-in BIN 18,748B、SHA256=`9ca8b0aa719d6d4106bb5d730975a42f6a4030764c9d5d42d5fa076bfbf6ef9b`，未下载；结果`firmware/evidence/r18_production_phase_six_r496a_final_20261217/`。仿真仍使用board-debug关闭的简化一阶对象，不验证实体ADC守卫和电气输出。
+
+## 2026-12-17 raw velocity guard接入后的production六段复跑
+
+- 第一次复跑发现`tools/servo_control_host_sim.c`缺少新增守卫所需的`ADC_Feedback_GetRaw()`和`ADC_Feedback_GetRawSampleMs()`桩函数，测试链接失败，未运行仿真。已补桩：raw反馈复用当前合成位置，样本时间使用host毫秒tick；无控制行为变化，生产阶段器算法不变。
+- 修复后生产路径六段6/6进入HOLD，末误差−3/−3/+3/+3/−3/+3ADC，峰值duty 287/300/300/300/300/300‰。完整CSV/编译日志/报告见`firmware/evidence/r18_production_phase_six_20261217/raw_velocity_guard_r2/`；报告SHA256=`9fe10c534a9b9428766d800a561d5dfa44543013ee6f35d49398951ef0db8f37`，host mock SHA256=`a1a52428260ff003d7851ec16e493b9915544556c5e5ad8515e24b6b0920d2c3`。仅为一阶模型离板复跑，不替代实体六段、PA6/PB0双路波形或真实摩擦/齿隙验证；R18仍未通过。
